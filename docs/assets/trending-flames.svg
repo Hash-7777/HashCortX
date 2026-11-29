@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 104" width="250" height="104" role="img" aria-label="Flames over the Trendshift badge">
+<defs>
+<linearGradient id="o" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#8f1500"/><stop offset=".55" stop-color="#ff4d00"/><stop offset="1" stop-color="#ff8a1f"/></linearGradient>
+<linearGradient id="m" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff5a00"/><stop offset="1" stop-color="#ffb02e"/></linearGradient>
+<linearGradient id="i" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffb02e"/><stop offset="1" stop-color="#fff1b0"/></linearGradient>
+<radialGradient id="a" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff6e14" stop-opacity=".5"/><stop offset="1" stop-color="#ff6e14" stop-opacity="0"/></radialGradient>
+<g id="f"><path d="M20 100C2 100 0 78 8 62 14 50 9 36 22 0c2 24 18 38 18 68 0 20-8 32-20 32Z" fill="url(#o)"/><path d="M20 100C8 100 6 84 12 72c4-8 2-18 9-34 2 14 12 22 12 40 0 14-5 22-13 22Z" fill="url(#m)"/><path d="M20 100c-6 0-8-8-5-15 3-6 3-12 6-20 2 8 7 12 6 22-1 8-3 13-7 13Z" fill="url(#i)"/></g>
+</defs>
+<style>
+.s{transform-box:fill-box;transform-origin:50% 100%;animation:lick 1.2s ease-in-out infinite}
+.t0 .s{animation-duration:1.3s;animation-delay:0s}
+.t1 .s{animation-duration:1.05s;animation-delay:-0.4s}
+.t2 .s{animation-duration:1.45s;animation-delay:-0.2s}
+.t3 .s{animation-duration:1.15s;animation-delay:-0.7s}
+.t4 .s{animation-duration:1.3s;animation-delay:-0.1s}
+.t5 .s{animation-duration:1.1s;animation-delay:-0.5s}
+.au{animation:pulse 2.4s ease-in-out infinite}
+.e{fill:#ffc15c;opacity:0;animation:rise 3s ease-out infinite}
+@keyframes lick{0%,100%{transform:scaleY(1) skewX(0deg)}30%{transform:scaleY(1.16) skewX(-5deg)}65%{transform:scaleY(.9) skewX(4deg)}}
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes rise{0%{transform:translate(0,0);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),-70px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.s,.au,.e{animation:none}}
+</style>
+<ellipse class="au" cx="125" cy="98" rx="140" ry="38" fill="url(#a)"/>
+<g class="t t0" transform="translate(-3.6 50) scale(1.141 0.500)"><g class="s"><use href="#f"/></g></g>
+<g class="t t1" transform="translate(23.7 26) scale(1.505 0.740)"><g class="s"><use href="#f"/></g></g>
+<g class="t t2" transform="translate(60.2 6) scale(1.870 0.940)"><g class="s"><use href="#f"/></g></g>
+<g class="t t3" transform="translate(104.0 16) scale(1.734 0.840)"><g class="s"><use href="#f"/></g></g>
+<g class="t t4" transform="translate(144.2 32) scale(1.414 0.680)"><g class="s"><use href="#f"/></g></g>
+<g class="t t5" transform="translate(178.8 52) scale(1.141 0.480)"><g class="s"><use href="#f"/></g></g>
+<circle class="e" cx="40" cy="84" r="1.8" style="--dx:-8px;animation-delay:0s"/>
+<circle class="e" cx="95" cy="84" r="1.8" style="--dx:10px;animation-delay:-1s"/>
+<circle class="e" cx="150" cy="84" r="1.8" style="--dx:-6px;animation-delay:-2s"/>
+<circle class="e" cx="205" cy="84" r="1.8" style="--dx:9px;animation-delay:-0.5s"/>
+<circle class="e" cx="120" cy="84" r="1.8" style="--dx:-10px;animation-delay:-1.6s"/>
+</svg>
