@@ -21,6 +21,7 @@
 @keyframes rise{0%{transform:translate(0,0);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),-70px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.s,.au,.e{animation:none}}
 </style>
+<rect width="250" height="104" fill="#0d1117"/>
 <ellipse class="au" cx="125" cy="98" rx="140" ry="38" fill="url(#a)"/>
 <g class="t t0" transform="translate(-3.6 50) scale(1.141 0.500)"><g class="s"><use href="#f"/></g></g>
 <g class="t t1" transform="translate(23.7 26) scale(1.505 0.740)"><g class="s"><use href="#f"/></g></g>
