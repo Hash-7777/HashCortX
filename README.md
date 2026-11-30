@@ -13,10 +13,10 @@ on your keys and your machine. No backend, no telemetry, no account.
 
 <a href="https://github.com/Hash-7777/HashCortX/releases/latest"><img alt="Download" src="https://img.shields.io/badge/Download-238636?style=flat-square&logo=apple&logoColor=ffffff"></a>
 <a href="https://hashcortx.com"><img alt="Website" src="https://img.shields.io/badge/Website-373e47?style=flat-square&logo=googlechrome&logoColor=e8eaed"></a>
-<a href="https://youtu.be/cmNI-UQ6d3w"><img alt="Watch the 3.0 release film" src="https://img.shields.io/badge/3.0%20release%20film-373e47?style=flat-square&logo=youtube&logoColor=e8eaed"></a>
+<a href="https://youtu.be/p-D_RkB2_3Y"><img alt="Watch the 4.5 film" src="https://img.shields.io/badge/4.5%20film-373e47?style=flat-square&logo=youtube&logoColor=e8eaed"></a>
 <a href="https://youtu.be/133IOF1g9jo"><img alt="Watch HashCoder and Ollama" src="https://img.shields.io/badge/HashCoder%20%2B%20Ollama-373e47?style=flat-square&logo=youtube&logoColor=e8eaed"></a>
 <a href="https://github.com/Hash-7777/HashCortX/wiki"><img alt="Wiki" src="https://img.shields.io/badge/Wiki-373e47?style=flat-square&logo=github&logoColor=e8eaed"></a>
-<a href="https://news.ycombinator.com/item?id=49516181"><img alt="Discuss on Hacker News" src="https://img.shields.io/badge/Hacker%20News-ff6600?style=flat-square&logo=ycombinator&logoColor=ffffff"></a>
+<a href="https://news.ycombinator.com/item?id=50536100"><img alt="Discuss on Hacker News" src="https://img.shields.io/badge/Hacker%20News-ff6600?style=flat-square&logo=ycombinator&logoColor=ffffff"></a>
 <a href="https://github.com/Hash-7777/HashCortX/discussions"><img alt="Discussions" src="https://img.shields.io/badge/Discussions-373e47?style=flat-square&logo=github&logoColor=e8eaed"></a>
 
 <a href="https://github.com/Hash-7777/HashCortX/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Hash-7777/HashCortX/actions/workflows/ci.yml/badge.svg"></a>
@@ -50,6 +50,15 @@ on your keys and your machine. No backend, no telemetry, no account.
 ## See it run
 
 <table>
+<tr>
+<td colspan="2" valign="top">
+<a href="https://youtu.be/p-D_RkB2_3Y"><img src="docs/assets/videos/hashcortx-4.5.jpg" alt="Play the HashCortx 4.5 film on YouTube: the words AI that proves its work" width="100%"></a>
+<br>
+<b><a href="https://youtu.be/p-D_RkB2_3Y">HashCortx 4.5, the AI that proves its work</a></b> &middot; 3:50
+<br>
+The newest film, made for the 4.5 release: an AI agent that proves its work, free, local and open source.
+</td>
+</tr>
 <tr>
 <td width="50%" valign="top">
 <a href="https://youtu.be/cmNI-UQ6d3w"><img src="docs/assets/videos/release-3.0.jpg" alt="Play the HashCortx 3.0 release film on YouTube: the app mark and the name HashCortx" width="100%"></a>
