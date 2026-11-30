@@ -14,7 +14,7 @@ on your keys and your machine. No backend, no telemetry, no account.
 <a href="https://github.com/Hash-7777/HashCortX/releases/latest"><img alt="Download" src="https://img.shields.io/badge/Download-238636?style=flat-square&logo=apple&logoColor=ffffff"></a>
 <a href="https://hashcortx.com"><img alt="Website" src="https://img.shields.io/badge/Website-373e47?style=flat-square&logo=googlechrome&logoColor=e8eaed"></a>
 <a href="https://youtu.be/p-D_RkB2_3Y"><img alt="Watch the 4.5 film" src="https://img.shields.io/badge/4.5%20film-373e47?style=flat-square&logo=youtube&logoColor=e8eaed"></a>
-<a href="https://youtu.be/133IOF1g9jo"><img alt="Watch HashCoder and Ollama" src="https://img.shields.io/badge/HashCoder%20%2B%20Ollama-373e47?style=flat-square&logo=youtube&logoColor=e8eaed"></a>
+<a href="https://youtu.be/SikkYufPbD4"><img alt="Watch the HashNotch film" src="https://img.shields.io/badge/HashNotch%20film-373e47?style=flat-square&logo=youtube&logoColor=e8eaed"></a>
 <a href="https://github.com/Hash-7777/HashCortX/wiki"><img alt="Wiki" src="https://img.shields.io/badge/Wiki-373e47?style=flat-square&logo=github&logoColor=e8eaed"></a>
 <a href="https://news.ycombinator.com/item?id=50536100"><img alt="Discuss on Hacker News" src="https://img.shields.io/badge/Hacker%20News-ff6600?style=flat-square&logo=ycombinator&logoColor=ffffff"></a>
 <a href="https://github.com/Hash-7777/HashCortX/discussions"><img alt="Discussions" src="https://img.shields.io/badge/Discussions-373e47?style=flat-square&logo=github&logoColor=e8eaed"></a>
@@ -51,44 +51,19 @@ on your keys and your machine. No backend, no telemetry, no account.
 
 <table>
 <tr>
-<td colspan="2" valign="top">
+<td width="50%" valign="top">
 <a href="https://youtu.be/p-D_RkB2_3Y"><img src="docs/assets/videos/hashcortx-4.5.jpg" alt="Play the HashCortx 4.5 film on YouTube: the words AI that proves its work" width="100%"></a>
 <br>
 <b><a href="https://youtu.be/p-D_RkB2_3Y">HashCortx 4.5, the AI that proves its work</a></b> &middot; 3:50
 <br>
 The newest film, made for the 4.5 release: an AI agent that proves its work, free, local and open source.
 </td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<a href="https://youtu.be/cmNI-UQ6d3w"><img src="docs/assets/videos/release-3.0.jpg" alt="Play the HashCortx 3.0 release film on YouTube: the app mark and the name HashCortx" width="100%"></a>
-<br>
-<b><a href="https://youtu.be/cmNI-UQ6d3w">The 3.0 release film</a></b> &middot; 0:58
-<br>
-Every model side by side, the harness, the Agent Swarm and each workspace, private by design.
-</td>
-<td width="50%" valign="top">
-<a href="https://youtu.be/133IOF1g9jo"><img src="docs/assets/videos/hashcoder-ollama.jpg" alt="Play the HashCoder and Ollama film on YouTube: the title The HashCoder Harness" width="100%"></a>
-<br>
-<b><a href="https://youtu.be/133IOF1g9jo">HashCoder, the harness and Ollama</a></b> &middot; 0:52
-<br>
-A 30B model on Ollama finishes only when the tests pass, then a 3B model codes in light mode.
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<a href="https://youtu.be/5DqMOHc4mwI"><img src="docs/assets/videos/every-model-3.0.jpg" alt="Play the film HashCortx 3.0, every model in one workspace, on YouTube: the name HashCortx 3.0 and the line The AI workspace for everything you make" width="100%"></a>
-<br>
-<b><a href="https://youtu.be/5DqMOHc4mwI">Every model, one workspace</a></b> &middot; 1:13
-<br>
-A tour of HashCortx 3.0: ask any model, and compare two side by side as they answer.
-</td>
 <td width="50%" valign="top">
 <a href="https://youtu.be/SikkYufPbD4"><img src="docs/assets/videos/hashnotch.jpg" alt="Play the HashNotch film on YouTube: the name HashNotch above the line Free and open source" width="100%"></a>
 <br>
 <b><a href="https://youtu.be/SikkYufPbD4">HashNotch, the notch made useful</a></b> &middot; 0:52
 <br>
-From the Hash ecosystem: your music, your Mac's vital signs and its notices in the MacBook notch.
+The companion app: your music, your Mac's vital signs and its notices in the MacBook notch.
 </td>
 </tr>
 </table>
