@@ -58,10 +58,11 @@
 
   /** The tables a shop's system keeps, by role. Each role's id is the table's id. */
   const TABLES = {
+    // A list shows a table's first six fields, so each table's are in the order an owner looks for them.
     products: { name: 'Products', fields: [
-      txt('name', 'Product', { required: true }), txt('sku', 'SKU'), txt('barcode', 'Barcode'), txt('category', 'Category'),
-      num('price', 'Price'), num('cost', 'Cost (average)'), num('stock', 'In stock'), num('reorder_at', 'Reorder at'),
-      num('stock_value', 'Stock value', { worked: 'stock times average cost' }), sel('status', 'Status', ['Active', 'Discontinued']),
+      txt('name', 'Product', { required: true }), txt('sku', 'SKU'), num('price', 'Price'), num('stock', 'In stock'),
+      num('cost', 'Cost (average)'), num('reorder_at', 'Reorder at'), num('stock_value', 'Stock value', { worked: 'stock times average cost' }),
+      txt('barcode', 'Barcode'), txt('category', 'Category'), sel('status', 'Status', ['Active', 'Discontinued']),
     ] },
     customers: { name: 'Customers', fields: [
       txt('name', 'Name', { required: true }), txt('phone', 'Phone'), txt('email', 'Email'),
@@ -72,10 +73,10 @@
       num('balance', 'We owe', { worked: 'received purchases, less what was paid' }),
     ] },
     sales: { name: 'Sales', fields: [
-      txt('number', 'Sale'), date('date', 'Date'), link('customer', 'Customer', 'customers'), sel('payment', 'Payment', PAYMENT),
-      sel('status', 'Status', SALE_STATUS), num('items', 'Items', { worked: 'the quantities on its lines' }),
-      num('subtotal', 'Subtotal', { worked: 'its lines' }), num('discount', 'Discount'), num('tax', 'Tax', { worked: 'the tax rate' }),
-      num('total', 'Total'), num('paid', 'Paid'), num('balance', 'Due', { worked: 'total less paid' }), txt('note', 'Note'),
+      txt('number', 'Sale'), date('date', 'Date'), link('customer', 'Customer', 'customers'), num('total', 'Total'),
+      sel('status', 'Status', SALE_STATUS), num('balance', 'Due', { worked: 'total less paid' }), sel('payment', 'Payment', PAYMENT),
+      num('items', 'Items', { worked: 'the quantities on its lines' }), num('subtotal', 'Subtotal', { worked: 'its lines' }),
+      num('discount', 'Discount'), num('tax', 'Tax', { worked: 'the tax rate' }), num('paid', 'Paid'), txt('note', 'Note'),
       num('tax_rate', 'Tax rate (%)', { worked: 'the shop\'s rate when it was sold' }), sel('tax_included', 'Tax in the prices', ['Yes', 'No'], { worked: 'the shop\'s setting when it was sold' }),
     ] },
     sale_lines: { name: 'Sale lines', fields: [
@@ -85,7 +86,7 @@
     ] },
     purchases: { name: 'Purchases', fields: [
       txt('number', 'Purchase'), date('date', 'Date'), link('supplier', 'Supplier', 'suppliers'), sel('status', 'Status', PURCHASE_STATUS),
-      num('total', 'Total'), num('paid', 'Paid'), num('balance', 'Due', { worked: 'total less paid' }), txt('note', 'Note'),
+      num('total', 'Total'), num('balance', 'Due', { worked: 'total less paid' }), num('paid', 'Paid'), txt('note', 'Note'),
     ] },
     purchase_lines: { name: 'Purchase lines', fields: [
       link('purchase', 'Purchase', 'purchases', { required: true }), link('product', 'Product', 'products', { required: true }),

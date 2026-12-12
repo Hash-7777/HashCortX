@@ -227,6 +227,8 @@ console.log('\nWhat is worked out, and what is anyone\'s:');
   ok('stock and cost follow from the moves, so they are never anyone\'s edit', w.products.includes('stock') && w.products.includes('cost'));
   ok('a total and what was paid stay a person\'s to type', !w.sales.includes('total') && !w.sales.includes('paid'));
   ok('a system that does not keep stock has none', JSON.stringify(K.workedFields({})) === '{}');
+  const first = (t) => K.TABLES[t].fields.slice(0, 6).map((f) => f.id).join();
+  ok('a list shows a table\'s first six fields, so they are the ones an owner looks for', first('products') === 'name,sku,price,stock,cost,reorder_at' && first('sales') === 'number,date,customer,total,status,balance' && first('purchases') === 'number,date,supplier,status,total,balance');
   ok('worked fields say what they are worked out from', K.TABLES.sales.fields.find((f) => f.id === 'balance').worked === 'total less paid');
 }
 
