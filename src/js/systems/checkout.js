@@ -185,15 +185,17 @@
     const data = ctx.data(spec);
     const products = new Map((data.products || []).map((p) => [String(p.id), p]));
     const id = K().newId('sales');
-    const sale = { id, date: ctx.today(), customer: state.customer, payment: state.payment, status: state.isReturn ? 'Return' : 'Completed', discount: num(state.discount) == null ? '' : num(state.discount), paid: state.payment === 'On account' ? 0 : '', note: '' };
-    const lines = state.cart.map((l) => ({ id: K().newId('sale_lines'), sale: id, product: (products.get(String(l.product)) || {}).name || l.product, qty: num(l.qty), price: num(l.price) == null ? '' : num(l.price), discount: num(l.discount) == null ? '' : num(l.discount) }));
+    // Numbered now, so its lines name it by the number a person reads, in Changes as on the receipt.
+    const number = K().nextNumber(data.sales || [], 'S')();
+    const sale = { id, number, date: ctx.today(), customer: state.customer, payment: state.payment, status: state.isReturn ? 'Return' : 'Completed', discount: num(state.discount) == null ? '' : num(state.discount), paid: state.payment === 'On account' ? 0 : '', note: '' };
+    const lines = state.cart.map((l) => ({ id: K().newId('sale_lines'), sale: number, product: (products.get(String(l.product)) || {}).name || l.product, qty: num(l.qty), price: num(l.price) == null ? '' : num(l.price), discount: num(l.discount) == null ? '' : num(l.discount) }));
     data.sales = [sale].concat(data.sales || []);
     data.sale_lines = lines.concat(data.sale_lines || []);
     ctx.save(spec, data);
     const kept = ctx.data(spec);
     const saved = (kept.sales || []).find((s) => s.id === id);
     if (!saved) return { ok: false, reason: 'The sale could not be saved.' };
-    return { ok: true, sale: saved, lines: (kept.sale_lines || []).filter((l) => l.sale === id) };
+    return { ok: true, sale: saved, lines: (kept.sale_lines || []).filter((l) => l.sale === number) };
   }
 
   /** Save the day close as a record. Returns the record. */

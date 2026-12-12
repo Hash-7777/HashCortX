@@ -67,7 +67,7 @@ const ctx = {
   CO.add(state, saved.products[0]); CO.add(state, saved.products[0]); CO.add(state, saved.products[1]);
   const r = CO.complete(spec, state, ctx);
   ok('completing saves the sale and reads it back numbered and totalled', r.ok && r.sale.number === 'S-000001' && r.sale.total === 980 && r.sale.paid === 980 && r.lines.length === 2);
-  ok('...dated today, paid in cash, with each line naming its product', r.sale.date === '2026-12-12' && r.sale.payment === 'Cash' && r.lines.every((l) => ['Cotton shirt', 'Wool scarf'].includes(l.product)));
+  ok('...dated today, paid in cash, with each line naming its product and its sale by number', r.sale.date === '2026-12-12' && r.sale.payment === 'Cash' && r.lines.every((l) => ['Cotton shirt', 'Wool scarf'].includes(l.product) && l.sale === 'S-000001'));
   ok('...and the stock goes down through the same save', saved.products.find((p) => p.id === 'p1').stock === 12 && saved.products.find((p) => p.id === 'p2').stock === 8);
   ok('an empty sale is refused', !CO.complete(spec, { cart: [] }, ctx).ok);
   const owed = { cart: [{ product: 'p2', qty: 1, price: 280 }], payment: 'On account', customer: '', discount: '' };
