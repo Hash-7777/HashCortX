@@ -392,7 +392,12 @@ const LINE_BUDGET = {
   // an expense or a count, or answer from the shop's figures; that is one line
   // here, and the matching, the preview and the answers are
   // js/systems/shop-agent.js.
-  'modes/systems/mode.js': 3242,
+  // 3253, up eleven. The agent's change to records is made to the records as
+  // they are when it is saved, not as they were when it was asked for, so a
+  // sale rung up at the till meanwhile is kept; and Undo puts back only what
+  // that change did, record by record (js/systems/changes.js), not a whole
+  // earlier copy that would take everything recorded since with it.
+  'modes/systems/mode.js': 3253,
   // 3820, up from 3756. The trace drawer could be read and never taken: no
   // selection, no copy, no file. Most of these lines are the two handlers and
   // the single reader that turns the entries into text for both. The rest is

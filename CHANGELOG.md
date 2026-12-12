@@ -78,6 +78,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **The ERP agent's changes no longer overwrite records saved while it
+  worked.** A change to records, a design change or records brought in
+  from a connected system was saved over the records as they were when it
+  was asked for, so a sale rung up at the till during the wait was lost.
+  Each is now made to the records as they are when it is saved. Undo last
+  change puts back only what that change did, and keeps everything
+  recorded since.
+
 - **An ERP saved as one HTML file opens again.** The file left out a script
   the mode reads as it starts, so it stopped before drawing anything. It is
   carried now, and a check fails if any such script is left out again.

@@ -1274,10 +1274,7 @@ Repair requirements:
       }
       const ok = await window._H.themedConfirm(W.previewOf(plan), "Do this?");
       if (!ok) { trace("Left as it was", "warn"); setStatus("Idle"); return; }
-      // The records as they are, kept before anything is written, so undoing is
-      // putting the old ones back rather than working the changes out in reverse.
-      undoRecords = { id: spec.id, data: JSON.parse(JSON.stringify(data)), what: W.summaryOf(plan) };
-      saveRuntimeData(spec, W.apply(plan, data), "agent");
+      saveAgentWork(spec, (now) => W.apply(plan, now), W.summaryOf(plan));
       for (const line of W.doneLines(plan)) trace(line, "ok");
       trace(`Done — ${W.summaryOf(plan)}. "Undo last change" at the top puts it back.`, "ok");
       showUndoWork();
@@ -1292,14 +1289,27 @@ Repair requirements:
     }
   }
 
-  /** The records as they were before the last "Do it", for putting back. */
+  /** What the agent's last change did, record by record, for putting back. */
   let undoRecords = null;
 
-  /** Put the records back the way they were before the last "Do it". */
+  /**
+   * The agent's change, made to the records as they are when it is saved —
+   * not as they were when it was asked for, so a sale rung up at the till
+   * meanwhile is kept — and what it did kept, so Undo puts back only that.
+   */
+  function saveAgentWork(spec, change, what, extra = {}) {
+    const now = getRuntimeData(spec), after = change(now);
+    undoRecords = { id: spec.id, what, entries: window.HCSystemsChanges.diff(now, after, { tables: financeIds(), fields: window.HCSystemsCommerce?.workedFields(spec) || {} }), ...extra };
+    saveRuntimeData(spec, after, "agent");
+  }
+
+  /** Put back what the agent's last change did, and nothing recorded since (js/systems/changes.js). */
   function undoWork() {
     const spec = getActive();
     if (!spec || !undoRecords || undoRecords.id !== spec.id) return;
-    saveRuntimeData(spec, undoRecords.data, "undo");
+    let data = getRuntimeData(spec);
+    for (const entry of [...undoRecords.entries].reverse()) { const r = window.HCSystemsChanges.putBack(entry, data); if (r.ok) data = r.data; }
+    saveRuntimeData(spec, data, "undo");
     if (Array.isArray(undoRecords.connectedFrom)) { spec.connectedFrom = undoRecords.connectedFrom; saveSystems(); }   // brought records gone, so is their mark
     trace(`Put back what was there before — ${undoRecords.what}`, "ok");
     undoRecords = null;
@@ -1372,6 +1382,7 @@ Repair requirements:
       assertRenderableSpec(next);
       const notDone = made.problems.length ? `\n\nCould not be done:\n${made.problems.map(p => `- ${p}`).join("\n")}` : "";
       if (!(await window._H.themedConfirm(`This will change the design of ${spec.name}:\n\n${made.done.map(d => `- ${d}`).join("\n")}${notDone}\n\nNothing has been changed yet.`, "Do this?"))) { trace("Left as it was", "warn"); setStatus("Idle"); return; }
+      for (const [id, rows] of Object.entries(getRuntimeData(spec))) if (!made.newTables.includes(id)) next.mockData[id] = rows;   // records as they are now: what the till saved meanwhile stays
       next.revisionHistory = [snapshot(spec, request), ...(spec.revisionHistory || [])].slice(0, MAX_HISTORY);
       systems[systems.findIndex(s => s.id === spec.id)] = next;
       saveRuntimeData(next, next.mockData); saveSystems(); renderAll();
@@ -2807,10 +2818,10 @@ Repair requirements:
       onEvent: (kind, call) => { if (kind === "tool_call") trace(`Reading ${SC.toolWords(call.name)}`, "run"); } });
     if (!r.plan) { C.reply(r.say, { from: r.from }); return; }
     if (!(await window._H.themedConfirm(r.preview, "Bring them in?"))) { C.reply("Nothing was brought in."); return; }
-    undoRecords = { id: spec.id, data: JSON.parse(JSON.stringify(data)), what: `${r.plan.additions.length} records from ${r.system.name}`, connectedFrom: [...(spec.connectedFrom || [])] };
+    const marks = [...(spec.connectedFrom || [])];
     spec.connectedFrom = SC.markedWith(spec, r.system.id);
     saveSystems();
-    saveRuntimeData(spec, window.HCSystemsWork.apply(r.plan, data), "agent");
+    saveAgentWork(spec, (now) => window.HCSystemsWork.apply(r.plan, now), `${r.plan.additions.length} records from ${r.system.name}`, { connectedFrom: marks });
     showUndoWork();
     renderAll();
     C.reply(`Brought ${r.plan.additions.length} record${r.plan.additions.length === 1 ? "" : "s"} from ${r.system.name} into ${r.plan.entity.name}. "Undo last change" at the top puts them back.`);

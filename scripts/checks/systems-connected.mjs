@@ -207,9 +207,10 @@ console.log('\nThe ERP uses it:');
   ok('a system holding records a model may not see is not sent to it', /if \(held\.length\) \{ C\.reply\(SC\.heldText\(held\)\); return; \}/.test(mode));
   ok('the agent is offered the two actions only with a connected system', /json: A\.schemaFor\(connected, shop\)/.test(mode) && /A\.readReply\(answer\.text, \{ connected, shop \}\)/.test(mode));
   ok('nothing is brought in until the person has seen it, and Undo puts it back', /themedConfirm\(r\.preview, "Bring them in\?"\)/.test(mode) && /undoRecords = \{ id: spec\.id/.test(mode) && /showUndoWork\(\);/.test(mode));
-  ok('Undo takes the mark back to what it was before the records came', /what: `\$\{r\.plan\.additions\.length\} records from \$\{r\.system\.name\}`, connectedFrom: \[\.\.\.\(spec\.connectedFrom \|\| \[\]\)\] \};/.test(mode)
+  ok('Undo takes the mark back to what it was before the records came', /const marks = \[\.\.\.\(spec\.connectedFrom \|\| \[\]\)\];/.test(mode)
+    && /saveAgentWork\(spec, \(now\) => window\.HCSystemsWork\.apply\(r\.plan, now\), `\$\{r\.plan\.additions\.length\} records from \$\{r\.system\.name\}`, \{ connectedFrom: marks \}\)/.test(mode)
     && /if \(Array\.isArray\(undoRecords\.connectedFrom\)\) \{ spec\.connectedFrom = undoRecords\.connectedFrom; saveSystems\(\); \}/.test(mode)
-    && mode.indexOf('spec.connectedFrom = SC.markedWith(spec, r.system.id);') > mode.indexOf('connectedFrom: [...(spec.connectedFrom || [])] };'));
+    && mode.indexOf('spec.connectedFrom = SC.markedWith(spec, r.system.id);') > mode.indexOf('const marks = [...(spec.connectedFrom || [])];'));
   ok('the mark outlives every rebuild and restore', /spec\.connectedFrom = \[\.\.\.new Set\(\[\.\.\.\(Array\.isArray\(spec\.connectedFrom\) \? spec\.connectedFrom : \[\]\), \.\.\.\(previousSpec\?\.connectedFrom \|\| \[\]\)\]\)\];/.test(mode));
   const chat = src('js', 'systems', 'agent-chat.js');
   ok('the conversation keeps where an answer was read from', /function reply\(text, \{ from \} = \{\}\)/.test(chat) && /\.\.\.\(t\.from \? \{ from: t\.from \} : \{\}\)/.test(chat));

@@ -233,8 +233,8 @@ console.log('\nAnd the mode uses it that way round:');
   ok('and it can be undone from the bar', /id="sysUndoWorkBtn"/.test(panel));
   ok('it asks before writing anything', /themedConfirm\(W\.previewOf\(plan\)/.test(mode));
   ok('a refusal writes nothing', /if \(!ok\) \{ trace\("Left as it was"/.test(mode));
-  ok('the records are kept before they are written over', /undoRecords = \{[\s\S]{0,120}JSON\.parse\(JSON\.stringify\(data\)\)/.test(mode));
-  ok('and putting them back is a matter of putting them back', /function undoWork[\s\S]{0,200}saveRuntimeData\(spec, undoRecords\.data, "undo"\)/.test(mode));
+  ok('the change is made to the records as they are when it is saved, not as they were when asked', /saveAgentWork\(spec, \(now\) => W\.apply\(plan, now\), W\.summaryOf\(plan\)\)/.test(mode) && /function saveAgentWork\(spec, change, what, extra = \{\}\) \{\s*const now = getRuntimeData\(spec\), after = change\(now\);/.test(mode));
+  ok('...and what it did is kept, record by record, so Undo puts back that and nothing recorded since', /undoRecords = \{ id: spec\.id, what, entries: window\.HCSystemsChanges\.diff\(now, after, /.test(mode) && /function undoWork[\s\S]{0,400}let data = getRuntimeData\(spec\);\s*for \(const entry of \[\.\.\.undoRecords\.entries\]\.reverse\(\)\) \{ const r = window\.HCSystemsChanges\.putBack\(entry, data\); if \(r\.ok\) data = r\.data; \}\s*saveRuntimeData\(spec, data, "undo"\)/.test(mode) && !/undoRecords\.data/.test(mode));
   ok('there is a control that does it', /id="sysUndoWorkBtn"/.test(panel) && /sysUndoWorkBtn"\)\?\.addEventListener\("click", undoWork\)/.test(mode));
   ok('offered only while there is something to put back',
     /btn\.hidden = !\(undoRecords && getActive\(\) && undoRecords\.id === getActive\(\)\.id\)/.test(mode),
