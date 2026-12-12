@@ -114,3 +114,41 @@
 @media (prefers-reduced-motion: reduce) {
   .cv-head *, .cv-foot *, .cv-foot > * { transition-duration: 0s !important; animation: none !important; }
 }
+
+/* ── A connected system asking something part-way (js/mcp/ask-card.js) ── */
+.mcp-ask { margin: var(--space-2) 0; padding: var(--space-3); max-width: 640px; border: 1px solid var(--accent-line); border-radius: var(--radius-md); background: var(--bg-2); color: var(--text); }
+.mcp-ask--done { opacity: .72; }
+.mcp-ask-head { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.mcp-ask-who { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--text-dim); }
+.mcp-ask-when, .mcp-ask-hint { font-size: 12px; color: var(--muted); }
+.mcp-ask-message { margin-top: var(--space-2); font-weight: 600; font-size: 14.5px; white-space: pre-wrap; }
+.mcp-ask-form { display: grid; gap: var(--space-2); margin: var(--space-2) 0; }
+.mcp-ask-field { display: grid; gap: 4px; }
+.mcp-ask-field--check { grid-template-columns: auto 1fr; align-items: center; justify-content: start; column-gap: var(--space-2); }
+.mcp-ask-field--check .mcp-ask-check { order: -1; }
+.mcp-ask-label { font-size: 12px; color: var(--text-dim); }
+.mcp-ask-input { height: 34px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-1); color: var(--text); font: inherit; }
+.mcp-ask-input:focus { outline: 2px solid var(--accent-line); outline-offset: 1px; }
+.mcp-ask-many { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.mcp-ask-option { font-size: 13px; }
+.mcp-ask-page { display: grid; gap: 4px; margin: var(--space-2) 0; }
+.mcp-ask-url { font-size: 12.5px; padding: 6px 8px; border-radius: var(--radius-sm); background: var(--surface-1); overflow-wrap: anywhere; }
+.mcp-ask-site { font-size: 12px; color: var(--text-dim); }
+.mcp-ask-problem { margin: var(--space-2) 0; font-size: 13px; color: var(--warn); }
+.mcp-ask-note { min-height: 0; font-size: 12.5px; color: var(--text-dim); }
+.mcp-ask-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
+.mcp-ask-btn { height: 32px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-1); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.mcp-ask-btn--main { background: var(--gold); border-color: var(--gold); color: var(--bg-0); font-weight: 600; }
+.mcp-ask-btn:disabled { opacity: .5; cursor: default; }
+.mcp-ask-overlay { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: var(--panel); }
+
+/* ── / and @ in the message box (js/mcp/picker.js) ─────────────────── */
+.mcp-pick { position: fixed; z-index: 1500; max-height: 340px; overflow: auto; border: 1px solid var(--line-strong); border-radius: var(--radius-md); background: var(--bg-2); color: var(--text); box-shadow: var(--shadow-lg); }
+.mcp-pick-head, .mcp-pick-empty { padding: 8px 12px; font-size: 12px; color: var(--muted); }
+.mcp-pick-row { display: flex; gap: var(--space-2); align-items: baseline; padding: 8px 12px; border-top: 1px solid var(--line); cursor: pointer; }
+.mcp-pick-row.on, .mcp-pick-row:hover { background: var(--surface-raised); }
+.mcp-pick-name { font-weight: 600; font-size: 13px; white-space: nowrap; }
+.mcp-pick-sub { flex: 1; min-width: 0; font-size: 12px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mcp-pick-needs { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.mcp-pick-arg { display: grid; gap: 4px; padding: 6px 12px; font-size: 12px; color: var(--text-dim); }
+.mcp-pick .mcp-ask-btn { margin: 4px 12px 10px; }

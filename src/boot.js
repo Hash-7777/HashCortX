@@ -304,6 +304,8 @@
     '/js/mcp/policy.js',
     '/js/mcp/client.js',
     '/js/mcp/presets.js',
+    '/js/mcp/ask-card.js',
+    '/js/mcp/picker.js',
     '/js/mcp/connections.js',
     '/core/rag/knowledge-base.js',
     '/core/sandbox/pyodide.js',

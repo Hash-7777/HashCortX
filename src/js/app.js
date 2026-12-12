@@ -6313,6 +6313,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     runOneTool,
     // The knowledge base, for modes that are not chat. The Coder called the
     // last two of these, and the one after them, before the bridge had them.
+    attachText: (name, text) => { state.pendingFiles.push({ name: String(name).slice(0, 120), kind: "text", chars: String(text).trim().length, extracted: true, text: String(text).slice(0, 200_000) }); renderPending(); },   // a connected system's resource, picked in the box (js/mcp/picker.js)
     ragSearch: (query) => queryRAGMerged(String(query || "")),
     ragIsOn: () => ragEnabled,
     ragSetOn: (on) => { ragEnabled = !!on; document.getElementById("ragToggle")?.classList.toggle("on", ragEnabled); saveSettings(); },

@@ -10,6 +10,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **Connected systems can ask you something, and you can use what they
+  share.** A system that stops part-way to ask for a short form or for a
+  page of its own to be opened gets a card in the conversation, naming it;
+  forms asking for a password, key, token or card number are never shown,
+  and a page opens in your browser only when you press Open. In the Chats
+  message box, / lists a system's ready-made requests, filled in as text to
+  read before sending, and @ lists what it shares to read, attached to the
+  message. Only systems the chosen model may be shown are listed.
+
 - **The ERP agent runs a shop in words.** In a shop, "sold two shirts and
   three mugs to Mona, card", "received 40 mugs from Nile at 18 each", "paid
   500 rent in cash" and "we only have 7 lamps" become a sale, a delivery,

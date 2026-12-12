@@ -44,6 +44,8 @@
   const clientOf = () => client || (client = window.HCMcpClient.create({
     request: (id, body, version) => HC().invoke("mcp_request", { id, body, version }),
     clientInfo: { name: "HashCortx", version: String(HC().version || "0") },
+    // A system that stops to ask the person something gets a card in the conversation (js/mcp/ask-card.js).
+    ...(window.HCMcpAskCard ? { ask: (id, q) => window.HCMcpAskCard.ask({ ...q, system: find(id) ? labelOf(find(id)) : "A connected system" }) } : {}),
   }));
 
   // ── The list ───────────────────────────────────────────────────────────
@@ -693,5 +695,79 @@
   /** What the person is told when a conversation holds records a cloud model may not see. */
   const heldText = (names, { fresh = "Start a new chat", what = "chat" } = {}) => `This ${what} holds records from ${names.join(" and ")}, which are kept to models on this computer, so it was not sent. ${fresh} to use a cloud model, or allow cloud models for that system in Settings → Connections.`;
 
-  window.HCMcp = { available, list, find, save, remove, merge, refresh, connect, whyNot, signIn, setTool, setAllowCloud, toolsFor, toolsForTask, forRun, offerForRun, heldForModels, runHeldText, asksFor, stepOf, offering, speaksOf, run, toolOf, toolFor, systemOf, heldFrom, heldIn, heldText, render, labelOf, RECORD_WORDS };
+  // ── What a system shares, for the person to pick (js/mcp/picker.js) ─────
+
+  const sharedCache = new Map();   // connection id → { at, prompts, resources }
+  const MAX_SHARED_CHARS = 200000;
+
+  /**
+   * Every ready-made request and thing to read the connected systems offer,
+   * from the systems `modelValue` may be shown (HCMcpPolicy.mayReach). A
+   * system that offers neither, or cannot be reached, adds nothing.
+   */
+  async function shared(modelValue) {
+    if (!available()) return [];
+    const out = [];
+    for (const conn of list().filter((c) => c.checkedAt && P().mayReach(c, modelValue))) {
+      let got = sharedCache.get(conn.id);
+      if (!got || Date.now() - got.at > 60000) {
+        const quiet = (p) => p.catch(() => []);
+        const [prompts, resources] = await Promise.all([quiet(clientOf().listPrompts(conn.id)), quiet(clientOf().listResources(conn.id))]);
+        got = { at: Date.now(), prompts, resources };
+        sharedCache.set(conn.id, got);
+      }
+      for (const p of got.prompts) out.push({ kind: "prompt", conn: conn.id, system: conn.name, name: p.name, label: P().clean(p.title || p.name, 80), sub: P().clean(p.description || "", 120), args: (Array.isArray(p.arguments) ? p.arguments : []).slice(0, 8).map((a) => ({ name: P().clean(a.name, 40), description: P().clean(a.description || "", 120), required: !!a.required })).filter((a) => a.name) });
+      for (const r of got.resources) out.push({ kind: "resource", conn: conn.id, system: conn.name, uri: r.uri, label: P().clean(r.title || r.name || r.uri, 80), sub: P().clean(r.description || r.uri || "", 120) });
+    }
+    return out;
+  }
+
+  /** Reading from a system on the person's own pick still asks once per system, as reading tools do. */
+  async function mayRead(conn, what) {
+    const guard = HC().guard;
+    if (!guard) throw new Error("Connected systems work in the desktop app.");
+    if (!(await guard.request("erp-read", labelOf(conn), `${what}. Allowed once, reading lasts until the app closes.`))) throw new Error("Not read: it was not allowed.");
+  }
+
+  /** A ready-made request, filled in, as text for the message box. */
+  async function promptText(item, args) {
+    const conn = find(item.conn);
+    if (!conn) throw new Error("That system is no longer connected.");
+    await mayRead(conn, `Fetch its ready-made request "${item.label}"`);
+    const got = await clientOf().getPrompt(conn.id, item.name, args);
+    const parts = [];
+    for (const m of Array.isArray(got && got.messages) ? got.messages : []) {
+      const c = m && m.content;
+      if (c && c.type === "text") parts.push(String(c.text || ""));
+      else if (c && c.type === "resource" && c.resource && typeof c.resource.text === "string") parts.push(c.resource.text);
+      else if (c && c.type) parts.push(`[${c.type === "image" ? "an image" : `a ${c.type}`} in the request was left out]`);
+    }
+    return P().clean(parts.join("\n\n"), MAX_SHARED_CHARS) || `(${conn.name} returned an empty request)`;
+  }
+
+  /** A thing to read, read, as an attachment: { name, text }. */
+  async function resourceText(item) {
+    const conn = find(item.conn);
+    if (!conn) throw new Error("That system is no longer connected.");
+    await mayRead(conn, `Read "${item.label}"`);
+    const got = await clientOf().readResource(conn.id, item.uri);
+    const parts = (Array.isArray(got && got.contents) ? got.contents : []).map((c) => (typeof c.text === "string" ? c.text : `[${c.mimeType || "a file"} that is not text was left out]`));
+    const text = P().clean(parts.join("\n\n"), MAX_SHARED_CHARS);
+    const S = window.HCSources;
+    return { name: `${conn.name} · ${item.label}`, text: S ? S.frame([{ title: `${conn.name} · ${item.label}`, text }]) : text };
+  }
+
+  // The message box in Chats offers them, from whichever model is chosen there.
+  const H = () => window._H;
+  if (typeof document !== "undefined" && window.HCMcpPicker) {
+    const box = document.getElementById("input");
+    if (box) window.HCMcpPicker.attach(box, {
+      model: () => (H() && H().selectedModel ? H().selectedModel() : ""),
+      items: (m) => shared(m),
+      promptText,
+      attach: async (item) => { const r = await resourceText(item); if (!window._H || !window._H.attachText) throw new Error("This box cannot take an attachment."); window._H.attachText(r.name, r.text); return r.name; },
+    });
+  }
+
+  window.HCMcp = { shared, promptText, resourceText, available, list, find, save, remove, merge, refresh, connect, whyNot, signIn, setTool, setAllowCloud, toolsFor, toolsForTask, forRun, offerForRun, heldForModels, runHeldText, asksFor, stepOf, offering, speaksOf, run, toolOf, toolFor, systemOf, heldFrom, heldIn, heldText, render, labelOf, RECORD_WORDS };
 })();

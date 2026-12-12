@@ -249,7 +249,10 @@ const LINE_BUDGET = {
   // js/picture-make.js; only the sending is here.
   // 6362, down 23: a reply being written is formatted and paced by
   // js/chat/live-text.js, not written here as raw text.
-  'js/app.js': 6362,
+  // 6363, up one: the chat can take a connected system's resource as an
+  // attachment, picked with @ in the message box; the picking and the reading
+  // are js/mcp/picker.js and js/mcp/connections.js.
+  'js/app.js': 6363,
   // 4246, up from 4220. The repair pass can now fail over to another model
   // instead of the run abandoning a parsed spec and generating a fresh one from
   // nothing, and it states which validation issues it is repairing. Both are in
