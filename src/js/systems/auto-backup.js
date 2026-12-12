@@ -36,6 +36,13 @@
   const native = () => (deps ? deps.native : (typeof window !== 'undefined' && window.HC && window.HC.erpBackups) || null);
   const now = () => (deps && deps.now ? deps.now() : new Date());
 
+  /**
+   * The folder name a system's backups go in: its id, with anything but
+   * letters, digits, _ and - made a _, which is all the native side takes.
+   * An id written by a model or an older version can hold other characters.
+   */
+  const folderOf = (id) => String(id).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 80) || 'system';
+
   /** Today as YYYY-MM-DD, on this computer's calendar. */
   function dayOf(d) {
     const p = (n) => String(n).padStart(2, '0');
@@ -62,7 +69,7 @@
     try {
       const backup = job.make();
       if (!backup) return;
-      status.file = await HC.write(String(systemId), dayOf(now()), JSON.stringify(backup));
+      status.file = await HC.write(folderOf(systemId), dayOf(now()), JSON.stringify(backup));
       status.at = now().getTime(); status.error = '';
     } catch (e) {
       status.error = String((e && e.message) || e).slice(0, 140);
@@ -111,5 +118,5 @@
   // Closing the app inside the wait still writes what was waiting, where the page is given time to.
   if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('pagehide', () => { flush(); });
 
-  window.HCSystemsAutoBackup = { WAIT_MS, dayOf, soon, flush, reveal, attach, status, use };
+  window.HCSystemsAutoBackup = { WAIT_MS, dayOf, folderOf, soon, flush, reveal, attach, status, use };
 })();

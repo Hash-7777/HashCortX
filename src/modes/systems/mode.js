@@ -230,6 +230,7 @@ const SystemMaker = (() => {
 
   function saveSystems() {
     try { KEEP.setItem(STORE_KEY, JSON.stringify(systems)); } catch (e) { console.warn("[ERP] not kept:", e); }
+    if (getActive()) backupSoon(getActive());   // a tax rate or a design is in the day's backup too
   }
 
   function dataKey(id) {
@@ -260,7 +261,12 @@ const SystemMaker = (() => {
     }
     try { window.HCSystemsChanges?.note(KEEP, spec, kept, data || {}, by, { tables: financeIds(), fields: shop?.workedFields(spec) || {} }); } catch (e) { console.warn("[ERP] change not noted:", e); }
     try { KEEP.setItem(dataKey(spec.id), JSON.stringify(data || {})); } catch (e) { console.warn("[ERP] not kept:", e); }
-    window.HCSystemsAutoBackup?.soon(spec, () => { const s = systems.find(x => x.id === spec.id) || spec; return window.HCSystemsBackup.make(s, getRuntimeData(s)); });   // js/systems/auto-backup.js
+    backupSoon(spec);
+  }
+
+  /** The day's backup file of a system, a little after it changes (js/systems/auto-backup.js). */
+  function backupSoon(spec) {
+    window.HCSystemsAutoBackup?.soon(spec, () => { const s = systems.find(x => x.id === spec.id) || spec; return window.HCSystemsBackup.make(s, getRuntimeData(s)); });
   }
 
 

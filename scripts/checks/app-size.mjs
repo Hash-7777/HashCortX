@@ -400,7 +400,10 @@ const LINE_BUDGET = {
   // 3254, up one. A shop made by an earlier version is given the newer
   // tables and screens as it is opened (js/systems/commerce.js fit), which
   // only ran when a system was built.
-  'modes/systems/mode.js': 3254,
+  // 3260, up six. A change to a system itself, its tax rate or its design,
+  // asks for the day's backup file too; the asking is one function both
+  // saves share.
+  'modes/systems/mode.js': 3260,
   // 3820, up from 3756. The trace drawer could be read and never taken: no
   // selection, no copy, no file. Most of these lines are the two handlers and
   // the single reader that turns the entries into text for both. The rest is

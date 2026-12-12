@@ -78,6 +78,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **The daily backup now follows a change to a system itself, its tax
+  rate or its design, and is written for every system.** Only a change to
+  records asked for one, and a system whose id held a character other
+  than letters, digits, _ or - was refused a backup file.
+
 - **The till no longer sells a product with no price for nothing,** and
   its search box no longer takes the keyboard from the agent's chat box
   when the screen is redrawn.
