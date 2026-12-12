@@ -385,7 +385,10 @@ const LINE_BUDGET = {
   // 3239, up two. A shop's till is a screen the ERP draws, and it is wired
   // once with the save path, the money and the printer; the screen, the day
   // close and the receipts are js/systems/checkout.js and receipt.js.
-  'modes/systems/mode.js': 3239,
+  // 3241, up two. A shop's reports are a screen the ERP draws, wired once with
+  // what saves the shop's tax rate; the figures and the screen are
+  // js/systems/shop-report.js.
+  'modes/systems/mode.js': 3241,
   // 3820, up from 3756. The trace drawer could be read and never taken: no
   // selection, no copy, no file. Most of these lines are the two handlers and
   // the single reader that turns the entries into text for both. The rest is

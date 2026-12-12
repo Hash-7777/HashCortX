@@ -144,6 +144,7 @@
       <div class="sys-co-row"><span>Tax in it</span><span>${esc(money(day.tax))}</span></div>
       ${day.voids ? `<div class="sys-co-row"><span>Voided sales</span><span>${esc(day.voids)}</span></div>` : ''}
       <div class="sys-co-label">Paid by</div>${ways}
+      ${day.paidOut ? `<div class="sys-co-row"><span>Expenses paid in cash</span><span>-${esc(money(day.paidOut))}</span></div>` : ''}
       <div class="sys-co-row sys-co-total"><span>Cash expected in the drawer</span><span>${esc(money(day.cashExpected))}</span></div>
       <label class="sys-co-field"><span>Cash counted</span><input class="sys-co-input" type="number" step="any" min="0" data-co-counted value="${esc(state.counted)}"></label>
       <div class="sys-co-row"><span>${diff == null ? 'Over or short' : diff === 0 ? 'Exact' : diff > 0 ? 'Over' : 'Short'}</span><span>${diff == null ? '—' : esc(money(Math.abs(diff)))}</span></div>
@@ -202,7 +203,7 @@
     const day = K().dayClose(spec, data, today);
     const counted = num(state.counted);
     const record = { id: K().newId('day_closes'), date: today, sales: day.sales, takings: day.takings, returns: day.returns, tax: day.tax,
-      cash_expected: day.cashExpected, cash_counted: counted == null ? '' : counted, difference: counted == null ? '' : Math.round((counted - day.cashExpected) * 100) / 100, note: state.closeNote };
+      paid_out: day.paidOut, cash_expected: day.cashExpected, cash_counted: counted == null ? '' : counted, difference: counted == null ? '' : Math.round((counted - day.cashExpected) * 100) / 100, note: state.closeNote };
     data.day_closes = [record].concat(data.day_closes || []);
     ctx.save(spec, data);
     return { record, day };

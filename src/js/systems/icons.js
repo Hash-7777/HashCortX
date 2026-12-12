@@ -40,6 +40,7 @@
     if (/finance|account|invoice|billing|payment/.test(n)) return "coin";
     if (/hr|employee|staff|payroll/.test(n)) return "people";
     if (/report|analytic|insight|metric/.test(n)) return "reports";
+    if (/expense|spending|outgoing/.test(n)) return "coin";
     if (/project|task|operation|workflow/.test(n)) return "flow";
     if (/supplier|vendor|procurement/.test(n)) return "supplier";
     if (/setting|config|admin/.test(n)) return "settings";

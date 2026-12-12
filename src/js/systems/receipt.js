@@ -92,6 +92,7 @@
     if (day.voids) body += row('Voided sales', String(day.voids));
     body += '<hr>';
     for (const [way, amount] of Object.entries(day.byPayment || {})) body += row(way, money(amount));
+    if (num(day.paidOut)) body += row('Paid out in cash', `-${money(day.paidOut)}`);
     body += `<hr>${row('Cash expected', money(day.cashExpected), 'big')}`;
     if (num(opts.counted) != null) {
       const diff = Math.round((num(opts.counted) - day.cashExpected) * 100) / 100;

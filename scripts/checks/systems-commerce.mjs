@@ -48,26 +48,31 @@ console.log('Giving a system the shop\'s tables:');
       orders: { id: 'orders', name: 'Orders', fields: [{ id: 'total', type: 'number' }] },
       inventory: { id: 'inventory', name: 'Inventory', fields: [{ id: 'qty', type: 'number' }] },
       fin_invoices: { id: 'fin_invoices', name: 'Invoices', fields: [{ id: 'amount', type: 'number' }] },
+      expenses: { id: 'expenses', name: 'Expenses', fields: [{ id: 'expense_number', label: 'Expense #', type: 'text', required: true }] },
       promotions: { id: 'promotions', name: 'Promotions', fields: [{ id: 'name', type: 'text' }] },
     },
-    mockData: { products: [{ id: 'p1', name: 'Kept' }], orders: [{ id: 'o1' }], promotions: [] },
+    mockData: { products: [{ id: 'p1', name: 'Kept' }], orders: [{ id: 'o1' }], promotions: [], expenses: [{ id: 'e1', expense_number: 'EXP-1' }] },
     modules: [{ name: 'Orders', entity: 'orders', screen: 'kanban' }, { name: 'Promotions', entity: 'promotions', screen: 'cards' }, { name: 'Invoices', entity: 'fin_invoices', screen: 'list' }],
     financialModel: { basis: 'derived-from-records' },
   };
-  K.fit(spec, { drop: ['fin_invoices'], icon: (n) => `icon-${n}` });
+  K.fit(spec, { drop: ['fin_invoices', 'expenses'], icon: (n) => `icon-${n}` });
   ok('a shop keeps stock once it has its tables', K.on(spec) && spec.store.version === 1 && spec.store.taxRate === 0 && spec.store.pricesIncludeTax === true);
   ok('every one of its tables is there, each with its records list', K.ROLES.every((r) => spec.entities[r] && Array.isArray(spec.mockData[r])));
   ok('a table it already had keeps its name, its records and its own extra fields, after the shop\'s', spec.entities.products.name === 'Items' && spec.mockData.products[0].name === 'Kept' && spec.entities.products.fields.at(-1).id === 'colour' && spec.entities.products.fields[0].id === 'name');
   ok('tables the shop\'s replace are gone, and so are the made-up books', !spec.entities.orders && !spec.entities.inventory && !spec.entities.fin_invoices && spec.financialModel === null);
-  ok('a table of its own that still fits stays, with its screen after the shop\'s', !!spec.entities.promotions && spec.modules.at(-1).entity === 'promotions');
-  ok('the shop\'s screens come first, each with its mark', plain(spec.modules).slice(0, 9).map((m) => m.name).join() === 'Overview,Checkout,Sales,Products,Customers,Purchases,Suppliers,Stock moves,Day closes' && spec.modules[2].icon === 'icon-Sales' && spec.modules[1].screen === 'checkout');
+  ok('a made-up books table under a shop table\'s id is replaced whole: none of its fields or records are kept', !spec.entities.expenses.fields.some((f) => f.id === 'expense_number') && spec.mockData.expenses.length === 0);
+  ok('a table of its own stays, with its records, though the shop\'s screens fill the ten there is room for', !!spec.entities.promotions && Array.isArray(spec.mockData.promotions));
+  ok('the shop\'s screens, each with its mark', plain(spec.modules).map((m) => m.name).join() === 'Overview,Checkout,Sales,Products,Customers,Purchases,Suppliers,Expenses,Stock moves,Reports' && spec.modules[2].icon === 'icon-Sales' && spec.modules[1].screen === 'checkout' && spec.modules[9].screen === 'shop_report');
   ok('no more than ten screens', spec.modules.length <= 10);
   ok('a business that is not a shop is left as it was', !K.on(K.fit({ domain: 'clinic', entities: { visits: { fields: [] } }, modules: [] })));
-  const twice = K.fit(plain(spec), { drop: ['fin_invoices'] });
+  const twice = K.fit(plain(spec), { drop: ['fin_invoices', 'expenses'] });
   ok('fitting twice changes nothing', JSON.stringify(twice) === JSON.stringify(plain(spec)));
   const redone = plain(spec);
   redone.entities.fin_invoices = { id: 'fin_invoices', fields: [] }; redone.modules.push({ name: 'Invoices', entity: 'fin_invoices' }); redone.financialModel = { basis: 'derived-from-records' };
   K.fit(redone, { drop: ['fin_invoices'] });
+  const own = plain(spec); own.mockData.expenses = [{ id: 'x1', amount: 50 }];
+  K.fit(own, { drop: ['fin_invoices', 'expenses'] });
+  ok('...and keeps its own Expenses, which share a name with the books\' table', own.entities.expenses.fields.some((f) => f.id === 'paid_with') && own.mockData.expenses.length === 1 && own.modules.some((m) => m.entity === 'expenses'));
   ok('a shop finished again after a design change does not get the made-up books back', !redone.entities.fin_invoices && !redone.modules.some((m) => m.entity === 'fin_invoices') && redone.financialModel === null && K.on(redone));
 }
 
@@ -151,11 +156,18 @@ let spec = shop(), data, kept;
 console.log('\nA shop from an earlier version:');
 {
   const old = shop();
-  delete old.entities.day_closes; delete old.mockData.day_closes;
-  old.modules = old.modules.filter((m) => m.screen !== 'checkout' && m.entity !== 'day_closes');
+  delete old.entities.day_closes; delete old.mockData.day_closes; delete old.entities.expenses; delete old.mockData.expenses;
+  old.entities.sales.fields = old.entities.sales.fields.filter((f) => !/^tax_(rate|included)$/.test(f.id));
+  old.modules = old.modules.filter((m) => !['checkout', 'shop_report'].includes(m.screen) && m.entity !== 'expenses');
+  old.modules.splice(1, 0, { name: 'Checkout', entity: 'sales', screen: 'checkout' });
+  old.modules.push({ name: 'Day closes', entity: 'day_closes', screen: 'list' });   // the nine screens a shop had before Reports
+  old.entities.day_closes = { id: 'day_closes', fields: [] };
   ok('it still keeps stock without the newer tables', K.on(old));
   K.fit(old, { icon: (n) => n });
-  ok('finished again, it gains the newer table and screens, each once', !!old.entities.day_closes && old.modules.filter((m) => m.screen === 'checkout').length === 1 && old.modules.filter((m) => m.entity === 'day_closes').length === 1 && old.modules[1].name === 'Checkout');
+  ok('finished again, it gains the newer tables and screens, each once', !!old.entities.expenses && old.modules.filter((m) => m.screen === 'checkout').length === 1 && old.modules.filter((m) => m.screen === 'shop_report').length === 1 && old.modules[1].name === 'Checkout');
+  ok('...the day closes move into Reports, so their own screen goes', !old.modules.some((m) => m.entity === 'day_closes'));
+  ok('...and a table it already had gains the newer fields, after its own', old.entities.sales.fields.some((f) => f.id === 'tax_rate') && old.entities.day_closes.fields.some((f) => f.id === 'paid_out'));
+  ok('...never more than ten screens', old.modules.length <= 10);
 }
 
 console.log('\nThe till:');
@@ -178,6 +190,9 @@ console.log('\nThe till:');
   ok('a day close counts the day\'s sales and takings, not the void and not yesterday', day.sales === 3 && day.takings === 1000 && day.voids === 1);
   ok('...the returns, and the tax', day.returns === -100 && day.tax === 110.52);
   ok('...the cash that should be in the drawer: cash taken less cash given back', day.cashExpected === 400 && day.byPayment.Card === 300 && day.byPayment['On account'] === 0);
+  const paidOut = K.dayClose(spec2, { sales: [{ date: '2026-12-12', status: 'Completed', payment: 'Cash', total: 500, paid: 500 }], expenses: [
+    { date: '2026-12-12', amount: 60, paid_with: 'Cash' }, { date: '2026-12-12', amount: 999, paid_with: 'Card' }, { date: '2026-12-11', amount: 40, paid_with: 'Cash' }] }, '2026-12-12');
+  ok('an expense paid in cash that day came out of the drawer; one by card or on another day did not', paidOut.paidOut === 60 && paidOut.cashExpected === 440);
 }
 
 console.log('\nIds:');
@@ -194,6 +209,13 @@ console.log('\nTax:');
   const exc = K.settle(shop(0.14, false), null, sale, { today: TODAY }).data.sales[0];
   ok('on top of the price: 114 plus 15.96 is 129.96', exc.total === 129.96 && exc.tax === 15.96);
   const typed = K.settle(shop(0.14, true), null, { sales: [{ id: 's', status: 'Completed', total: 228 }] }, { today: TODAY }).data.sales[0];
+  const before = shop(0.14, true);
+  const first = K.settle(before, null, sale, { today: TODAY }).data;
+  before.store.taxRate = 0.05;
+  const later = K.settle(before, first, plain(first), { today: TODAY }).data.sales[0];
+  ok('a sale keeps the tax it was made under when the shop\'s rate changes later', later.tax_rate === 14 && later.tax_included === 'Yes' && later.tax === 14 && later.total === 114);
+  const newer = K.settle(before, first, { ...plain(first), sales: plain(first).sales.concat([{ id: 's2', status: 'Completed' }]), sale_lines: plain(first).sale_lines.concat([{ id: 'l2', sale: 's2', product: 'Lamp', qty: 1 }]) }, { today: TODAY }).data.sales.find((x) => x.id === 's2');
+  ok('...and a sale made after the change is made under the new rate', newer.tax_rate === 5 && newer.tax === 5.43);
   ok('a sale with no lines keeps the total typed, and the tax inside it is shown', typed.total === 228 && typed.tax === 28);
   ok('the setting in words', K.taxWords(shop(0.14, true)) === 'Tax at 14%, included in the prices.' && K.taxWords(shop()) === 'No tax is added to sales.');
 }
@@ -213,6 +235,7 @@ console.log('\nWhere it is used:');
   const mode = src('modes', 'systems', 'mode.js'), forms = src('js', 'systems', 'forms.js'), edits = src('js', 'systems', 'edits.js'), boot = src('boot.js'), exp = src('js', 'systems', 'export-app.js');
   ok('every save works it out first, from what was kept before', /settled = shop\?\.on\(spec\) \? shop\.settle\(spec, \(\(\) => \{ try \{ return JSON\.parse\(kept \|\| "null"\); \} catch \{ return null; \} \}\)\(\), data, \{ today: todayIso\(\) \}\) : null;/.test(mode) && mode.indexOf('shop.settle(') < mode.indexOf('HCSystemsChanges?.note('));
   ok('...and says what is worth a warning', /settled\.notes\.forEach\(t => trace\(t, "warn"\)\)/.test(mode));
+  ok('a shop that is finished again is not given the made-up books first', /if \(!window\.HCSystemsCommerce\?\.on\(spec\)\) enrichFinancialCore\(spec, desc\);/.test(mode));
   ok('a system is given the shop\'s tables when it is built, replacing the made-up books', /HCSystemsCommerce\?\.fit\(spec, \{ drop: financeIds\(\), icon: moduleIcon \}\)/.test(mode) && mode.indexOf('HCSystemsCommerce?.fit(') < mode.indexOf('assertRenderableSpec(spec);\n    return spec;'));
   ok('the empty starter is a shop', /finalizeGeneratedSpec\(\{ \.\.\.built, commerce: true \}, A\.STARTER_NAME\)/.test(mode));
   ok('a field the app works out keeps that mark through the gate', /typeof f\?\.worked === "string" && f\.worked\.trim\(\) \? \{ worked: /.test(mode));

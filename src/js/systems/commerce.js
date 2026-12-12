@@ -42,7 +42,7 @@
 
   const VERSION = 1;
 
-  const sel = (id, label, options) => ({ id, label, type: 'select', options });
+  const sel = (id, label, options, more = {}) => ({ id, label, type: 'select', options, ...more });
   const num = (id, label, more = {}) => ({ id, label, type: 'number', ...more });
   const txt = (id, label, more = {}) => ({ id, label, type: 'text', ...more });
   const link = (id, label, entity, more = {}) => ({ id, label, type: 'link', entity, ...more });
@@ -53,6 +53,8 @@
   const PURCHASE_STATUS = ['Ordered', 'Received', 'Cancelled'];
   const PAYMENT = ['Cash', 'Card', 'Transfer', 'On account'];
   const MOVE_REASON = ['Opening', 'Count', 'Damaged', 'Lost', 'Returned to supplier', 'Cost set', 'Other'];
+  const EXPENSE_KIND = ['Rent', 'Salaries', 'Utilities', 'Transport', 'Marketing', 'Supplies', 'Fees', 'Repairs', 'Other'];
+  const PAID_WITH = ['Cash', 'Card', 'Transfer'];
 
   /** The tables a shop's system keeps, by role. Each role's id is the table's id. */
   const TABLES = {
@@ -74,6 +76,7 @@
       sel('status', 'Status', SALE_STATUS), num('items', 'Items', { worked: 'the quantities on its lines' }),
       num('subtotal', 'Subtotal', { worked: 'its lines' }), num('discount', 'Discount'), num('tax', 'Tax', { worked: 'the tax rate' }),
       num('total', 'Total'), num('paid', 'Paid'), num('balance', 'Due', { worked: 'total less paid' }), txt('note', 'Note'),
+      num('tax_rate', 'Tax rate (%)', { worked: 'the shop\'s rate when it was sold' }), sel('tax_included', 'Tax in the prices', ['Yes', 'No'], { worked: 'the shop\'s setting when it was sold' }),
     ] },
     sale_lines: { name: 'Sale lines', fields: [
       link('sale', 'Sale', 'sales', { required: true }), link('product', 'Product', 'products', { required: true }),
@@ -94,7 +97,11 @@
     ] },
     day_closes: { name: 'Day closes', fields: [
       date('date', 'Day'), num('sales', 'Sales'), num('takings', 'Takings'), num('returns', 'Returns'), num('tax', 'Tax'),
-      num('cash_expected', 'Cash expected'), num('cash_counted', 'Cash counted'), num('difference', 'Over or short'), txt('note', 'Note'),
+      num('paid_out', 'Paid out'), num('cash_expected', 'Cash expected'), num('cash_counted', 'Cash counted'), num('difference', 'Over or short'), txt('note', 'Note'),
+    ] },
+    expenses: { name: 'Expenses', fields: [
+      date('date', 'Date'), sel('category', 'Kind', EXPENSE_KIND), num('amount', 'Amount'), sel('paid_with', 'Paid with', PAID_WITH),
+      link('supplier', 'Paid to', 'suppliers'), txt('note', 'Note'),
     ] },
   };
 
@@ -107,8 +114,9 @@
     { name: 'Customers', entity: 'customers', screen: 'split' },
     { name: 'Purchases', entity: 'purchases', screen: 'list' },
     { name: 'Suppliers', entity: 'suppliers', screen: 'split' },
+    { name: 'Expenses', entity: 'expenses', screen: 'list' },
     { name: 'Stock moves', entity: 'stock_moves', screen: 'list' },
-    { name: 'Day closes', entity: 'day_closes', screen: 'list' },
+    { name: 'Reports', entity: 'sales', screen: 'shop_report' },
   ];
 
   /** A record id no other save can give, even two in one millisecond. */
@@ -150,13 +158,15 @@
     if (on(spec)) {
       // Already a shop, being finished again after a design change: the made-up books stay out,
       // and a table or screen a later version of the shop has is added.
-      for (const id of drop) { delete spec.entities[id]; if (spec.mockData) delete spec.mockData[id]; }
+      for (const id of drop) { if (ROLES.includes(id)) continue; delete spec.entities[id]; if (spec.mockData) delete spec.mockData[id]; }   // a shop's own Expenses share a name with the books'
       for (const role of ROLES) {
-        if (spec.entities[role]) continue;
+        const e = spec.entities[role];
+        if (e) { for (const f of TABLES[role].fields) if (!(e.fields || []).some((x) => x && x.id === f.id)) (e.fields = e.fields || []).push(copy(f)); continue; }
         spec.entities[role] = { id: role, name: TABLES[role].name, fields: copy(TABLES[role].fields) };
         if (spec.mockData) spec.mockData[role] = [];
       }
-      spec.modules = (spec.modules || []).filter((m) => m && spec.entities[m.entity]);
+      // The day closes are shown in Reports now, which needs the room.
+      spec.modules = (spec.modules || []).filter((m) => m && spec.entities[m.entity] && m.entity !== 'day_closes');
       for (const [i, m] of MODULES.entries()) {
         if (spec.modules.length >= 10 || spec.modules.some((x) => x.screen === m.screen && x.entity === m.entity)) continue;
         spec.modules.splice(Math.min(i, spec.modules.length), 0, { id: `shop_${i + 1}`, name: m.name, entity: m.entity, screen: m.screen, icon: icon(m.name), color: null, kpis: null });
@@ -174,7 +184,9 @@
     spec.financialModel = null;
     for (const role of ROLES) {
       const shape = TABLES[role];
-      const was = spec.entities[role];
+      // A table of the made-up books under the same id (their Expenses) is replaced whole, never merged.
+      const was = drop.includes(role) ? null : spec.entities[role];
+      if (drop.includes(role) && spec.mockData) spec.mockData[role] = [];
       const own = copy(shape.fields);
       const extra = was && Array.isArray(was.fields) ? was.fields.filter((f) => f && !own.some((o) => o.id === f.id)) : [];
       spec.entities[role] = { id: role, name: (was && was.name) || shape.name, fields: own.concat(extra) };
@@ -231,13 +243,13 @@
     const data = copy(after || {});
     if (!on(spec)) return { data, notes: [], moves: {} };
     for (const role of ROLES) if (!Array.isArray(data[role])) data[role] = [];
-    const rate = Math.max(0, Number(spec.store.taxRate) || 0);
-    const inclusive = spec.store.pricesIncludeTax !== false;
+    const shopRate = Math.max(0, Number(spec.store.taxRate) || 0);
+    const shopInclusive = spec.store.pricesIncludeTax !== false;
     const notes = [];
     const was = before && typeof before === 'object' ? before : {};
 
     // A sale, purchase or stock move with no date happened today.
-    for (const role of ['sales', 'purchases', 'stock_moves']) for (const r of data[role]) if (!String(r.date || '').trim() && today) r.date = today;
+    for (const role of ['sales', 'purchases', 'stock_moves', 'expenses']) for (const r of data[role]) if (!String(r.date || '').trim() && today) r.date = today;
 
     // Numbers for sales and purchases that have none, oldest first, so they read in order.
     for (const [role, prefix] of [['sales', 'S'], ['purchases', 'P']]) {
@@ -324,6 +336,9 @@
     for (const s of data.sales) {
       const lines = saleLines.get(s) || [];
       const sign = s.status === 'Return' ? -1 : 1;
+      // A sale keeps the tax it was made under: changing the shop's rate later changes later sales only.
+      if (!has(s.tax_rate)) { s.tax_rate = round(shopRate * 100); s.tax_included = shopInclusive ? 'Yes' : 'No'; }
+      const rate = Math.max(0, n(s.tax_rate) || 0) / 100, inclusive = s.tax_included !== 'No';
       if (lines.length) {
         s.items = lines.reduce((t, l) => t + (n(l.qty) || 0), 0);
         s.subtotal = round(lines.reduce((t, l) => t + (n(l.line_total) || 0), 0));
@@ -386,11 +401,12 @@
 
   /**
    * One day at the till: how many sales, what they took, what went back, the
-   * tax in it, and the cash that should be in the drawer — cash sales less
-   * cash refunds. Paid-in amounts are what was paid at the time.
+   * tax in it, and the cash that should be in the drawer — cash sales, less
+   * cash refunds, less expenses paid in cash. Amounts are what was paid at
+   * the time.
    */
   function dayClose(spec, data, day) {
-    const out = { day, sales: 0, takings: 0, returns: 0, voids: 0, tax: 0, byPayment: {}, cashExpected: 0 };
+    const out = { day, sales: 0, takings: 0, returns: 0, voids: 0, tax: 0, byPayment: {}, paidOut: 0, cashExpected: 0 };
     if (!on(spec)) return out;
     for (const s of (data && data.sales) || []) {
       if (String(s.date || '').slice(0, 10) !== day) continue;
@@ -401,6 +417,12 @@
       out.byPayment[way] = round((out.byPayment[way] || 0) + paid);
       if (way === 'Cash') out.cashExpected = round(out.cashExpected + paid);
     }
+    // Expenses paid in cash that day came out of the drawer.
+    for (const x of (data && data.expenses) || []) {
+      if (String(x.date || '').slice(0, 10) !== day || (x.paid_with || 'Cash') !== 'Cash') continue;
+      out.paidOut = round(out.paidOut + (n(x.amount) || 0));
+    }
+    out.cashExpected = round(out.cashExpected - out.paidOut);
     return out;
   }
 

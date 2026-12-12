@@ -948,7 +948,7 @@ Repair requirements:
     }
     const spec = normalizeSpec(prepared, desc, previousSpec);
     reinforceGeneratedDesign(spec);
-    enrichFinancialCore(spec, desc);
+    if (!window.HCSystemsCommerce?.on(spec)) enrichFinancialCore(spec, desc);   // a shop's books are its own sales, purchases and expenses
     reinforceGeneratedDesign(spec);
     window.HCSystemsCommerce?.fit(spec, { drop: financeIds(), icon: moduleIcon });   // a shop keeps real sales, purchases and stock
     assertRenderableSpec(spec);
@@ -1471,6 +1471,7 @@ Repair requirements:
         case "metric":   return renderMetric(records, entity, module, spec);
         case "feed":     return renderFeed(records, entity);
         case "checkout": return window.HCSystemsCheckout?.html(spec, data, { money: (v) => VIEW().formatMoney(v, viewCurrency), today: todayIso }) || "";
+        case "shop_report": return window.HCSystemsShopReport?.html(spec, data, { money: (v) => VIEW().formatMoney(v, viewCurrency), today: todayIso }) || "";
         default:         return renderDashboard(records, entity, selected, spec, module);
       }
     })();
@@ -3215,6 +3216,7 @@ Repair requirements:
       if (!STANDALONE) CHAT()?.init({ send: agentSend, stop: agentStop, hint: () => { const c = window.HCSystemsConnected?.readable($("sysModelSelect")?.value || $("model")?.value || "") || []; return c.length ? `Ask about ${c[0].name}, or say "bring the customers from ${c[0].name}"` : ""; } });
       window.HCSystemsAutoBackup?.attach($("sysBackupsItem"));
       window.HCSystemsCheckout?.wire($("sysAppHost"), { spec: getActive, data: getRuntimeData, save: (s, d) => saveRuntimeData(s, d), redraw: renderPreview, today: todayIso, time: () => new Date().toTimeString().slice(0, 5), money: () => (v) => VIEW().formatMoney(v, viewCurrency), currency: (s) => VIEW().currencyOf(s), print: (h) => window.HC?.receipts?.print(h)?.catch?.((e) => trace(`The receipt could not be printed: ${e?.message || e}`, "err")) });   // the till (js/systems/checkout.js)
+      window.HCSystemsShopReport?.wire($("sysAppHost"), { spec: getActive, redraw: renderPreview, saveSpec: () => { saveSystems(); renderPreview(); } });   // a shop's reports and tax rate
       window.HCSystemsSaveAlert?.watch({ store: KEEP.onError ? KEEP : null, host: $("sysSaveAlert"), onBackup: () => getActive() && exportJSON(getActive()) });
       return void Promise.resolve(KEEP.ready?.()).then(() => { loadSystems(); mount(); });   // nothing is read before what was kept is in
     }

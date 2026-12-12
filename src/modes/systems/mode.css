@@ -1522,7 +1522,7 @@ tr.bulk-selected td { background: rgba(56,189,248,.07) !important; }
 .sys-co-search-input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--sys-app-text); font-family: inherit; font-size: 16px; font-weight: 500; }
 .sys-co-tab, .sys-co-pay { height: 40px; padding: 0 14px; border: 1px solid var(--sys-border); border-radius: var(--sys-radius-sm); background: var(--sys-card-bg); color: var(--sys-app-text); font-family: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; }
 .sys-co-tab:hover, .sys-co-pay:hover { border-color: var(--sys-primary); }
-.sys-co-pay.on { border-color: var(--sys-primary); color: var(--sys-primary-ink, var(--sys-primary)); background: var(--sys-primary-fade); }
+.sys-co-pay.on, .sys-co-tab.on { border-color: var(--sys-primary); color: var(--sys-primary-ink, var(--sys-primary)); background: var(--sys-primary-fade); }
 .sys-co-body { flex: 1; min-height: 0; display: flex; gap: 14px; }
 .sys-co-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
 .sys-co-results { display: flex; flex-direction: column; border: 1px solid var(--sys-border); border-radius: var(--sys-radius); background: var(--sys-card-bg); overflow: hidden; }
@@ -1567,3 +1567,29 @@ tr.bulk-selected td { background: rgba(56,189,248,.07) !important; }
 .sys-co-complete:disabled { opacity: .45; cursor: default; }
 .sys-co-empty { padding: 18px; color: var(--sys-app-muted); font-size: 13.5px; }
 .sys-co-cart-empty { display: grid; place-items: center; height: 100%; }
+
+/* ── A shop's reports (js/systems/shop-report.js) ───────────────────
+   Four figures on top, then best sellers, the reorder list, money and
+   stock, and takings over the period. */
+.sys-rp { display: flex; flex-direction: column; gap: 14px; color: var(--sys-app-text); }
+.sys-rp-head { flex-wrap: wrap; }
+.sys-rp-range { color: var(--sys-app-muted); font-size: 12.5px; margin-left: 4px; }
+.sys-rp-head [data-rp-tax-toggle] { margin-left: auto; }
+.sys-rp-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.sys-rp-tile, .sys-rp-card { border: 1px solid var(--sys-border); border-radius: var(--sys-radius); background: var(--sys-card-bg); }
+.sys-rp-tile { padding: 14px 16px; display: grid; gap: 4px; }
+.sys-rp-big { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sys-rp-muted { color: var(--sys-app-muted); font-size: 12.5px; }
+.sys-rp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.sys-rp-card { overflow: hidden; }
+.sys-rp-pad { padding: 14px 16px; display: grid; gap: 6px; }
+.sys-rp-title { font-weight: 600; padding: 12px 14px 4px; }
+.sys-rp-pad .sys-rp-title { padding: 0 0 4px; }
+.sys-rp-low { color: var(--sys-warn); }
+.sys-rp-tax { padding: 14px 16px; display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
+.sys-rp-tax .sys-co-field { width: 140px; }
+.sys-rp-bars { height: 120px; display: flex; align-items: flex-end; gap: 4px; }
+.sys-rp-bar { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+.sys-rp-bar span { width: 100%; background: var(--sys-primary); border-radius: var(--sys-radius-sm) var(--sys-radius-sm) 0 0; opacity: .8; }
+.sys-rp-axis { display: flex; justify-content: space-between; gap: 8px; color: var(--sys-app-muted); font-size: 11.5px; }
+@media (max-width: 1100px) { .sys-rp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sys-rp-grid { grid-template-columns: 1fr; } }

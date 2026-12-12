@@ -80,7 +80,7 @@
     const tables = tablesOf(spec).map((e) => e.name || e.id);
     const fields = [...new Set(tablesOf(spec).flatMap((e) => (e.fields || []).map((f) => f.label || f.id)))];
     const screens = screensOf(spec).map((m) => m.name);
-    const screenTypes = Spec().VALID_SCREENS.filter((s) => s !== 'checkout');   // the till is the shop's own, never a model's choice
+    const screenTypes = Spec().VALID_SCREENS.filter((s) => s !== 'checkout' && s !== 'shop_report');   // the till and reports are the shop's own, never a model's choice
     const D = Theme().DESIGN;
     const oneOf = (list) => (list.length ? { type: 'string', enum: list } : { type: 'string' });
     const edit = (op, props, required) => ({ type: 'object', properties: { op: { type: 'string', enum: [op] }, ...props }, required: ['op', ...required] });
@@ -234,7 +234,7 @@
 
   /** Whether a table can be shown as a screen type, or why not. */
   function screenProblem(entity, screen) {
-    if (screen === 'checkout') return `${entity ? entity.name : 'That table'} cannot be shown as a checkout; only a shop's own sales are`;
+    if (screen === 'checkout' || screen === 'shop_report') return `${entity ? entity.name : 'That table'} cannot be shown as a shop's ${screen === 'checkout' ? 'checkout' : 'reports'}; only a shop's own sales are`;
     const needs = Spec().SCREEN_NEEDS[screen] || {};
     const fields = (entity && entity.fields) || [];
     if (needs.figure && !fields.some((f) => f.type === 'number')) return `${entity.name} has no number field, which a ${screen} screen needs`;

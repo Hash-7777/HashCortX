@@ -117,8 +117,8 @@ console.log('\nWhere it is used:');
 {
   const mode = src('modes', 'systems', 'mode.js'), platform = src('platform', 'index.js'), boot = src('boot.js'), exp = src('js', 'systems', 'export-app.js'), spec = src('js', 'systems', 'spec.js'), edits = src('js', 'systems', 'edits.js');
   const rust = readFileSync(join(root, 'src-tauri', 'src', 'commands', 'receipt.rs'), 'utf8'), lib = readFileSync(join(root, 'src-tauri', 'src', 'lib.rs'), 'utf8');
-  ok('the till is a screen the ERP draws', /case "checkout": return window\.HCSystemsCheckout\?\.html\(spec, data, /.test(mode) && /"checkout"\]/.test(spec));
-  ok('a design change never offers it, and refuses it for any other table', /VALID_SCREENS\.filter\(\(s\) => s !== 'checkout'\)/.test(edits) && /if \(screen === 'checkout'\) return/.test(edits));
+  ok('the till is a screen the ERP draws', /case "checkout": return window\.HCSystemsCheckout\?\.html\(spec, data, /.test(mode) && /"feed", "checkout"/.test(spec));
+  ok('a design change never offers it, and refuses it for any other table', /VALID_SCREENS\.filter\(\(s\) => s !== 'checkout' && /.test(edits) && /if \(screen === 'checkout' \|\| /.test(edits));
   ok('it saves through the ERP\'s one save path and prints through the platform', /window\.HCSystemsCheckout\?\.wire\(\$\("sysAppHost"\), \{ spec: getActive, data: getRuntimeData, save: \(s, d\) => saveRuntimeData\(s, d\)/.test(mode) && /print: \(h\) => window\.HC\?\.receipts\?\.print\(h\)/.test(mode));
   ok('the desktop prints by opening one fixed file in the browser; the caller names no path', /HC\.invoke\("receipt_open", \{ html \}\)/.test(platform) && /join\("receipts"\)/.test(rust) && /join\("receipt\.html"\)/.test(rust) && /receipt_open,/.test(lib));
   ok('in a browser it prints from a hidden frame, without the page\'s own script', /frame\.srcdoc = String\(html\)\.replace\(\/<script/.test(platform) && /contentWindow\.print\(\)/.test(platform));

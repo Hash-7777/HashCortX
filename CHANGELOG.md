@@ -10,6 +10,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **Reports and expenses for a shop's ERP.** Reports shows, for today, the
+  last seven days, this month, last month or this year: net sales with
+  returns and tax taken out, gross profit and its margin from the cost of
+  what was sold, expenses by kind, and net profit; best sellers; products at
+  or below their reorder level with what sold of each in thirty days; what
+  customers owe and suppliers are owed; stock at cost; the tax collected;
+  takings by day; and recent day closes. Where a figure cannot be complete,
+  a sold line with no cost or a sale with no lines, it says so. Expenses
+  are a table of their own, and those paid in cash come off the cash the
+  day close expects. The shop's tax rate is set in Reports and applies to
+  sales made after it: each sale keeps the rate it was made under.
+
 - **A till for a shop's ERP.** Checkout is a screen of its own: scan a
   barcode or type a name and press Enter, and the product goes on the sale;
   the cart shows each line, and the total, the tax inside it, the payment
