@@ -122,10 +122,13 @@ console.log('\nA file off a disk is not trusted:');
   const huge = B.toSpec({ entities: { t: {
     name: 'T',
     fields: Array.from({ length: 500 }, (_, i) => ({ id: `f${i}` })),
-    records: Array.from({ length: 60000 }, () => ({ f0: 'x' })),
+    records: Array.from({ length: B.MAX_RECORDS + 5 }, () => ({ f0: 'x' })),
   } } });
   ok('a file cannot carry unlimited fields', huge.spec.entities.t.fields.length === B.MAX_FIELDS);
   ok('nor unlimited records', huge.records.t.length === B.MAX_RECORDS);
+  ok('a shop\'s years of sales fit: the cap is far past a busy year', B.MAX_RECORDS >= 500000);
+  ok('a file past the cap says so before it is restored', /only the first 1,000,000 records of a table are kept/.test(B.describe({ name: 'Big', entities: { t: { records: Array.from({ length: B.MAX_RECORDS + 1 }, () => 0) } } })));
+  ok('...and a file within it says nothing of the kind', !/only the first/.test(B.describe({ entities: { t: { records: [{}] } } })));
   ok('nor unlimited tables', Object.keys(B.toSpec({
     entities: Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`e${i}`, { name: 'E', fields: [{ id: 'a' }], records: [] }])),
   }).spec.entities).length === B.MAX_ENTITIES);

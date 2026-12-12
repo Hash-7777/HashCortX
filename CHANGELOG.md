@@ -31,6 +31,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   first start. If a change still cannot be saved, a warning over the
   system says so, with a button that saves a backup file, and it goes
   away once a later change is kept.
+- **Restoring a backup keeps every record.** A restore kept only the first
+  20,000 records of each table. It now keeps up to 1,000,000, and a file
+  past that says so before it is restored.
 
 ## [4.5.0] — 2026-11-15
 

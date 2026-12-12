@@ -46,7 +46,9 @@
 
   const MAX_ENTITIES = 40;
   const MAX_FIELDS = 60;
-  const MAX_RECORDS = 20000;
+  // Per table. Room for years of a shop's sales; a file past it is said to be
+  // cut before it is restored (`describe`), never cut in silence.
+  const MAX_RECORDS = 1000000;
   const MAX_MODULES = 10;
   const MAX_WORKFLOWS = 40;
 
@@ -183,7 +185,9 @@
     const when = str(b.exportedAt, 40).slice(0, 10);
     const tables = `${entities.length} table${entities.length === 1 ? '' : 's'}`;
     const kept = `${rows} record${rows === 1 ? '' : 's'}`;
-    return `${str(b.name, 80) || 'A system'} · ${tables} · ${kept}${when ? ` · saved ${when}` : ''}`;
+    const cut = entities.some((e) => Array.isArray(e && e.records) && e.records.length > MAX_RECORDS)
+      ? ` · only the first ${MAX_RECORDS.toLocaleString('en')} records of a table are kept` : '';
+    return `${str(b.name, 80) || 'A system'} · ${tables} · ${kept}${when ? ` · saved ${when}` : ''}${cut}`;
   }
 
   window.HCSystemsBackup = { VERSION, MAX_ENTITIES, MAX_FIELDS, MAX_RECORDS, make, read, toSpec, describe };
