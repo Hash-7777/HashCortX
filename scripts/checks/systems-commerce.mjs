@@ -148,6 +148,12 @@ let spec = shop(), data, kept;
   ok('deleting that sale puts the stock back', K.settle(spec, r.data, del, { today: TODAY }).data.products[0].stock === 15);
 }
 
+console.log('\nIds:');
+{
+  const ids = new Set(Array.from({ length: 500 }, () => K.newId('sales')));
+  ok('every new id is different, even hundreds made in one millisecond', ids.size === 500 && [...ids].every((x) => /^sales_[a-z0-9]+$/.test(x)));
+}
+
 console.log('\nTax:');
 {
   const sale = { products: [{ id: 'p', name: 'Lamp', price: 114 }], sales: [{ id: 's', status: 'Completed', payment: 'Cash' }], sale_lines: [{ id: 'l', sale: 's', product: 'Lamp', qty: 1 }] };

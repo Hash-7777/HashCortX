@@ -105,6 +105,10 @@
     { name: 'Stock moves', entity: 'stock_moves', screen: 'list' },
   ];
 
+  /** A record id no other save can give, even two in one millisecond. */
+  let made = 0;
+  const newId = (table) => `${table}_${Date.now().toString(36)}${(++made).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
   const ROLES = Object.keys(TABLES);
   const round = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
   const n = (v) => (v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
@@ -343,11 +347,10 @@
   function countsFrom(spec, was, data, product, today) {
     const out = [];
     const old = new Map(((was && was.products) || []).filter((p) => p && p.id != null).map((p) => [String(p.id), p]));
-    let i = 0;
     for (const p of data.products) {
       const prev = old.get(String(p.id));
       const stock = n(p.stock), cost = n(p.cost);
-      const id = () => `stock_moves_${Date.now().toString(36)}_${(i++).toString(36)}`;
+      const id = () => newId('stock_moves');
       if (!prev) {
         if (stock) out.push({ id: id(), date: today, product: p.name || p.id, change: stock, reason: 'Opening', unit_cost: cost == null ? '' : cost, note: '' });
         else if (cost != null) out.push({ id: id(), date: today, product: p.name || p.id, change: 0, reason: 'Cost set', unit_cost: cost, note: '' });
@@ -371,5 +374,5 @@
     return `Tax at ${round(r * 100)}%, ${spec.store.pricesIncludeTax !== false ? 'included in the prices' : 'added on top of the prices'}.`;
   }
 
-  window.HCSystemsCommerce = { VERSION, TABLES, MODULES, ROLES, SALE_STATUS, PURCHASE_STATUS, PAYMENT, MOVE_REASON, on, suits, fit, workedFields, settle, nextNumber, taxWords };
+  window.HCSystemsCommerce = { newId, VERSION, TABLES, MODULES, ROLES, SALE_STATUS, PURCHASE_STATUS, PAYMENT, MOVE_REASON, on, suits, fit, workedFields, settle, nextNumber, taxWords };
 })();
