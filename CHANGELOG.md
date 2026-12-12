@@ -78,6 +78,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **An ERP saved as one HTML file opens again.** The file left out a script
+  the mode reads as it starts, so it stopped before drawing anything. It is
+  carried now, and a check fails if any such script is left out again.
+
 - **The ERP keeps every record, and says so when it cannot.** Systems and
   their records were kept in the browser's small shared store, which
   refuses writes once full, and a refused save was dropped without a word.
