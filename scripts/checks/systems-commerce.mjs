@@ -142,6 +142,13 @@ let spec = shop(), data, kept;
   ok('typing a cost is kept as a move, and is the average from then on', r.data.stock_moves[0].reason === 'Cost set' && r.data.stock_moves[0].change === 0 && r.data.products[0].cost === 55 && r.data.products[0].stock === 15);
   kept = plain(r.data);
 
+  // A lower count and a new cost typed together: the cost is set as typed, the count taken off.
+  const both = plain(kept); both.products[0].stock = 13; both.products[0].cost = 60;
+  const r2 = K.settle(spec, kept, both, { today: TODAY });
+  ok('a count and a cost typed together keep the cost as typed, not lost with a count going down', r2.data.products[0].cost === 60 && r2.data.products[0].stock === 13 && r2.data.stock_moves.filter((m) => m.date === TODAY).length >= 2);
+  const up = plain(kept); up.products[0].stock = 20; up.products[0].cost = 60;
+  ok('...nor averaged into a count going up', K.settle(spec, kept, up, { today: TODAY }).data.products[0].cost === 60);
+
   // Selling more than is on the shelf.
   const over = plain(kept);
   over.sales.unshift({ id: 's5', date: TODAY, payment: 'Card', status: 'Completed' });

@@ -391,9 +391,12 @@
         continue;
       }
       const prevStock = n(prev.stock) || 0, prevCost = n(prev.cost);
+      // A cost typed is set as typed — never averaged into a count, or lost with one going down.
+      // Moves are kept newest first, and on one day a cost set comes before the count beside it.
       if (stock != null && stock !== prevStock) {
-        out.push({ id: id(), date: today, product: p.name || p.id, change: round(stock - prevStock), reason: 'Count', unit_cost: cost != null && cost !== prevCost ? cost : '', note: 'Stock figure typed on the product' });
-      } else if (cost != null && cost !== prevCost) {
+        out.push({ id: id(), date: today, product: p.name || p.id, change: round(stock - prevStock), reason: 'Count', unit_cost: '', note: 'Stock figure typed on the product' });
+      }
+      if (cost != null && cost !== prevCost) {
         out.push({ id: id(), date: today, product: p.name || p.id, change: 0, reason: 'Cost set', unit_cost: cost, note: 'Cost typed on the product' });
       }
     }

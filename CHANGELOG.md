@@ -78,6 +78,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **A stock figure and a cost typed together on a product both keep.** The
+  cost was lost when the count went down and averaged in when it went up.
+  It is now set as typed, beside the count.
+
 - **Removing a sale from Changes removes its lines too.** A sale or
   purchase added or deleted in one save with its lines is put back with
   them, so no line is left naming a sale that is not there.
