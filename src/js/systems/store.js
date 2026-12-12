@@ -12,8 +12,8 @@
 // them as it did, through getItem, setItem and removeItem on a copy held in
 // memory, so a read is never waited for; each change is written behind it,
 // one after another, as text. The keys are the ones the mode always used —
-// the list of systems, one record set per system, an exported file's own
-// keys — so what was in localStorage is moved across on the first start and
+// the list of systems, one record set per system, each system's record of
+// changes (js/systems/changes.js), an exported file's own keys — so what was in localStorage is moved across on the first start and
 // removed there only after it is written here.
 //
 // localStorage only ever holds one of these keys if it was written after the
@@ -38,7 +38,7 @@
   const DB_NAME = 'hashcortx_erp';
   const STORE = 'kv';
   /** The keys the ERP keeps, under the names they had in localStorage. */
-  const owns = (key) => key === 'hashui_system_specs_v1' || /^(hashui_system_data_|hcx_app_)/.test(String(key));
+  const owns = (key) => key === 'hashui_system_specs_v1' || /^(hashui_system_data_|hashui_system_log_|hcx_app_)/.test(String(key));
 
   const held = new Map(), touched = new Set();   // touched: changed before the store had opened, so what it holds is older
   const listeners = new Set();

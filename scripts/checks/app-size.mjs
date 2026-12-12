@@ -371,7 +371,11 @@ const LINE_BUDGET = {
   // (js/systems/store.js), so the first opening waits until what was kept is
   // read; and a change that could not be saved is shown over the system
   // (js/systems/save-alert.js) instead of being caught and dropped.
-  'modes/systems/mode.js': 3232,
+  // 3231, down one. Every save is compared with what was kept and the change
+  // written down (js/systems/changes.js), with a Changes menu that puts one
+  // back (js/systems/changes-view.js); putting back the built-with records and
+  // deleting a system ask first; the reset that removed records outright is gone.
+  'modes/systems/mode.js': 3231,
   // 3820, up from 3756. The trace drawer could be read and never taken: no
   // selection, no copy, no file. Most of these lines are the two handlers and
   // the single reader that turns the entries into text for both. The rest is

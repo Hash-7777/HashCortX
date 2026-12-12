@@ -8,6 +8,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- **Every change to an ERP's records is kept, and can be put back.**
+  Changes, in the ERP's bar, lists each record added, changed or deleted,
+  newest first: who did it (you, the agent, an import or an undo), when,
+  and which fields went from what to what. Put back returns a deleted
+  record whole or undoes an edit; a field changed again since is left
+  alone and named. Every way of changing records is covered, because each
+  save is compared with what was kept before it.
+- **Putting back the records a system was built with, and deleting a
+  whole system, now ask first.** The first can be put back from Changes;
+  the second says it cannot be undone.
+
 ### Fixed
 
 - **The ERP keeps every record, and says so when it cannot.** Systems and

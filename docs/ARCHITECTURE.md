@@ -31,7 +31,7 @@ HashCortX/
 │   │   ├── forge/            3,709  offline parametric part generator
 │   │   │                            (lines of mode.js; each folder also holds
 │   │   │                            mode.css and panel.html)
-│   │   ├── systems/          3,232  ERP: the system full screen, and its agent
+│   │   ├── systems/          3,231  ERP: the system full screen, and its agent
 │   │   ├── agent-maker/      2,463  chain / vote / failover
 │   │   ├── code/             2,141  HashCoder: what its agent loop shows, its
 │   │   │                            finishing checks, what it hands the loop
@@ -364,9 +364,10 @@ HashCortX/
 │   │   │                            picks a part, the 3D runtime read once,
 │   │   │                            frames drawn only when the view changes,
 │   │   │                            and io/ — STL, OBJ, 3MF and STEP
-│   │   ├── systems/          5,867  ERP: where systems and records are kept
+│   │   ├── systems/          6,113  ERP: where systems and records are kept
 │   │   │                            (IndexedDB) and the warning shown when a
-│   │   │                            change could not be, spec, money, domain,
+│   │   │                            change could not be, every change to the
+│   │   │                            records and putting one back, spec, money, domain,
 │   │   │                            the generated books,
 │   │   │                            a design change as a short list of edits
 │   │   │                            the app makes, how every screen shows a record, the
@@ -617,7 +618,7 @@ This is the seam to respect when adding a mode: **never import across mode files
 - `app.js` is still a 6,362-line monolith, down from 8,682. Out so far: the prompt library, the fallback model catalogue, two settings panes, the provider endpoints and model lists, the agent's context and request shapes, the reading of a streamed answer, and of a PubMed search's papers. What is left is mostly the send pipeline, message rendering and the agent loop, which are tied to the app's shared state rather than being separable pieces, and `scripts/checks/app-size.mjs` holds the ceiling so it cannot drift back.
 - The HashCoder mode is one closure of shared state holding most of its screen code; its separable pieces — terminal colour, export and file names — are out, and what is left needs restructuring rather than moving.
 - The header rework only touched normal chat, and six modes restyle the topbar without having been checked against it.
-- The frontend's automated coverage is `scripts/checks/` — 13,211 checks over retrieval, the Permission Guard, the agent loop, exports, layout, idle power, the native surface, the usage log, element lookups, diffs, undo, knowledge-base chunking, fetch addresses, cloud providers, module imports, markdown safety, agent request shapes, model identifiers, memory, the vector map, names that are called, functions used as values, and each mode's extracted pieces — the Forge plan gate, the generated ERP books, agent scheduling, the Finance charts, HashCoder's terminal, export and patching, and stream reading. They load the real source.
+- The frontend's automated coverage is `scripts/checks/` — 13,253 checks over retrieval, the Permission Guard, the agent loop, exports, layout, idle power, the native surface, the usage log, element lookups, diffs, undo, knowledge-base chunking, fetch addresses, cloud providers, module imports, markdown safety, agent request shapes, model identifiers, memory, the vector map, names that are called, functions used as values, and each mode's extracted pieces — the Forge plan gate, the generated ERP books, agent scheduling, the Finance charts, HashCoder's terminal, export and patching, and stream reading. They load the real source.
 - **`npm run models` asks each provider what still exists.** The fallback
   catalogue in `src/data/cloud-models.js` is what the picker shows before any
   provider has been asked, and it is a table of other people's decisions.

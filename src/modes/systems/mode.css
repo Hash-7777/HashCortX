@@ -96,11 +96,11 @@ body.system-maker-mode #app { display: none; }
 /* ── Menus from the bar ──────────────────────────────────────────── */
 .sys-menu-wrap { position: relative; flex: 0 0 auto; }
 .sys-menu {
-  position: absolute; top: calc(100% + 6px); z-index: 120;
+  position: absolute; top: calc(100% + 6px); z-index: 141;   /* above the agent panel (139) and its button (140): a menu is open only until the next click */
   min-width: 240px; max-width: 360px; max-height: min(60vh, 460px); overflow: auto;
   padding: var(--space-1);
   border: 1px solid var(--line-strong); border-radius: var(--radius-md);
-  background: var(--panel-solid);
+  background: var(--bg-2);   /* solid: a menu opens over the agent and the records, and must not show them through it */
   box-shadow: var(--shadow-lg);
 }
 .sys-bar-right .sys-menu { right: 0; }
@@ -114,6 +114,14 @@ body.system-maker-mode #app { display: none; }
 }
 .sys-menu-item:hover, .sys-menu-item:focus-visible { background: var(--surface-raised); color: var(--text); outline: none; }
 .sys-menu-sep { height: 1px; margin: var(--space-1) 0; background: var(--line); }
+.sys-changes-menu { width: min(460px, calc(100vw - 32px)); max-width: none; }
+.sys-change { display: flex; align-items: flex-start; gap: var(--space-2); padding: 8px 10px; border-radius: var(--radius-xs); }
+.sys-change + .sys-change { border-top: 1px solid var(--line); }
+.sys-change-text { flex: 1 1 auto; min-width: 0; }
+.sys-change-text .sys-card-meta { white-space: normal; }
+.sys-change-head { font-size: 13px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.sys-change .sys-change-btn { flex: 0 0 auto; height: 26px; border-color: var(--line); }
+.sys-change-note { color: var(--text); }
 .sys-menu-note { padding: 8px 10px; font-size: 12px; line-height: 1.45; color: var(--muted); }
 
 .sys-system-card,

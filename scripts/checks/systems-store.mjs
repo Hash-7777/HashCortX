@@ -65,7 +65,7 @@ const LIST = 'hashui_system_specs_v1', DATA = 'hashui_system_data_sys_1', FILE =
 console.log('Which keys are the ERP\'s:');
 {
   const St = load({ ls: makeLocal(), idb: makeIdb() });
-  ok('the list of systems, each system\'s records and an exported file\'s keys', St.owns(LIST) && St.owns(DATA) && St.owns(FILE) && St.owns(`${FILE}_exported`));
+  ok('the list of systems, each system\'s records and record of changes, and an exported file\'s keys', St.owns(LIST) && St.owns(DATA) && St.owns('hashui_system_log_sys_1') && St.owns(FILE) && St.owns(`${FILE}_exported`));
   ok('nothing else: provider keys, other modes, the ERP\'s retired panel record', !St.owns('hc_api_bundle_v2') && !St.owns('hashui_coder_state') && !St.owns('hashui_system_ui_v1') && !St.owns('x_hashui_system_data_1'));
 }
 
@@ -189,7 +189,7 @@ console.log('\nWhere it is used:');
 {
   const mode = src('modes', 'systems', 'mode.js'), boot = src('boot.js'), panel = src('modes', 'systems', 'panel.html'), exp = src('js', 'systems', 'export-app.js');
   ok('the ERP reads and writes only through the store, and nowhere in localStorage directly', /KEEP = window\.HCSystemsStore \|\| localStorage;/.test(mode) && !/localStorage\.(get|set|remove)Item\(/.test(mode));
-  ok('...the list of systems, each system\'s records, and the reset', /KEEP\.setItem\(STORE_KEY, JSON\.stringify\(systems\)\)/.test(mode) && /KEEP\.getItem\(dataKey\(spec\.id\)\)/.test(mode) && /KEEP\.setItem\(dataKey\(spec\.id\), /.test(mode) && /KEEP\.removeItem\(dataKey\(spec\.id\)\)/.test(mode));
+  ok('...the list of systems and each system\'s records', /KEEP\.setItem\(STORE_KEY, JSON\.stringify\(systems\)\)/.test(mode) && /KEEP\.getItem\(dataKey\(spec\.id\)\)/.test(mode) && /KEEP\.setItem\(dataKey\(spec\.id\), /.test(mode));
   ok('a save that throws is said in the console, never swallowed whole', !/KEEP\.setItem\([^;]+\); \} catch \{\}/.test(mode));
   ok('nothing is read before what was kept is in', /Promise\.resolve\(KEEP\.ready\?\.\(\)\)\.then\(\(\) => \{ loadSystems\(\); mount\(\); \}\)/.test(mode) && (mode.match(/loadSystems\(\)/g) || []).length === 2);
   ok('the warning bar is watched, and its button saves a backup of the open system', /HCSystemsSaveAlert\?\.watch\(\{ store: KEEP\.onError \? KEEP : null, host: \$\("sysSaveAlert"\), onBackup: \(\) => getActive\(\) && exportJSON\(getActive\(\)\) \}\)/.test(mode));

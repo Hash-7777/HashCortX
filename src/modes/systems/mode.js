@@ -248,20 +248,17 @@ const SystemMaker = (() => {
     return structuredCloneSafe(spec.mockData || {});
   }
 
-  function saveRuntimeData(spec, data) {
+  function saveRuntimeData(spec, data, by = "you") {   // by: who made the change, for its record (js/systems/changes.js)
     if (!spec) return;
     // The books follow the sales they are worked out from, whatever changed them.
     if (spec.financialModel?.basis === "derived-from-records" && data) {
       const pack = booksFor(spec, data, spec.description);
       for (const id of financeIds()) if (spec.entities[id]) data[id] = pack?.data[id] || [];
     }
+    try { window.HCSystemsChanges?.note(KEEP, spec, KEEP.getItem(dataKey(spec.id)), data || {}, by, financeIds()); } catch (e) { console.warn("[ERP] change not noted:", e); }
     try { KEEP.setItem(dataKey(spec.id), JSON.stringify(data || {})); } catch (e) { console.warn("[ERP] not kept:", e); }
   }
 
-  function resetRuntimeData(spec) {
-    if (!spec) return;
-    try { KEEP.removeItem(dataKey(spec.id)); } catch {}
-  }
 
 
 
@@ -1275,7 +1272,7 @@ Repair requirements:
       // The records as they are, kept before anything is written, so undoing is
       // putting the old ones back rather than working the changes out in reverse.
       undoRecords = { id: spec.id, data: JSON.parse(JSON.stringify(data)), what: W.summaryOf(plan) };
-      saveRuntimeData(spec, W.apply(plan, data));
+      saveRuntimeData(spec, W.apply(plan, data), "agent");
       for (const line of W.doneLines(plan)) trace(line, "ok");
       trace(`Done — ${W.summaryOf(plan)}. "Undo last change" at the top puts it back.`, "ok");
       showUndoWork();
@@ -1297,7 +1294,7 @@ Repair requirements:
   function undoWork() {
     const spec = getActive();
     if (!spec || !undoRecords || undoRecords.id !== spec.id) return;
-    saveRuntimeData(spec, undoRecords.data);
+    saveRuntimeData(spec, undoRecords.data, "undo");
     if (Array.isArray(undoRecords.connectedFrom)) { spec.connectedFrom = undoRecords.connectedFrom; saveSystems(); }   // brought records gone, so is their mark
     trace(`Put back what was there before — ${undoRecords.what}`, "ok");
     undoRecords = null;
@@ -2515,7 +2512,7 @@ Repair requirements:
       return REL().computeRecord(rec, entity).record;
     });
     data[activeEntityId] = [...imported, ...data[activeEntityId]];
-    saveRuntimeData(spec, data);
+    saveRuntimeData(spec, data, "import");
     closeImportModal();
     renderPreview();
     trace(`Imported ${imported.length} records into ${entity.name}`, "ok");
@@ -2805,7 +2802,7 @@ Repair requirements:
     undoRecords = { id: spec.id, data: JSON.parse(JSON.stringify(data)), what: `${r.plan.additions.length} records from ${r.system.name}`, connectedFrom: [...(spec.connectedFrom || [])] };
     spec.connectedFrom = SC.markedWith(spec, r.system.id);
     saveSystems();
-    saveRuntimeData(spec, window.HCSystemsWork.apply(r.plan, data));
+    saveRuntimeData(spec, window.HCSystemsWork.apply(r.plan, data), "agent");
     showUndoWork();
     renderAll();
     C.reply(`Brought ${r.plan.additions.length} record${r.plan.additions.length === 1 ? "" : "s"} from ${r.system.name} into ${r.plan.entity.name}. "Undo last change" at the top puts them back.`);
@@ -2839,7 +2836,7 @@ Repair requirements:
 
   function wireEvents() {
     // ── The bar: its three menus, one open at a time ─────────────────
-    const MENUS = [["sysSwitchBtn", "sysSwitchMenu"], ["sysHistoryBtn", "sysHistoryMenu"], ["sysPreviewExportMenuBtn", "sysPreviewExportMenu"]];
+    const MENUS = [["sysSwitchBtn", "sysSwitchMenu"], ["sysChangesBtn", "sysChangesMenu"], ["sysHistoryBtn", "sysHistoryMenu"], ["sysPreviewExportMenuBtn", "sysPreviewExportMenu"]];
     const setMenu = (menuId, open) => {
       for (const [btnId, id] of MENUS) {
         const on = open && id === menuId;
@@ -2853,12 +2850,14 @@ Repair requirements:
     document.addEventListener("click", (e) => { if (!e.target.closest?.(".sys-menu-wrap")) setMenu(null, false); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(null, false); });
     $("sysUndoWorkBtn")?.addEventListener("click", undoWork);
+    const CH = window.HCSystemsChanges;   // every change to the records, and putting one back
+    window.HCSystemsChangesView?.wire({ button: $("sysChangesBtn"), list: $("sysChangesList"), getSpec: getActive, read: (id) => CH.read(KEEP, id), who: CH.WHO, onPutBack: (entry) => { const spec = getActive(), r = CH.putBack(entry, getRuntimeData(spec)); if (r.ok) { saveRuntimeData(spec, r.data); selectedRecordId = ""; renderPreview(); } return r; } });
     $("sysNewBtn")?.addEventListener("click", () => { setMenu(null, false); openStarter(true); });
-    $("sysResetDataBtn")?.addEventListener("click", () => {
+    $("sysResetDataBtn")?.addEventListener("click", async () => {
       setMenu(null, false);
-      const spec = getActive();
-      if (!spec) return;
-      resetRuntimeData(spec);
+      const spec = getActive(), now = Object.values(getRuntimeData(spec) || {}).reduce((n, rows) => n + (Array.isArray(rows) ? rows.length : 0), 0);
+      if (!spec || (now && !await window._H.themedConfirm(`Replace the ${now} record${now === 1 ? "" : "s"} in ${spec.name} with the ones it was built with?\n\nEach one you have now can be put back from Changes.`, "Put back the records"))) return;
+      saveRuntimeData(spec, structuredCloneSafe(spec.mockData || {}), "reset");
       selectedIds.clear(); filterRules = []; filterPanelOpen = false;
       selectedRecordId = "";
       renderPreview();
@@ -2893,7 +2892,7 @@ Repair requirements:
       if (deleteBtn) {
         e.stopPropagation();
         const sys = systems.find(s => s.id === deleteBtn.dataset.sysDelete);
-        if (!sys) return;
+        if (!sys || !await window._H.themedConfirm(`Delete "${sys.name}" and every record in it?\n\nThis cannot be undone. Save a backup file first if you may need it.`, "Delete system")) return;
         systems = systems.filter(s => s.id !== sys.id);
         if (activeId === sys.id) {
           activeId = systems[0]?.id || null;

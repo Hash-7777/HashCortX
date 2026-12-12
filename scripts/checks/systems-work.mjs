@@ -234,7 +234,7 @@ console.log('\nAnd the mode uses it that way round:');
   ok('it asks before writing anything', /themedConfirm\(W\.previewOf\(plan\)/.test(mode));
   ok('a refusal writes nothing', /if \(!ok\) \{ trace\("Left as it was"/.test(mode));
   ok('the records are kept before they are written over', /undoRecords = \{[\s\S]{0,120}JSON\.parse\(JSON\.stringify\(data\)\)/.test(mode));
-  ok('and putting them back is a matter of putting them back', /function undoWork[\s\S]{0,200}saveRuntimeData\(spec, undoRecords\.data\)/.test(mode));
+  ok('and putting them back is a matter of putting them back', /function undoWork[\s\S]{0,200}saveRuntimeData\(spec, undoRecords\.data, "undo"\)/.test(mode));
   ok('there is a control that does it', /id="sysUndoWorkBtn"/.test(panel) && /sysUndoWorkBtn"\)\?\.addEventListener\("click", undoWork\)/.test(mode));
   ok('offered only while there is something to put back',
     /btn\.hidden = !\(undoRecords && getActive\(\) && undoRecords\.id === getActive\(\)\.id\)/.test(mode),

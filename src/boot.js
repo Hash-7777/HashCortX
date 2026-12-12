@@ -223,6 +223,8 @@
     '/js/swarm/workspace.js',
     '/js/systems/store.js',
     '/js/systems/save-alert.js',
+    '/js/systems/changes.js',
+    '/js/systems/changes-view.js',
     '/js/systems/spec.js',
     '/js/systems/backup.js',
     '/js/systems/view.js',

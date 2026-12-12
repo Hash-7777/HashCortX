@@ -38,6 +38,14 @@
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 4 2 7l3 3"/><path d="M2 7h7a4 4 0 0 1 0 8H7"/></svg><span>Undo last change</span>
       </button>
       <div class="sys-menu-wrap">
+        <button class="sys-bar-btn" id="sysChangesBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Every change to the records, and putting one back">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10"/><path d="M3 8h6"/><path d="M3 12h5"/><path d="m11 9.5 1.5 1.5L15 8.5"/></svg><span>Changes</span>
+        </button>
+        <div class="sys-menu sys-changes-menu" id="sysChangesMenu" role="menu" hidden>
+          <div id="sysChangesList"></div>
+        </div>
+      </div>
+      <div class="sys-menu-wrap">
         <button class="sys-bar-btn" id="sysHistoryBtn" type="button" aria-haspopup="menu" aria-expanded="false" title="Earlier versions of this system">
           <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg><span>History</span>
         </button>
