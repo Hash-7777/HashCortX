@@ -36,6 +36,16 @@ console.log('The file carries everything the mode needs:');
   ok('and every style', [...X.STYLES, X.BORROWED.file].every((p) => existsSync(join(root, p))));
   const bootSystems = [...boot.matchAll(/'(\/js\/systems\/[\w-]+\.js)'/g)].map((m) => m[1]);
   ok('every Systems module the app loads is in it, so adding one cannot leave the file broken', bootSystems.every((p) => X.SCRIPTS.includes(p)));
+  // A global the mode reads as it loads, without asking whether it is there, must be carried too:
+  // the trace clock was not, and the file stopped at its first line.
+  {
+    const modeSrc = readFileSync(join(root, 'modes', 'systems', 'mode.js'), 'utf8');
+    const read = [...new Set([...modeSrc.matchAll(/^  (?:const|let) [^=\n]+= window\.(HC\w+)(?!\?)/gm)].map((m) => m[1]))];
+    const definer = (name) => X.SCRIPTS.concat(bootSystems).find((p) => existsSync(join(root, p)) && new RegExp(`window\\.${name}\\s*=`).test(readFileSync(join(root, p), 'utf8')));
+    const missing = read.filter((name) => !X.SCRIPTS.includes(definer(name)));
+    ok(`every global the mode reads as it loads is defined by a script the file carries (${read.join(', ')})`, read.length > 0 && missing.length === 0);
+    ok('...the trace clock among them', read.includes('HCTraceTime') && X.SCRIPTS.includes('/js/trace-time.js'));
+  }
   ok('in the order the app loads them', (() => {
     const at = (p) => boot.indexOf(`'${p}'`);
     const listed = X.SCRIPTS.filter((p) => at(p) !== -1);
