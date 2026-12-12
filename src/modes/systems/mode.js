@@ -2870,7 +2870,7 @@ Repair requirements:
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(null, false); });
     $("sysUndoWorkBtn")?.addEventListener("click", undoWork);
     const CH = window.HCSystemsChanges;   // every change to the records, and putting one back
-    window.HCSystemsChangesView?.wire({ button: $("sysChangesBtn"), list: $("sysChangesList"), getSpec: getActive, read: (id) => CH.read(KEEP, id), who: CH.WHO, onPutBack: (entry) => { const spec = getActive(), r = CH.putBack(entry, getRuntimeData(spec)); if (r.ok) { saveRuntimeData(spec, r.data); selectedRecordId = ""; renderPreview(); } return r; } });
+    window.HCSystemsChangesView?.wire({ button: $("sysChangesBtn"), list: $("sysChangesList"), getSpec: getActive, read: (id) => CH.read(KEEP, id), who: CH.WHO, onPutBack: (entry) => { const spec = getActive(), r = CH.putBackAll(CH.withLines(CH.read(KEEP, spec.id), entry), getRuntimeData(spec)); if (r.ok) { saveRuntimeData(spec, r.data); selectedRecordId = ""; renderPreview(); } return r; } });
     $("sysNewBtn")?.addEventListener("click", () => { setMenu(null, false); openStarter(true); });
     $("sysResetDataBtn")?.addEventListener("click", async () => {
       setMenu(null, false);

@@ -78,6 +78,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **Removing a sale from Changes removes its lines too.** A sale or
+  purchase added or deleted in one save with its lines is put back with
+  them, so no line is left naming a sale that is not there.
+
 - **The ERP agent's changes no longer overwrite records saved while it
   worked.** A change to records, a design change or records brought in
   from a connected system was saved over the records as they were when it

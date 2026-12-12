@@ -104,6 +104,23 @@ console.log('\nPutting one back:');
   ok('a broken entry is refused, not guessed at', !C.putBack(null, {}).ok && !C.putBack({ table: 't', id: 'x', action: 'rename' }, { t: [{ id: 'x' }] }).ok);
 }
 
+console.log('\nA sale and its lines, put back together:');
+{
+  const st = memory();
+  const empty = { sales: [], sale_lines: [] };
+  const sold = { sales: [{ id: 's9', number: 'S-000009', total: 30 }], sale_lines: [{ id: 'l1', sale: 'S-000009', product: 'Mug' }, { id: 'l2', sale: 'S-000009', product: 'Cup' }, { id: 'l3', sale: 'S-000001', product: 'Old' }] };
+  const beforeOther = { sales: [], sale_lines: [{ id: 'l3', sale: 'S-000001', product: 'Old' }] };
+  C.note(st, spec, JSON.stringify(beforeOther), sold, 'you', [], Date.UTC(2026, 11, 12, 10));
+  const all = C.read(st, 'sys_1');
+  const saleEntry = all.find((e) => e.table === 'sales');
+  const group = plain(C.withLines(all, saleEntry));
+  ok('removing an added sale takes its lines with it, made in the same save', group.length === 3 && group.filter((e) => e.table === 'sale_lines').map((e) => e.id).sort().join() === 'l1,l2');
+  const r = plain(C.putBackAll(C.withLines(all, saleEntry), plain(sold)));
+  ok('...and leaves no line naming a sale that is not there, nor another sale\'s line', r.ok && r.data.sales.length === 0 && r.data.sale_lines.length === 1 && r.data.sale_lines[0].id === 'l3');
+  ok('a line on its own is put back on its own', C.withLines(all, all.find((e) => e.id === 'l1')).length === 1);
+  ok('when nothing can be put back, it says why', /not there any more/.test(C.putBackAll([{ action: 'edit', table: 'sales', id: 'zz', fields: {} }], empty).reason));
+}
+
 console.log('\nThe list:');
 {
   const st = memory();
@@ -130,7 +147,7 @@ console.log('\nWhere it is used:');
   ok('the agent\'s work, a brought-in record, an import and an undo each say who made them', /function saveAgentWork[\s\S]{0,400}saveRuntimeData\(spec, after, "agent"\)/.test(mode) && (mode.match(/saveAgentWork\(spec, \(now\)/g) || []).length === 2 && /saveRuntimeData\(spec, data, "import"\)/.test(mode) && /saveRuntimeData\(spec, data, "undo"\)/.test(mode));
   ok('putting back the records a system was built with asks first, and is a change like any other', /themedConfirm\(`Replace the \$\{now\} record/.test(mode) && /saveRuntimeData\(spec, structuredCloneSafe\(spec\.mockData \|\| \{\}\), "reset"\)/.test(mode) && !/function resetRuntimeData/.test(mode));
   ok('deleting a whole system asks first', /if \(!sys \|\| !await window\._H\.themedConfirm\(`Delete "\$\{sys\.name\}" and every record in it\?/.test(mode));
-  ok('the Changes menu is one of the bar\'s menus, and putting back saves through the same path', /\["sysChangesBtn", "sysChangesMenu"\]/.test(mode) && /HCSystemsChangesView\?\.wire\(\{ button: \$\("sysChangesBtn"\), list: \$\("sysChangesList"\)/.test(mode) && /r = CH\.putBack\(entry, getRuntimeData\(spec\)\); if \(r\.ok\) \{ saveRuntimeData\(spec, r\.data\);/.test(mode));
+  ok('the Changes menu is one of the bar\'s menus, and putting back saves through the same path', /\["sysChangesBtn", "sysChangesMenu"\]/.test(mode) && /HCSystemsChangesView\?\.wire\(\{ button: \$\("sysChangesBtn"\), list: \$\("sysChangesList"\)/.test(mode) && /r = CH\.putBackAll\(CH\.withLines\(CH\.read\(KEEP, spec\.id\), entry\), getRuntimeData\(spec\)\); if \(r\.ok\) \{ saveRuntimeData\(spec, r\.data\);/.test(mode));
   ok('the menu is in the bar', /id="sysChangesBtn"/.test(panel) && /id="sysChangesMenu" role="menu" hidden/.test(panel) && /id="sysChangesList"/.test(panel));
   ok('the store keeps the record of changes', /hashui_system_log_/.test(store));
   ok('both are loaded before the mode, and carried in an exported system', boot.indexOf("'/js/systems/changes.js'") > 0 && boot.indexOf("'/js/systems/changes-view.js'") > boot.indexOf("'/js/systems/changes.js'") && exp.indexOf("'/js/systems/changes-view.js'") > 0 && exp.indexOf("'/js/systems/changes-view.js'") < exp.indexOf("'/modes/systems/mode.js'"));

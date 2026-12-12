@@ -118,6 +118,31 @@
     return added;
   }
 
+  /**
+   * A change and the ones that go with it: a sale or purchase added or deleted
+   * in one save together with its lines, which are entries of their own. Put
+   * back alone, the sale would leave its lines naming a sale that is not there.
+   */
+  function withLines(entries, entry) {
+    const lines = { sales: ['sale_lines', 'sale'], purchases: ['purchase_lines', 'purchase'] }[entry && entry.table];
+    if (!lines || !['add', 'delete'].includes(entry.action) || !entry.record) return [entry];
+    const names = new Set([entry.id, entry.record.number].filter((v) => v != null && v !== '').map(String));
+    const mine = (entries || []).filter((e) => e !== entry && e.at === entry.at && e.action === entry.action && e.table === lines[0] && e.record && names.has(String(e.record[lines[1]])));
+    return [entry, ...mine];
+  }
+
+  /** Put back a change with those that go with it, in one go. */
+  function putBackAll(list, data) {
+    let out = data, done = 0;
+    const skipped = [];
+    let reason = '';
+    for (const e of list) {
+      const r = putBack(e, out);
+      if (r.ok) { out = r.data; done++; skipped.push(...r.skipped); } else if (!reason) reason = r.reason;
+    }
+    return done ? { ok: true, data: out, reason: '', skipped } : { ok: false, data, reason, skipped };
+  }
+
   /** Forget a system's changes, when the system itself is deleted. */
   function forget(store, systemId) { if (store && systemId) store.removeItem(keyFor(systemId)); }
 
@@ -156,5 +181,5 @@
     return fail('That change cannot be put back.');
   }
 
-  window.HCSystemsChanges = { MAX_ENTRIES, KEY_PREFIX, WHO, keyFor, nameOf, diff, read, note, forget, putBack };
+  window.HCSystemsChanges = { MAX_ENTRIES, KEY_PREFIX, WHO, keyFor, nameOf, diff, read, note, forget, putBack, withLines, putBackAll };
 })();
