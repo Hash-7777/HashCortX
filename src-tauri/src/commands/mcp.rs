@@ -24,7 +24,7 @@
 // bound to the address it was given for, so changing the address, or how the
 // connection signs in, drops the secret until it is entered again. Only
 // https is used, except to this computer itself. A redirect is never
-// followed. Only the five protocol methods the app uses can be sent, and the
+// followed. Only the ten protocol methods the app uses can be sent, and the
 // request body is a single JSON-RPC object.
 //
 // This does not widen the Content Security Policy: the page reaches these
@@ -61,13 +61,20 @@ const MAX_REPLY_BYTES: u64 = 4 * 1024 * 1024;
 const TIMEOUT_CONNECT: Duration = Duration::from_secs(10);
 const TIMEOUT_TOTAL: Duration = Duration::from_secs(120);
 
-/// The protocol methods the app sends. Nothing else can be.
-const METHODS: [&str; 5] = [
+/// The protocol methods the app sends. Nothing else can be. Every one asks
+/// the system for something; none hands the system anything of the person's
+/// beyond the arguments shown to them first.
+const METHODS: [&str; 10] = [
     "server/discover",
     "initialize",
     "notifications/initialized",
     "tools/list",
     "tools/call",
+    "resources/list",
+    "resources/templates/list",
+    "resources/read",
+    "prompts/list",
+    "prompts/get",
 ];
 
 /// Protocol versions the app speaks, newest first.
@@ -263,15 +270,23 @@ fn check_body(body: &str) -> Result<(String, Option<String>), String> {
     if !METHODS.contains(&method) {
         return Err(format!("the app does not send \"{method}\"."));
     }
-    let name = if method == "tools/call" {
+    // What the request names goes in the Mcp-Name header as well, which a
+    // system compares with the body: a tool or prompt by name, a resource by
+    // its address.
+    let named = match method {
+        "tools/call" | "prompts/get" => Some(("name", 128, "a tool or prompt is named")),
+        "resources/read" => Some(("uri", 2048, "a resource is named by its address")),
+        _ => None,
+    };
+    let name = if let Some((key, most, what)) = named {
         let name = obj
             .get("params")
-            .and_then(|p| p.get("name"))
+            .and_then(|p| p.get(key))
             .and_then(|n| n.as_str())
             .unwrap_or("");
-        let shaped = !name.is_empty() && name.len() <= 128 && name.chars().all(|c| c.is_ascii_graphic());
+        let shaped = !name.is_empty() && name.len() <= most && name.chars().all(|c| c.is_ascii_graphic());
         if !shaped {
-            return Err("a tool call names its tool in plain characters.".into());
+            return Err(format!("{what} in plain characters."));
         }
         Some(name.to_string())
     } else {
@@ -655,7 +670,20 @@ mod tests {
             check_body(r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_records","arguments":{}}}"#).unwrap().1,
             Some("search_records".into())
         );
+        // Reading a resource names it; one with no address, or a broken one, is refused.
         assert!(check_body(r#"{"jsonrpc":"2.0","id":1,"method":"resources/read"}"#).is_err());
+        assert!(check_body(r#"{"jsonrpc":"2.0","id":1,"method":"resources/read","params":{"uri":"file:///a b"}}"#).is_err());
+        assert_eq!(
+            check_body(r#"{"jsonrpc":"2.0","id":1,"method":"resources/read","params":{"uri":"docs://guide/intro"}}"#).unwrap().1,
+            Some("docs://guide/intro".to_string())
+        );
+        assert_eq!(
+            check_body(r#"{"jsonrpc":"2.0","id":1,"method":"prompts/get","params":{"name":"summarise","arguments":{}}}"#).unwrap().1,
+            Some("summarise".to_string())
+        );
+        for listing in ["resources/list", "resources/templates/list", "prompts/list"] {
+            assert!(check_body(&format!(r#"{{"jsonrpc":"2.0","id":1,"method":"{listing}"}}"#)).is_ok(), "{listing}");
+        }
         assert!(check_body(r#"{"jsonrpc":"2.0","id":1,"method":"sampling/createMessage"}"#).is_err());
         assert!(check_body(r#"[{"jsonrpc":"2.0","id":1,"method":"tools/list"}]"#).is_err());
         assert!(check_body(r#"{"jsonrpc":"1.0","id":1,"method":"tools/list"}"#).is_err());
@@ -773,5 +801,50 @@ mod tests {
         send("erp-5", &conn2, r#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#, "2025-11-25").unwrap();
         assert!(server2.join().unwrap().to_ascii_lowercase().contains("mcp-session-id: abc-123"));
         assert!(sessions().lock().unwrap().get("erp-5").is_none());
+    }
+
+    /// A real system, named only in the environment, answered through the
+    /// app's own sending: run by hand with HC_MCP_LIVE_URL set to an https
+    /// address, and HC_MCP_LIVE_RESOURCE to one of its resources, as
+    /// `cargo test live_system -- --ignored`. Never part of the usual run: it
+    /// needs the network and a system that answers without a key.
+    #[test]
+    #[ignore]
+    fn live_system_answers_discovery_its_lists_and_a_read() {
+        let Ok(url) = std::env::var("HC_MCP_LIVE_URL") else {
+            return;
+        };
+        let conn = Connection {
+            url: check_url(&url).unwrap(),
+            auth: "none".into(),
+            header: String::new(),
+            secret: String::new(),
+            oauth: None,
+        };
+        let meta = r#""_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"HashCortx","version":"live"}}"#;
+        let ask = |n: u32, method: &str, params: &str| {
+            let body = format!(
+                r#"{{"jsonrpc":"2.0","id":{n},"method":"{method}","params":{{{params}{}{meta}}}}}"#,
+                if params.is_empty() { "" } else { "," }
+            );
+            let reply = send("live", &conn, &body, "2026-07-28").unwrap();
+            assert_eq!(reply.status, 200, "{method}: {}", reply.body);
+            let v: serde_json::Value = serde_json::from_str(&reply.body).unwrap();
+            assert!(v.get("result").is_some(), "{method}: {}", reply.body);
+            v
+        };
+        ask(1, "server/discover", "");
+        ask(2, "tools/list", "");
+        if let Ok(uri) = std::env::var("HC_MCP_LIVE_RESOURCE") {
+            ask(3, "resources/list", "");
+            let read = ask(
+                4,
+                "resources/read",
+                &format!(r#""uri":{}"#, serde_json::Value::String(uri)),
+            );
+            assert!(read["result"]["contents"]
+                .as_array()
+                .is_some_and(|c| !c.is_empty()));
+        }
     }
 }

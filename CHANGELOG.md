@@ -78,6 +78,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **Connected systems: resources, ready-made requests and questions part-way
+  can now be asked for.** The app can list and read what a system shares,
+  list and fetch the requests it offers ready-made, and carry on a request
+  that comes back asking the person something, once there is a place to
+  show it. A system's name is read where the current protocol puts it.
+
 - **The daily backup now follows a change to a system itself, its tax
   rate or its design, and is written for every system.** Only a change to
   records asked for one, and a system whose id held a character other

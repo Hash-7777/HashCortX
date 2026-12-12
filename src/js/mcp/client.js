@@ -29,6 +29,8 @@
   const OLDER = ["2025-11-25", "2025-06-18", "2025-03-26"];
   const MAX_PAGES = 10;
   const MAX_TOOLS = 200;
+  const MAX_LISTED = 500;      // resources, templates or prompts, at most, from one system
+  const MAX_ROUNDS = 5;        // times one request may come back asking the person for more
 
   /** An error a person can act on. `kind` is "auth", "unreachable", "protocol" or "tool". */
   function failure(kind, message) {
@@ -39,13 +41,15 @@
    * A client over `request`, which sends one JSON-RPC body to a connection and
    * resolves { status, mime, body }. `clientInfo` names the app.
    */
-  function create({ request, clientInfo = { name: "HashCortx", version: "0" } }) {
+  function create({ request, clientInfo = { name: "HashCortx", version: "0" }, ask = null }) {
     const state = new Map();   // connection id → { version, stateless }
     let next = 1;
 
+    // A system may ask the person something part-way through a request — a
+    // form to fill, or a page to open — only when the app can show it (`ask`).
     const meta = (version) => ({
       "io.modelcontextprotocol/protocolVersion": version,
-      "io.modelcontextprotocol/clientCapabilities": {},
+      "io.modelcontextprotocol/clientCapabilities": ask ? { elicitation: { form: {}, url: {} } } : {},
       "io.modelcontextprotocol/clientInfo": clientInfo,
     });
 
@@ -84,7 +88,9 @@
         const offered = Array.isArray(found && found.supportedVersions) ? found.supportedVersions : [LATEST];
         const version = [LATEST, ...OLDER].find((v) => offered.includes(v));
         if (version) {
-          const how = { version, stateless: version === LATEST, server: found && found.serverInfo };
+          // The current protocol carries the system's name in the result's _meta; earlier drafts beside it.
+          const server = (found && found.serverInfo) || (found && found._meta && found._meta["io.modelcontextprotocol/serverInfo"]) || null;
+          const how = { version, stateless: version === LATEST, server };
           if (!how.stateless) await greet(id, how);
           state.set(id, how);
           return how;
@@ -139,20 +145,68 @@
       return tools;
     }
 
-    /** Run one tool. The result as the system gave it. */
-    async function callTool(id, name, args) {
-      const result = await call(id, "tools/call", { name, arguments: args && typeof args === "object" ? args : {} });
-      if (result && result.resultType === "input_required") {
-        throw failure("tool", "the system asked for more input part-way through, which the app does not support yet.");
+    /**
+     * A request that may come back asking the person for something first
+     * (resultType "input_required"): each thing asked is put to `ask`, and the
+     * request is sent again with the answers and the system's own state, as
+     * it was given, a few times at most. Only forms and pages are answered;
+     * the app declares nothing else.
+     */
+    async function withInput(id, method, params) {
+      let result = await call(id, method, params);
+      for (let round = 0; result && result.resultType === "input_required"; round++) {
+        if (round >= MAX_ROUNDS) throw failure("tool", "the system kept asking for more; it was stopped.");
+        const asked = result.inputRequests && typeof result.inputRequests === "object" ? result.inputRequests : {};
+        if (!ask && Object.keys(asked).length) throw failure("tool", "the system asked for more input part-way through, which this part of the app cannot show.");
+        const inputResponses = {};
+        for (const [key, req] of Object.entries(asked)) {
+          if (!req || req.method !== "elicitation/create") throw failure("tool", "the system asked for something the app does not give.");
+          const p = req.params || {};
+          inputResponses[key] = await ask(id, { mode: p.mode === "url" ? "url" : "form", message: String(p.message || ""), url: p.mode === "url" ? String(p.url || "") : "", schema: p.requestedSchema || null });
+        }
+        const again = { ...(params || {}) };
+        if (Object.keys(inputResponses).length) again.inputResponses = inputResponses;
+        if (result.requestState !== undefined) again.requestState = result.requestState;
+        result = await call(id, method, again);
       }
       return result;
     }
 
+    /** Run one tool. The result as the system gave it. */
+    async function callTool(id, name, args) {
+      return withInput(id, "tools/call", { name, arguments: args && typeof args === "object" ? args : {} });
+    }
+
+    /** Every item of a paged list — resources, templates or prompts — up to a limit. */
+    async function listAll(id, method, key) {
+      const out = [];
+      let cursor;
+      for (let page = 0; page < MAX_PAGES; page++) {
+        const result = await call(id, method, cursor ? { cursor } : {});
+        for (const item of Array.isArray(result && result[key]) ? result[key] : []) {
+          if (item && typeof item === "object") out.push(item);
+          if (out.length >= MAX_LISTED) return out;
+        }
+        cursor = result && result.nextCursor;
+        if (!cursor) break;
+      }
+      return out;
+    }
+
+    /** What a system shares to read, the address patterns it reads by, and the requests it offers ready-made. */
+    const listResources = (id) => listAll(id, "resources/list", "resources");
+    const listResourceTemplates = (id) => listAll(id, "resources/templates/list", "resourceTemplates");
+    const listPrompts = (id) => listAll(id, "prompts/list", "prompts");
+    /** One resource, by its address: { contents: [{ uri, mimeType, text | blob }] }. */
+    const readResource = (id, uri) => withInput(id, "resources/read", { uri: String(uri) });
+    /** One ready-made request, filled with its arguments: { description, messages }. */
+    const getPrompt = (id, name, args) => withInput(id, "prompts/get", { name: String(name), arguments: args && typeof args === "object" ? args : {} });
+
     /** Start again with a connection: after its address or sign-in changed, or it was removed. */
     const forget = (id) => state.delete(id);
 
-    return { connect, listTools, callTool, forget };
+    return { connect, listTools, callTool, listResources, listResourceTemplates, readResource, listPrompts, getPrompt, forget };
   }
 
-  window.HCMcpClient = { create, LATEST, OLDER };
+  window.HCMcpClient = { create, LATEST, OLDER, MAX_ROUNDS };
 })();

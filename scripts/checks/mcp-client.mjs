@@ -25,14 +25,14 @@ const result = (id, value) => ({ jsonrpc: '2.0', id, result: value });
 const error = (id, code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
 
 /** A stand-in system: `answer(body, version)` returns a reply; every request is recorded. */
-function system(answer) {
+function system(answer, ask = null) {
   const sent = [];
   const request = async (id, body, version) => {
     const msg = JSON.parse(body);
     sent.push({ id, msg, version });
     return answer(msg, version, sent);
   };
-  return { sent, client: M.create({ request, clientInfo: { name: 'HashCortx', version: 't' } }) };
+  return { sent, client: M.create({ request, clientInfo: { name: 'HashCortx', version: 't' }, ...(ask ? { ask } : {}) }) };
 }
 
 console.log('A system on the current protocol, which keeps no session:');
@@ -113,7 +113,12 @@ console.log('\nWhat goes wrong is said plainly:');
   });
   let w = null;
   try { await asks.client.callTool('c7', 'x', {}); } catch (x) { w = x; }
-  ok('a system asking for more input part-way says the app does not support it yet', w && w.kind === 'tool' && /does not support it yet|does not support/.test(w.message));
+  ok('a system that keeps coming back for more is stopped after a few rounds', w && w.kind === 'tool' && /kept asking/.test(w.message) && asks.sent.filter((x) => x.msg.method === 'tools/call').length === M.MAX_ROUNDS + 1);
+  const noAsk = system((m) => (m.method === 'server/discover' ? reply(200, result(m.id, { supportedVersions: ['2026-07-28'] })) : reply(200, result(m.id, { resultType: 'input_required', inputRequests: { q: { method: 'elicitation/create', params: { message: 'Which year?', requestedSchema: { type: 'object', properties: {} } } } } }))));
+  let w2 = null;
+  try { await noAsk.client.callTool('c7b', 'x', {}); } catch (x) { w2 = x; }
+  ok('where the app cannot show a question, it says so and asks nothing', w2 && w2.kind === 'tool' && /cannot show/.test(w2.message) && noAsk.sent.filter((x) => x.msg.method === 'tools/call').length === 1);
+  ok('...and it never tells a system it can take questions it cannot show', noAsk.sent.every((x) => !x.msg.params || !x.msg.params._meta || JSON.stringify(x.msg.params._meta['io.modelcontextprotocol/clientCapabilities']) === '{}'));
 
   const bad = system((m) => {
     if (m.method === 'server/discover') return reply(200, result(m.id, { supportedVersions: ['2026-07-28'] }));
@@ -158,6 +163,51 @@ console.log('\nLimits:');
     return reply(200, result(m.id, { tools: [{ inputSchema: {} }, { name: '', inputSchema: {} }, { name: 'real', inputSchema: {} }] }));
   });
   ok('a tool with no name is not kept', (await nameless.client.listTools('c12')).map((t) => t.name).join() === 'real');
+}
+
+console.log('\nA system that asks the person something part-way:');
+{
+  const asked = [];
+  const s = system((m) => {
+    if (m.method === 'server/discover') return reply(200, result(m.id, { supportedVersions: ['2026-07-28'], _meta: { 'io.modelcontextprotocol/serverInfo': { name: 'books' } } }));
+    if (m.method === 'tools/call' && !m.params.inputResponses) return reply(200, result(m.id, { resultType: 'input_required', requestState: 'opaque-1', inputRequests: {
+      year: { method: 'elicitation/create', params: { mode: 'form', message: 'Which year?', requestedSchema: { type: 'object', properties: { year: { type: 'integer' } }, required: ['year'] } } },
+      login: { method: 'elicitation/create', params: { mode: 'url', message: 'Sign in to the books', url: 'https://books.example.com/consent' } } } }));
+    if (m.method === 'tools/call') return reply(200, result(m.id, { resultType: 'complete', content: [{ type: 'text', text: `year ${m.params.inputResponses.year.content.year}` }] }));
+    return reply(400, error(m.id, -32601, 'no'));
+  }, async (id, q) => { asked.push({ id, ...q }); return q.mode === 'url' ? { action: 'accept' } : { action: 'accept', content: { year: 2026 } }; });
+  const how = await s.client.connect('c20');
+  ok('the system\'s name is read where the current protocol puts it', how.server && how.server.name === 'books');
+  const r = await s.client.callTool('c20', 'report', { kind: 'profit' });
+  ok('each question is put to the person: a form with its fields, a page with its address', asked.length === 2 && asked[0].mode === 'form' && asked[0].schema.properties.year && asked[1].mode === 'url' && asked[1].url === 'https://books.example.com/consent' && asked.every((a) => a.id === 'c20'));
+  const again = s.sent.filter((x) => x.msg.method === 'tools/call')[1].msg.params;
+  ok('the request is sent again with the answers, the system\'s state as given, and the same arguments', again.requestState === 'opaque-1' && again.inputResponses.year.content.year === 2026 && again.inputResponses.login.action === 'accept' && again.arguments.kind === 'profit' && again.name === 'report');
+  ok('...and a new request id each time', new Set(s.sent.filter((x) => x.msg.method === 'tools/call').map((x) => x.msg.id)).size === 2);
+  ok('the answer comes back as the result', r.content[0].text === 'year 2026');
+  ok('a system is told the app can show forms and pages only when it can', s.sent.some((x) => x.msg.params && x.msg.params._meta && x.msg.params._meta['io.modelcontextprotocol/clientCapabilities'].elicitation && x.msg.params._meta['io.modelcontextprotocol/clientCapabilities'].elicitation.form));
+  const odd = system((m) => (m.method === 'server/discover' ? reply(200, result(m.id, { supportedVersions: ['2026-07-28'] })) : reply(200, result(m.id, { resultType: 'input_required', inputRequests: { s: { method: 'sampling/createMessage', params: {} } } }))), async () => ({ action: 'accept' }));
+  let e = null; try { await odd.client.callTool('c21', 'x', {}); } catch (x) { e = x; }
+  ok('anything other than a form or a page is refused, not answered', e && /does not give/.test(e.message));
+}
+
+console.log('\nResources and prompts:');
+{
+  const s = system((m) => {
+    if (m.method === 'server/discover') return reply(200, result(m.id, { supportedVersions: ['2026-07-28'] }));
+    if (m.method === 'resources/list' && !m.params.cursor) return reply(200, result(m.id, { resources: [{ uri: 'docs://a', name: 'A' }], nextCursor: 'n' }));
+    if (m.method === 'resources/list') return reply(200, result(m.id, { resources: [{ uri: 'docs://b', name: 'B' }] }));
+    if (m.method === 'resources/templates/list') return reply(200, result(m.id, { resourceTemplates: [{ uriTemplate: 'docs://{page}', name: 'Page' }] }));
+    if (m.method === 'resources/read') return reply(200, result(m.id, { resultType: 'complete', contents: [{ uri: m.params.uri, mimeType: 'text/plain', text: 'hello' }] }));
+    if (m.method === 'prompts/list') return reply(200, result(m.id, { prompts: [{ name: 'summarise', arguments: [{ name: 'topic', required: true }] }] }));
+    if (m.method === 'prompts/get') return reply(200, result(m.id, { messages: [{ role: 'user', content: { type: 'text', text: `Summarise ${m.params.arguments.topic}` } }] }));
+    return reply(400, error(m.id, -32601, 'no'));
+  });
+  ok('resources are listed a page at a time', (await s.client.listResources('c30')).map((r) => r.uri).join() === 'docs://a,docs://b');
+  ok('...and the address patterns', (await s.client.listResourceTemplates('c30'))[0].uriTemplate === 'docs://{page}');
+  const read = await s.client.readResource('c30', 'docs://a');
+  ok('a resource is read by its address', read.contents[0].text === 'hello' && s.sent.at(-1).msg.params.uri === 'docs://a' && s.sent.at(-1).msg.params._meta);
+  ok('ready-made requests are listed with their arguments', (await s.client.listPrompts('c30'))[0].arguments[0].name === 'topic');
+  ok('...and one is fetched filled in', (await s.client.getPrompt('c30', 'summarise', { topic: 'Q4' })).messages[0].content.text === 'Summarise Q4');
 }
 
 console.log(`\n${pass} passed, ${fail} failed  (src/js/mcp/client.js)`);
