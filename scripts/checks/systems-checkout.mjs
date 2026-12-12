@@ -78,6 +78,8 @@ const ctx = {
   const back = CO.complete(spec, { cart: [{ product: 'p1', qty: 1, price: 350 }], payment: 'Cash', isReturn: true, discount: '' }, ctx);
   ok('a return goes back on the shelf, and the money back to the customer', back.ok && back.sale.status === 'Return' && back.sale.total === -350 && saved.products.find((p) => p.id === 'p1').stock === 13);
   ok('a line with no quantity is refused', !CO.complete(spec, { cart: [{ product: 'p1', qty: 0 }], payment: 'Cash' }, ctx).ok);
+  const freebie = CO.complete(spec, { cart: [{ product: 'p1', qty: 1, price: '' }], payment: 'Cash', discount: '' }, ctx);
+  ok('a line with no price is refused, naming the product, never sold for nothing', !freebie.ok && /Cotton shirt has no price/.test(freebie.reason));
   const { record } = CO.saveClose(spec, { counted: '600', closeNote: 'Float of 100 kept' }, ctx);
   ok('the day close is saved as a record: what was expected, counted, and the difference', record.cash_expected === 630 && record.cash_counted === 600 && record.difference === -30 && record.sales === 2 && saved.day_closes[0].note === 'Float of 100 kept', JSON.stringify(record));
 }
@@ -123,6 +125,7 @@ console.log('\nWhere it is used:');
   ok('the desktop prints by opening one fixed file in the browser; the caller names no path', /HC\.invoke\("receipt_open", \{ html \}\)/.test(platform) && /join\("receipts"\)/.test(rust) && /join\("receipt\.html"\)/.test(rust) && /receipt_open,/.test(lib));
   ok('in a browser it prints from a hidden frame, without the page\'s own script', /frame\.srcdoc = String\(html\)\.replace\(\/<script/.test(platform) && /contentWindow\.print\(\)/.test(platform));
   ok('loaded before the mode, and carried in an exported system', ['receipt.js', 'checkout.js'].every((f) => boot.indexOf(`'/js/systems/${f}'`) > 0 && boot.indexOf(`'/js/systems/${f}'`) < boot.indexOf("'/modes/boot.js'") && exp.includes(`'/js/systems/${f}'`)));
+  ok('a redraw gives the search box the keyboard only when nothing else has it', /const free = \(\) => \{ const a = document\.activeElement; return !a \|\| a === document\.body \|\| host\.contains\(a\); \};/.test(src('js', 'systems', 'checkout.js')) && /if \(free\(\)\) i\.focus\(\)/.test(src('js', 'systems', 'checkout.js')));
   ok('it is part of npm run check', /npm run check:systems-checkout\b/.test(readFileSync(join(root, 'package.json'), 'utf8')));
 }
 

@@ -184,6 +184,8 @@
     if (state.cart.some((l) => !(num(l.qty) > 0))) return { ok: false, reason: 'Every line needs a quantity above nothing.' };
     const data = ctx.data(spec);
     const products = new Map((data.products || []).map((p) => [String(p.id), p]));
+    const unpriced = state.cart.find((l) => num(l.price) == null);
+    if (unpriced) return { ok: false, reason: `${(products.get(String(unpriced.product)) || {}).name || 'A product'} has no price. Type what it sells for on its line.` };
     const id = K().newId('sales');
     // Numbered now, so its lines name it by the number a person reads, in Changes as on the receipt.
     const number = K().nextNumber(data.sales || [], 'S')();
@@ -308,7 +310,9 @@
       }
     });
     // A search box that has just been drawn is ready for the scanner.
-    if (typeof MutationObserver !== 'undefined') new MutationObserver(() => { const i = host.querySelector('[data-co-search]'); if (i && !i.dataset.coSeen) { i.dataset.coSeen = '1'; i.focus(); } }).observe(host, { childList: true, subtree: true });
+    // Only when nothing else has the keyboard: a redraw must not take it from the agent's chat box.
+    const free = () => { const a = document.activeElement; return !a || a === document.body || host.contains(a); };
+    if (typeof MutationObserver !== 'undefined') new MutationObserver(() => { const i = host.querySelector('[data-co-search]'); if (i && !i.dataset.coSeen) { i.dataset.coSeen = '1'; if (free()) i.focus(); } }).observe(host, { childList: true, subtree: true });
   }
 
   window.HCSystemsCheckout = { MATCHES, matches, pick, add, html, wire, complete, saveClose, stateOf };

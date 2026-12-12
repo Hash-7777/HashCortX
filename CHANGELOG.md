@@ -78,6 +78,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **The till no longer sells a product with no price for nothing,** and
+  its search box no longer takes the keyboard from the agent's chat box
+  when the screen is redrawn.
+
 - **A shop made by an earlier build gains Expenses, Checkout and Reports
   when it is opened.** The upgrade only ran when a system was built, so a
   shop made before them never got them.
