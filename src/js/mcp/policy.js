@@ -135,6 +135,47 @@
     return !cloud || !!(conn && conn.allowCloud);
   }
 
+  /**
+   * Whether a tool's data fits the shape it promised (its outputSchema): ''
+   * when it does, or where it does not, in words. The parts of JSON Schema
+   * tools use — type, properties, required, items, enum, const, and no extra
+   * properties when it says so — checked a few levels deep; anything else in
+   * the schema is not held against the data.
+   */
+  function misfit(value, schema, at = "the data", depth = 0) {
+    if (!schema || typeof schema !== "object" || depth > 12) return "";
+    const kind = (v) => (v === null ? "null" : Array.isArray(v) ? "array" : Number.isInteger(v) ? "integer" : typeof v);
+    const types = schema.type === undefined ? null : [].concat(schema.type);
+    if (types && !types.some((t) => t === kind(value) || (t === "number" && kind(value) === "integer"))) return `${at} is ${kind(value)}, not ${types.join(" or ")}`;
+    if (Array.isArray(schema.enum) && !schema.enum.some((e) => JSON.stringify(e) === JSON.stringify(value))) return `${at} is not one of the values allowed`;
+    if ("const" in schema && JSON.stringify(schema.const) !== JSON.stringify(value)) return `${at} is not the value required`;
+    if (kind(value) === "object") {
+      for (const key of Array.isArray(schema.required) ? schema.required : []) if (!(key in value)) return `${at} has no "${String(key).slice(0, 60)}"`;
+      const props = schema.properties && typeof schema.properties === "object" ? schema.properties : {};
+      for (const [key, sub] of Object.entries(props)) if (key in value) { const why = misfit(value[key], sub, `${at}.${key}`, depth + 1); if (why) return why; }
+      if (schema.additionalProperties === false) { const extra = Object.keys(value).find((k) => !(k in props)); if (extra) return `${at} has "${extra.slice(0, 60)}", which it did not promise`; }
+    }
+    if (kind(value) === "array" && schema.items && typeof schema.items === "object") {
+      for (let i = 0; i < Math.min(value.length, 200); i++) { const why = misfit(value[i], schema.items, `${at}[${i}]`, depth + 1); if (why) return why; }
+    }
+    return "";
+  }
+
+  /**
+   * A result held to the shape its tool promised: data that does not fit is
+   * left out, and the result says so, so nothing downstream reads a shape
+   * that is not there. A result with no promise, or one that keeps it, is
+   * passed as it came.
+   */
+  function checked(result, outputSchema) {
+    const r = result || {};
+    if (!outputSchema || r.isError || r.structuredContent === undefined) return r;
+    const why = misfit(r.structuredContent, outputSchema);
+    if (!why) return r;
+    const { structuredContent, ...rest } = r;
+    return { ...rest, misfit: why };
+  }
+
   /** What a tool handed back, as text: its words, its data, and a note for anything that is not text. */
   function textOf(result) {
     const r = result || {};
@@ -142,10 +183,12 @@
     for (const item of Array.isArray(r.content) ? r.content : []) {
       if (item && item.type === "text") parts.push(String(item.text || ""));
       else if (item && item.type === "resource" && item.resource && typeof item.resource.text === "string") parts.push(item.resource.text);
+      else if (item && item.type === "resource_link") parts.push(`[a link to ${clean(item.name || item.title || "a resource", 120)}${item.uri ? ` at ${clean(item.uri, 300)}` : ""}]`);
       else if (item && item.type) parts.push(`[${item.type === "image" ? "an image" : `a ${item.type}`} the system returned was left out]`);
     }
     if (!parts.length && r.structuredContent !== undefined) parts.push(JSON.stringify(r.structuredContent, null, 2));
     let text = parts.join("\n\n").trim() || "(the system returned nothing)";
+    if (r.misfit) text = `${text}\n\n[The system's data did not match the shape it promised (${r.misfit}), so it was left out.]`;
     if (r.isError) text = `The system reported an error: ${text}`;
     return text.length > MAX_RESULT_CHARS ? `${text.slice(0, MAX_RESULT_CHARS)}\n… [${(text.length - MAX_RESULT_CHARS).toLocaleString("en-US")} more characters not shown]` : text;
   }
@@ -155,5 +198,5 @@
     try { return JSON.stringify(args || {}, null, 2); } catch { return String(args); }
   }
 
-  window.HCMcpPolicy = { onlyReads, wordsOf, definitionOf, stable, exposedName, clean, hidesWords, offerOf, mayReach, textOf, previewOf, MAX_RESULT_CHARS };
+  window.HCMcpPolicy = { misfit, checked, onlyReads, wordsOf, definitionOf, stable, exposedName, clean, hidesWords, offerOf, mayReach, textOf, previewOf, MAX_RESULT_CHARS };
 })();

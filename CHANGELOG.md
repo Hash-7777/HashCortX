@@ -78,6 +78,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **A connected system's data is held to the shape it promised.** Where a
+  tool says what shape its data will have, data that does not match is
+  left out and the result says so, and a link to a resource in a result is
+  named rather than dropped.
+
 - **Connected systems: resources, ready-made requests and questions part-way
   can now be asked for.** The app can list and read what a system shares,
   list and fetch the requests it offers ready-made, and carry on a request

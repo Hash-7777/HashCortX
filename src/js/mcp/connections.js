@@ -375,7 +375,8 @@
       : await guard.request("erp-change", `${labelOf(conn)} · ${words}`, P().previewOf(args));
     if (!allowed) return { error: "The person did not allow this." };
     try {
-      const result = await clientOf().callTool(conn.id, t.name, args);
+      // Held to the shape the tool promised, where it promised one (HCMcpPolicy.checked).
+      const result = P().checked(await clientOf().callTool(conn.id, t.name, args), t.raw && t.raw.outputSchema);
       const text = P().textOf(result);
       const S = window.HCSources;
       return { system: conn.name, tool: t.name, result: S ? S.frame([{ title: `${conn.name} · ${t.name}`, text }]) : text, ...(raw ? { raw: result } : {}) };

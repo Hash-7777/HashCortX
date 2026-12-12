@@ -96,5 +96,24 @@ console.log('\nWhat a tool hands back:');
   ok('what a change will send is shown whole', P.previewOf({ id: 7, values: { state: 'paid' } }) === '{\n  "id": 7,\n  "values": {\n    "state": "paid"\n  }\n}');
 }
 
+console.log('\nA result held to the shape its tool promised:');
+{
+  const shape = { type: 'object', properties: { total: { type: 'number' }, rows: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } }, status: { enum: ['open', 'paid'] } }, required: ['total'], additionalProperties: false };
+  ok('data that keeps the promise fits', P.misfit({ total: 3, rows: [{ id: 'a' }], status: 'paid' }, shape) === '');
+  ok('an integer is a number', P.misfit({ total: 3 }, shape) === '');
+  ok('a missing required part is named', /has no "total"/.test(P.misfit({ rows: [] }, shape)));
+  ok('a wrong type is named, where it is', /the data\.total is string, not number/.test(P.misfit({ total: '3' }, shape)));
+  ok('inside a list too', /the data\.rows\[1\] has no "id"/.test(P.misfit({ total: 1, rows: [{ id: 'a' }, {}] }, shape)));
+  ok('a value outside its allowed set', /not one of the values allowed/.test(P.misfit({ total: 1, status: 'lost' }, shape)));
+  ok('a part it never promised, when it said there would be none', /has "extra", which it did not promise/.test(P.misfit({ total: 1, extra: 1 }, shape)));
+  ok('no promise, nothing held against it', P.misfit({ anything: 1 }, null) === '' && P.misfit(5, {}) === '');
+  const kept = P.checked({ content: [{ type: 'text', text: 'ok' }], structuredContent: { total: 2 } }, shape);
+  ok('a result that keeps its promise passes as it came', kept.structuredContent.total === 2 && !kept.misfit);
+  const broken = P.checked({ content: [{ type: 'text', text: 'ok' }], structuredContent: { total: 'two' } }, shape);
+  ok('one that breaks it has its data left out, and says why', broken.structuredContent === undefined && /total is string/.test(broken.misfit) && /did not match the shape it promised/.test(P.textOf(broken)));
+  ok('an error is passed as it came', P.checked({ isError: true, structuredContent: { total: 'x' } }, shape).structuredContent.total === 'x');
+  ok('a link to a resource is named with its address, not dropped', /\[a link to Guide at docs:\/\/guide\]/.test(P.textOf({ content: [{ type: 'resource_link', name: 'Guide', uri: 'docs://guide' }] })));
+}
+
 console.log(`\n${pass} passed, ${fail} failed  (src/js/mcp/policy.js)`);
 process.exit(fail ? 1 : 0);

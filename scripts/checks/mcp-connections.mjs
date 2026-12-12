@@ -417,5 +417,11 @@ console.log('\nThe app uses it, and shows what a system says as text:');
   ok('the rules, the protocol and the connections load before the app', boot.indexOf("'/js/mcp/policy.js'") < boot.indexOf("'/js/mcp/client.js'") && boot.indexOf("'/js/mcp/client.js'") < boot.indexOf("'/js/mcp/presets.js'") && boot.indexOf("'/js/mcp/presets.js'") < boot.indexOf("'/js/mcp/connections.js'") && boot.indexOf("'/js/mcp/connections.js'") < boot.indexOf("'/js/app.js'") && boot.indexOf("'/js/chat/sources.js'") < boot.indexOf("'/js/mcp/policy.js'"));
 }
 
+console.log('\nA result is held to the shape its tool promised:');
+{
+  const conn = readFileSync(join(here, '..', '..', 'src', 'js', 'mcp', 'connections.js'), 'utf8');
+  ok('every call is checked against the tool\'s promised shape before anything reads it', /const result = P\(\)\.checked\(await clientOf\(\)\.callTool\(conn\.id, t\.name, args\), t\.raw && t\.raw\.outputSchema\);/.test(conn));
+}
+
 console.log(`\n${pass} passed, ${fail} failed  (src/js/mcp/connections.js)`);
 process.exit(fail ? 1 : 0);
