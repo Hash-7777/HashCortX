@@ -367,7 +367,11 @@ const LINE_BUDGET = {
   // the matching and the keeping are js/systems/connected.js; this is the
   // wiring, the confirmation and the Undo.
   // 3231, down one: a storage key nothing has read since the rebuild.
-  'modes/systems/mode.js': 3231,
+  // 3232, up one. Systems and records are kept in IndexedDB
+  // (js/systems/store.js), so the first opening waits until what was kept is
+  // read; and a change that could not be saved is shown over the system
+  // (js/systems/save-alert.js) instead of being caught and dropped.
+  'modes/systems/mode.js': 3232,
   // 3820, up from 3756. The trace drawer could be read and never taken: no
   // selection, no copy, no file. Most of these lines are the two handlers and
   // the single reader that turns the entries into text for both. The rest is

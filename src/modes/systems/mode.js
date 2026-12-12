@@ -7,7 +7,7 @@ const SystemMaker = (() => {
   // a key of its own, since every local file shares the browser's storage.
   const STANDALONE = window.HCSystemStandalone || null;
   const STORE_KEY = STANDALONE ? `hcx_app_${STANDALONE.spec.id}` : "hashui_system_specs_v1";
-  const DATA_KEY_PREFIX = "hashui_system_data_";
+  const DATA_KEY_PREFIX = "hashui_system_data_", KEEP = window.HCSystemsStore || localStorage;   // js/systems/store.js
   const MAX_HISTORY = 12;
 
   let mounted = false;
@@ -210,15 +210,15 @@ const SystemMaker = (() => {
   function loadSystems() {
     // An exported file opens on its own system; a newer export of it replaces
     // what the browser kept of an older one.
-    if (STANDALONE && localStorage.getItem(`${STORE_KEY}_exported`) !== String(STANDALONE.exportedAt)) {
+    if (STANDALONE && KEEP.getItem(`${STORE_KEY}_exported`) !== String(STANDALONE.exportedAt)) {
       try {
-        localStorage.setItem(STORE_KEY, JSON.stringify([STANDALONE.spec]));
-        localStorage.setItem(dataKey(STANDALONE.spec.id), JSON.stringify(STANDALONE.data || {}));
-        localStorage.setItem(`${STORE_KEY}_exported`, String(STANDALONE.exportedAt));
+        KEEP.setItem(STORE_KEY, JSON.stringify([STANDALONE.spec]));
+        KEEP.setItem(dataKey(STANDALONE.spec.id), JSON.stringify(STANDALONE.data || {}));
+        KEEP.setItem(`${STORE_KEY}_exported`, String(STANDALONE.exportedAt));
       } catch {}
     }
     try {
-      systems = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
+      systems = JSON.parse(KEEP.getItem(STORE_KEY) || "[]");
       if (!Array.isArray(systems)) systems = [];
     } catch {
       systems = [];
@@ -228,7 +228,7 @@ const SystemMaker = (() => {
   }
 
   function saveSystems() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(systems)); } catch {}
+    try { KEEP.setItem(STORE_KEY, JSON.stringify(systems)); } catch (e) { console.warn("[ERP] not kept:", e); }
   }
 
   function dataKey(id) {
@@ -242,7 +242,7 @@ const SystemMaker = (() => {
   function getRuntimeData(spec) {
     if (!spec) return {};
     try {
-      const saved = JSON.parse(localStorage.getItem(dataKey(spec.id)) || "null");
+      const saved = JSON.parse(KEEP.getItem(dataKey(spec.id)) || "null");
       if (saved && typeof saved === "object") return saved;
     } catch {}
     return structuredCloneSafe(spec.mockData || {});
@@ -255,12 +255,12 @@ const SystemMaker = (() => {
       const pack = booksFor(spec, data, spec.description);
       for (const id of financeIds()) if (spec.entities[id]) data[id] = pack?.data[id] || [];
     }
-    try { localStorage.setItem(dataKey(spec.id), JSON.stringify(data || {})); } catch {}
+    try { KEEP.setItem(dataKey(spec.id), JSON.stringify(data || {})); } catch (e) { console.warn("[ERP] not kept:", e); }
   }
 
   function resetRuntimeData(spec) {
     if (!spec) return;
-    try { localStorage.removeItem(dataKey(spec.id)); } catch {}
+    try { KEEP.removeItem(dataKey(spec.id)); } catch {}
   }
 
 
@@ -341,7 +341,7 @@ const SystemMaker = (() => {
       .filter(w => w && String(w.name || "").trim() && Array.isArray(w.stages) && w.stages.filter(x => String(x || "").trim()).length >= 2)
       .map(w => ({ ...w, stages: w.stages.map(String).filter(x => x.trim()) }));
     spec.interactions = Array.isArray(spec.interactions) && spec.interactions.length ? spec.interactions : [
-      "module navigation", "search", "sort", "row selection", "add record", "edit record", "delete record", "localStorage persistence"
+      "module navigation", "search", "sort", "row selection", "add record", "edit record", "delete record", "saved records"
     ];
     return spec;
   }
@@ -3206,9 +3206,10 @@ Repair requirements:
     if (!STANDALONE) syncModelSelect();
     if (!mounted) {
       mounted = true;
-      loadSystems();
       wireEvents();
       if (!STANDALONE) CHAT()?.init({ send: agentSend, stop: agentStop, hint: () => { const c = window.HCSystemsConnected?.readable($("sysModelSelect")?.value || $("model")?.value || "") || []; return c.length ? `Ask about ${c[0].name}, or say "bring the customers from ${c[0].name}"` : ""; } });
+      window.HCSystemsSaveAlert?.watch({ store: KEEP.onError ? KEEP : null, host: $("sysSaveAlert"), onBackup: () => getActive() && exportJSON(getActive()) });
+      return void Promise.resolve(KEEP.ready?.()).then(() => { loadSystems(); mount(); });   // nothing is read before what was kept is in
     }
     if (!systems.length) openStarter();
     updateCreateButtonState();

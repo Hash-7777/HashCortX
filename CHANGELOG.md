@@ -8,6 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+
+- **The ERP keeps every record, and says so when it cannot.** Systems and
+  their records were kept in the browser's small shared store, which
+  refuses writes once full, and a refused save was dropped without a word.
+  They are now kept in the app's own IndexedDB storage, which has room for
+  a shop's records; what an earlier version kept is moved across on the
+  first start. If a change still cannot be saved, a warning over the
+  system says so, with a button that saves a backup file, and it goes
+  away once a later change is kept.
+
 ## [4.5.0] — 2026-11-15
 
 Kept whole, kept private. HashCoder keeps every conversation whole and

@@ -54,6 +54,19 @@ body.system-maker-mode #app { display: none; }
   background: var(--surface-1);
   min-width: 0;
 }
+/* A change that could not be saved: said over the system, in words, until one is. */
+.sys-save-alert {
+  flex: 0 0 auto;
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: 8px var(--space-3);
+  border-bottom: 1px solid var(--line);
+  background: var(--warn-soft); color: var(--text);
+  font-size: 12.5px; line-height: 1.4;
+}
+.sys-save-alert[hidden] { display: none; }
+.sys-save-alert > svg { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: var(--warn); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sys-save-alert-text { flex: 1 1 auto; min-width: 0; }
+.sys-save-alert .sys-save-alert-btn { flex: 0 0 auto; border-color: var(--line); background: var(--surface-1); color: var(--text); }
 .sys-bar-right { margin-left: auto; display: flex; align-items: center; gap: var(--space-1); flex: 0 0 auto; }
 .sys-bar-desc {
   min-width: 0; flex: 1 1 auto;

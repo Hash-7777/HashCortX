@@ -221,6 +221,8 @@
     '/js/swarm/workspace-view.js',
     '/js/swarm/talk.js',
     '/js/swarm/workspace.js',
+    '/js/systems/store.js',
+    '/js/systems/save-alert.js',
     '/js/systems/spec.js',
     '/js/systems/backup.js',
     '/js/systems/view.js',

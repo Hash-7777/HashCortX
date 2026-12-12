@@ -61,6 +61,13 @@
     </div>
   </div>
 
+  <!-- Shown only while a change could not be saved (js/systems/save-alert.js) -->
+  <div class="sys-save-alert" id="sysSaveAlert" role="alert" hidden>
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5 14 13H2z"/><path d="M8 6.5v3"/><path d="M8 11.5v.01"/></svg>
+    <span class="sys-save-alert-text" data-save-alert-text></span>
+    <button class="sys-bar-btn sys-save-alert-btn" type="button" data-save-alert-backup>Save a backup file</button>
+  </div>
+
   <!-- The system, full size -->
   <div class="sys-preview-shell" id="sysPreviewShell">
     <div class="sys-app-host" id="sysAppHost"></div>
