@@ -378,7 +378,11 @@ const LINE_BUDGET = {
   // 3233, up two. Every save asks for the day's backup file of the system and
   // the Export menu's item is attached; the waiting, the writing, what the
   // item says and opening the folder are in js/systems/auto-backup.js.
-  'modes/systems/mode.js': 3233,
+  // 3237, up four. A shop's sales, purchases and stock are worked out on every
+  // save, before the books and the record of changes; a shop is given its
+  // tables when it is built; a worked-out field keeps that mark through the
+  // gate. The arithmetic and the tables are in js/systems/commerce.js.
+  'modes/systems/mode.js': 3237,
   // 3820, up from 3756. The trace drawer could be read and never taken: no
   // selection, no copy, no file. Most of these lines are the two handlers and
   // the single reader that turns the entries into text for both. The rest is

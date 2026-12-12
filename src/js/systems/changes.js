@@ -48,18 +48,30 @@
     for (const k of ['name', 'title', 'order_number', 'invoice_number', 'number', 'sku', 'label']) {
       if (record[k] != null && String(record[k]).trim()) return String(record[k]).trim().slice(0, 80);
     }
+    // A line or a stock move is known by its product, and what it was.
+    if (record.product != null && String(record.product).trim()) {
+      const what = record.reason || record.sale || record.purchase;
+      return `${String(record.product).trim().slice(0, 60)}${what ? ` (${String(what).trim().slice(0, 30)})` : ''}`;
+    }
     return String(record.id || '');
   }
 
   /**
    * What differs between two record sets. `skip` names tables that are worked
-   * out rather than kept (the books). Records are matched by id.
+   * out rather than kept (the books) — a list of table ids, or
+   * { tables, fields } where fields names, by table, the fields the app works
+   * out (a sale's total from its lines, a product's stock from its moves),
+   * which change as a consequence and are nobody's edit. Records are matched
+   * by id.
    */
   function diff(before, after, skip = []) {
     const out = [];
+    const skipTables = Array.isArray(skip) ? skip : (skip && skip.tables) || [];
+    const skipFields = (!Array.isArray(skip) && skip && skip.fields) || {};
     const tables = new Set([...Object.keys(before || {}), ...Object.keys(after || {})]);
     for (const table of tables) {
-      if (skip.includes(table)) continue;
+      if (skipTables.includes(table)) continue;
+      const worked = new Set(skipFields[table] || []);
       const was = new Map(rowsOf(before, table).filter((r) => r && r.id != null).map((r) => [String(r.id), r]));
       const now = new Map(rowsOf(after, table).filter((r) => r && r.id != null).map((r) => [String(r.id), r]));
       for (const [id, rec] of now) {
@@ -68,7 +80,7 @@
         if (same(old, rec)) continue;
         const fields = {};
         for (const f of new Set([...Object.keys(old), ...Object.keys(rec)])) {
-          if (f !== 'id' && !same(old[f], rec[f])) fields[f] = [copy(old[f]) ?? null, copy(rec[f]) ?? null];
+          if (f !== 'id' && !worked.has(f) && !same(old[f], rec[f])) fields[f] = [copy(old[f]) ?? null, copy(rec[f]) ?? null];
         }
         if (Object.keys(fields).length) out.push({ action: 'edit', table, id, name: nameOf(rec), fields });
       }

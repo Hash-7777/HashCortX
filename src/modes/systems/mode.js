@@ -250,12 +250,14 @@ const SystemMaker = (() => {
 
   function saveRuntimeData(spec, data, by = "you") {   // by: who made the change, for its record (js/systems/changes.js)
     if (!spec) return;
+    const kept = KEEP.getItem(dataKey(spec.id)), shop = window.HCSystemsCommerce, settled = shop?.on(spec) ? shop.settle(spec, (() => { try { return JSON.parse(kept || "null"); } catch { return null; } })(), data, { today: todayIso() }) : null;
+    if (settled) { data = settled.data; settled.notes.forEach(t => trace(t, "warn")); }   // sales, purchases and stock worked out (js/systems/commerce.js)
     // The books follow the sales they are worked out from, whatever changed them.
     if (spec.financialModel?.basis === "derived-from-records" && data) {
       const pack = booksFor(spec, data, spec.description);
       for (const id of financeIds()) if (spec.entities[id]) data[id] = pack?.data[id] || [];
     }
-    try { window.HCSystemsChanges?.note(KEEP, spec, KEEP.getItem(dataKey(spec.id)), data || {}, by, financeIds()); } catch (e) { console.warn("[ERP] change not noted:", e); }
+    try { window.HCSystemsChanges?.note(KEEP, spec, kept, data || {}, by, { tables: financeIds(), fields: shop?.workedFields(spec) || {} }); } catch (e) { console.warn("[ERP] change not noted:", e); }
     try { KEEP.setItem(dataKey(spec.id), JSON.stringify(data || {})); } catch (e) { console.warn("[ERP] not kept:", e); }
     window.HCSystemsAutoBackup?.soon(spec, () => { const s = systems.find(x => x.id === spec.id) || spec; return window.HCSystemsBackup.make(s, getRuntimeData(s)); });   // js/systems/auto-backup.js
   }
@@ -379,6 +381,7 @@ const SystemMaker = (() => {
       required: !!f?.required,
       ...(f?.type === "link" && f?.entity ? { entity: slug(f.entity) } : {}),
       ...(typeof f?.formula === "string" && f.formula.trim() ? { formula: f.formula.trim() } : {}),
+      ...(typeof f?.worked === "string" && f.worked.trim() ? { worked: f.worked.trim().slice(0, 80) } : {}),   // the app works it out (js/systems/commerce.js)
     };
   }
 
@@ -947,6 +950,7 @@ Repair requirements:
     reinforceGeneratedDesign(spec);
     enrichFinancialCore(spec, desc);
     reinforceGeneratedDesign(spec);
+    window.HCSystemsCommerce?.fit(spec, { drop: financeIds(), icon: moduleIcon });   // a shop keeps real sales, purchases and stock
     assertRenderableSpec(spec);
     return spec;
   }
@@ -2825,7 +2829,7 @@ Repair requirements:
     const unused = systems.find(s => A.isUntouchedStarter(s, getRuntimeData(s)));
     if (unused) { selectSystem(unused.id); return; }
     const built = window.HCSystemsScaffold.build(A.STARTER_NAME, todayIso(), { setup: A.starterOptions(systems[0]?.currency) });
-    const spec = A.emptied(finalizeGeneratedSpec(built, A.STARTER_NAME));
+    const spec = A.emptied(finalizeGeneratedSpec({ ...built, commerce: true }, A.STARTER_NAME));
     spec.workflows = [];   // nothing is invented for a business nobody has described
     spec.layout = { ...spec.layout, shell: "sidebar", nav: "sidebar", dashboardStyle: "operational" };
     spec.theme = { ...spec.theme, density: "comfortable", surface: "outlined" };

@@ -1,0 +1,375 @@
+// ==============================================================
+// Sales, purchases and stock that hold together
+//
+// A shop's system kept an order as one row with a total and an item count,
+// and a product's stock as a number someone typed. Selling something did not
+// take it out of stock, a return did not put it back, a delivery from a
+// supplier did not add to it, and nothing knew what anything had cost. The
+// figures on screen were whatever was last typed.
+//
+// A system that keeps stock now has tables the app understands: products,
+// customers, suppliers, sales and their lines, purchases and their lines, and
+// stock moves. Every time records are saved, `settle` works the rest out from
+// what happened, in date order, so it can never drift:
+//
+//   · a sale's lines give its items, subtotal, tax and total, and what is
+//     still due; a completed sale takes its lines out of stock, a Return puts
+//     them back, a Void counts for nothing;
+//   · a received purchase adds its lines to stock at their cost, and moves the
+//     product's average cost; an order still on its way adds nothing;
+//   · a stock move is a count, a loss, a breakage, an opening figure;
+//   · each product's stock, average cost and stock value follow from all of
+//     that, and each sale line keeps the cost of what it sold, so profit can
+//     be worked out from it;
+//   · what each customer owes and each supplier is owed follow from what was
+//     billed and what was paid.
+//
+// Typing a new stock figure on a product is a count: it is kept as a stock
+// move for the difference, so the history still adds up to what is on the
+// shelf. Typing a cost is kept the same way. A sale or purchase with no lines
+// keeps the total typed on it.
+//
+// Average cost (a moving weighted average) is the costing a small shop can
+// check by hand: each delivery is averaged in with what was on the shelf.
+//
+// Pure: a spec and records in, records out. No DOM, no storage, no clock —
+// today is passed in. Published as window.HCSystemsCommerce. Checked by
+// scripts/checks/systems-commerce.mjs.
+// ==============================================================
+
+(function () {
+  'use strict';
+
+  const VERSION = 1;
+
+  const sel = (id, label, options) => ({ id, label, type: 'select', options });
+  const num = (id, label, more = {}) => ({ id, label, type: 'number', ...more });
+  const txt = (id, label, more = {}) => ({ id, label, type: 'text', ...more });
+  const link = (id, label, entity, more = {}) => ({ id, label, type: 'link', entity, ...more });
+  const date = (id, label) => ({ id, label, type: 'date' });
+
+  /** What a sale can be. A return puts its lines back; a void counts for nothing. */
+  const SALE_STATUS = ['Completed', 'Return', 'Void'];
+  const PURCHASE_STATUS = ['Ordered', 'Received', 'Cancelled'];
+  const PAYMENT = ['Cash', 'Card', 'Transfer', 'On account'];
+  const MOVE_REASON = ['Opening', 'Count', 'Damaged', 'Lost', 'Returned to supplier', 'Cost set', 'Other'];
+
+  /** The tables a shop's system keeps, by role. Each role's id is the table's id. */
+  const TABLES = {
+    products: { name: 'Products', fields: [
+      txt('name', 'Product', { required: true }), txt('sku', 'SKU'), txt('barcode', 'Barcode'), txt('category', 'Category'),
+      num('price', 'Price'), num('cost', 'Cost (average)'), num('stock', 'In stock'), num('reorder_at', 'Reorder at'),
+      num('stock_value', 'Stock value', { worked: 'stock times average cost' }), sel('status', 'Status', ['Active', 'Discontinued']),
+    ] },
+    customers: { name: 'Customers', fields: [
+      txt('name', 'Name', { required: true }), txt('phone', 'Phone'), txt('email', 'Email'),
+      num('balance', 'Owes', { worked: 'sales on account, less what was paid' }),
+    ] },
+    suppliers: { name: 'Suppliers', fields: [
+      txt('name', 'Name', { required: true }), txt('phone', 'Phone'), txt('email', 'Email'),
+      num('balance', 'We owe', { worked: 'received purchases, less what was paid' }),
+    ] },
+    sales: { name: 'Sales', fields: [
+      txt('number', 'Sale'), date('date', 'Date'), link('customer', 'Customer', 'customers'), sel('payment', 'Payment', PAYMENT),
+      sel('status', 'Status', SALE_STATUS), num('items', 'Items', { worked: 'the quantities on its lines' }),
+      num('subtotal', 'Subtotal', { worked: 'its lines' }), num('discount', 'Discount'), num('tax', 'Tax', { worked: 'the tax rate' }),
+      num('total', 'Total'), num('paid', 'Paid'), num('balance', 'Due', { worked: 'total less paid' }), txt('note', 'Note'),
+    ] },
+    sale_lines: { name: 'Sale lines', fields: [
+      link('sale', 'Sale', 'sales', { required: true }), link('product', 'Product', 'products', { required: true }),
+      num('qty', 'Quantity'), num('price', 'Price'), num('discount', 'Discount'),
+      num('line_total', 'Line total', { worked: 'quantity times price, less discount' }), num('cost', 'Cost', { worked: 'the average cost when sold' }),
+    ] },
+    purchases: { name: 'Purchases', fields: [
+      txt('number', 'Purchase'), date('date', 'Date'), link('supplier', 'Supplier', 'suppliers'), sel('status', 'Status', PURCHASE_STATUS),
+      num('total', 'Total'), num('paid', 'Paid'), num('balance', 'Due', { worked: 'total less paid' }), txt('note', 'Note'),
+    ] },
+    purchase_lines: { name: 'Purchase lines', fields: [
+      link('purchase', 'Purchase', 'purchases', { required: true }), link('product', 'Product', 'products', { required: true }),
+      num('qty', 'Quantity'), num('unit_cost', 'Unit cost'), num('line_total', 'Line total', { worked: 'quantity times unit cost' }),
+    ] },
+    stock_moves: { name: 'Stock moves', fields: [
+      date('date', 'Date'), link('product', 'Product', 'products', { required: true }), num('change', 'Change'),
+      sel('reason', 'Reason', MOVE_REASON), num('unit_cost', 'Unit cost'), txt('note', 'Note'),
+    ] },
+  };
+
+  /** The screens a shop's system opens with, in order. Lines are reached from their sale or purchase. */
+  const MODULES = [
+    { name: 'Overview', entity: 'sales', screen: 'dashboard' },
+    { name: 'Sales', entity: 'sales', screen: 'list' },
+    { name: 'Products', entity: 'products', screen: 'list' },
+    { name: 'Customers', entity: 'customers', screen: 'split' },
+    { name: 'Purchases', entity: 'purchases', screen: 'list' },
+    { name: 'Suppliers', entity: 'suppliers', screen: 'split' },
+    { name: 'Stock moves', entity: 'stock_moves', screen: 'list' },
+  ];
+
+  const ROLES = Object.keys(TABLES);
+  const round = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+  const n = (v) => (v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
+  const has = (v) => n(v) != null;
+  const norm = (v) => String(v == null ? '' : v).trim().toLowerCase();
+  const copy = (v) => JSON.parse(JSON.stringify(v));
+
+  /** Whether a system keeps stock. */
+  function on(spec) {
+    return !!(spec && spec.store && spec.store.version && spec.entities && ROLES.every((r) => spec.entities[r]));
+  }
+
+  /** Whether a description is a business that sells goods from stock. */
+  function suits(spec) {
+    return !!spec && (spec.commerce === true || /^(retail|wholesale)$/.test(String(spec.domain || '')));
+  }
+
+  /** Tables a shop's own ones replace: an order list, an inventory list, a stock list. */
+  const REPLACED = /^(orders?|sales_orders?|inventory|inventories|stock|stock_items|vendors)$/;
+
+  /**
+   * Give a system the shop's tables. A table the system already has under a
+   * role's id keeps its own extra fields after the shop's, and its records.
+   * Tables the shop's replace are removed, and so are the made-up books
+   * (`drop`, their ids): a shop's books come from its sales and purchases.
+   * Screens: the shop's, then any of the system's own that still fit, up to
+   * ten. `icon(name)` gives a screen its mark. Returns the spec, changed in place.
+   */
+  function fit(spec, { force = false, drop = [], icon = () => undefined } = {}) {
+    if (!spec || !spec.entities) return spec;
+    if (on(spec)) {
+      // Already a shop, being finished again after a design change: the made-up books stay out.
+      for (const id of drop) { delete spec.entities[id]; if (spec.mockData) delete spec.mockData[id]; }
+      spec.modules = (spec.modules || []).filter((m) => m && spec.entities[m.entity]);
+      spec.financialModel = null;
+      return spec;
+    }
+    if (!(force || suits(spec))) return spec;
+    for (const id of Object.keys(spec.entities)) {
+      if (!ROLES.includes(id) && (REPLACED.test(id) || drop.includes(id))) {
+        delete spec.entities[id];
+        if (spec.mockData) delete spec.mockData[id];
+      }
+    }
+    spec.financialModel = null;
+    for (const role of ROLES) {
+      const shape = TABLES[role];
+      const was = spec.entities[role];
+      const own = copy(shape.fields);
+      const extra = was && Array.isArray(was.fields) ? was.fields.filter((f) => f && !own.some((o) => o.id === f.id)) : [];
+      spec.entities[role] = { id: role, name: (was && was.name) || shape.name, fields: own.concat(extra) };
+      if (spec.mockData && !Array.isArray(spec.mockData[role])) spec.mockData[role] = [];
+    }
+    const mine = MODULES.map((m, i) => ({ id: `shop_${i + 1}`, name: m.name, entity: m.entity, screen: m.screen, icon: icon(m.name), color: null, kpis: null }));
+    const kept = (spec.modules || []).filter((m) => m && !ROLES.includes(m.entity) && spec.entities[m.entity]);
+    spec.modules = mine.concat(kept).slice(0, 10).map((m) => ({ ...m }));
+    spec.store = { version: VERSION, taxRate: 0, pricesIncludeTax: true, ...(spec.store || {}) };
+    delete spec.commerce;
+    if (spec.mockData) spec.mockData.sales = spec.mockData.sales || [];
+    return spec;
+  }
+
+  /** The fields that are worked out, by table — never anyone's edit. Stock and cost follow from the moves. */
+  function workedFields(spec) {
+    const out = {};
+    if (!on(spec)) return out;
+    for (const role of ROLES) out[role] = TABLES[role].fields.filter((f) => f.worked).map((f) => f.id);
+    out.products = out.products.concat(['stock', 'cost']);
+    return out;
+  }
+
+  /** The record a link's value names: by its id, or by its name (or number) without regard to case. */
+  function finder(rows, key) {
+    const byId = new Map(), byName = new Map();
+    for (const r of rows || []) {
+      if (!r) continue;
+      if (r.id != null) byId.set(String(r.id), r);
+      const name = norm(r[key]);
+      if (name && !byName.has(name)) byName.set(name, r);
+    }
+    return (v) => (v == null || v === '' ? null : byId.get(String(v)) || byName.get(norm(v)) || null);
+  }
+
+  /** The next free number for a table: S-000001, P-000001. */
+  function nextNumber(rows, prefix) {
+    let max = 0;
+    for (const r of rows || []) {
+      const m = String((r && r.number) || '').match(new RegExp(`^${prefix}-(\\d+)$`));
+      if (m) max = Math.max(max, Number(m[1]));
+    }
+    return () => `${prefix}-${String(++max).padStart(6, '0')}`;
+  }
+
+  /**
+   * Work out everything that follows from what was recorded. `before` is the
+   * records as last kept (null for a new system), `after` the records being
+   * saved. Returns { data, notes, moves }: the records with every worked value
+   * filled in, sentences worth saying (a product sold below nothing), and each
+   * product's moves in order, for its stock card.
+   */
+  function settle(spec, before, after, { today = '' } = {}) {
+    const data = copy(after || {});
+    if (!on(spec)) return { data, notes: [], moves: {} };
+    for (const role of ROLES) if (!Array.isArray(data[role])) data[role] = [];
+    const rate = Math.max(0, Number(spec.store.taxRate) || 0);
+    const inclusive = spec.store.pricesIncludeTax !== false;
+    const notes = [];
+    const was = before && typeof before === 'object' ? before : {};
+
+    // A sale, purchase or stock move with no date happened today.
+    for (const role of ['sales', 'purchases', 'stock_moves']) for (const r of data[role]) if (!String(r.date || '').trim() && today) r.date = today;
+
+    // Numbers for sales and purchases that have none, oldest first, so they read in order.
+    for (const [role, prefix] of [['sales', 'S'], ['purchases', 'P']]) {
+      const next = nextNumber(data[role], prefix);
+      for (const r of data[role].slice().reverse()) if (!String(r.number || '').trim()) r.number = next();
+    }
+
+    const product = finder(data.products, 'name');
+    const sale = finder(data.sales, 'number');
+    const purchase = finder(data.purchases, 'number');
+
+    // A product typed with a new stock figure or cost: kept as a move for the difference.
+    const counted = countsFrom(spec, was, data, product, today);
+    if (counted.length) data.stock_moves = counted.concat(data.stock_moves);
+
+    // Lines: their price from the product when none is given, and their totals.
+    for (const line of data.sale_lines) {
+      const p = product(line.product);
+      if (!has(line.price) && p && has(p.price)) line.price = n(p.price);
+      line.line_total = round((n(line.qty) || 0) * (n(line.price) || 0) - (n(line.discount) || 0));
+    }
+    for (const line of data.purchase_lines) line.line_total = round((n(line.qty) || 0) * (n(line.unit_cost) || 0));
+
+    // Every movement of stock, in date order; ties keep the order they were made (records are kept newest first).
+    const events = [];
+    const order = (rows) => new Map(rows.map((r, i) => [r, rows.length - i]));
+    const saleOrder = order(data.sales), purchaseOrder = order(data.purchases), moveOrder = order(data.stock_moves);
+    for (const line of data.sale_lines) {
+      const s = sale(line.sale), p = product(line.product);
+      if (!s || !p || s.status === 'Void') continue;
+      const q = n(line.qty) || 0;
+      if (!q) continue;
+      events.push({ date: s.date || '', at: saleOrder.get(s) || 0, p, qty: s.status === 'Return' ? q : -q, line, kind: s.status === 'Return' ? 'return' : 'sale', ref: s.number });
+    }
+    for (const line of data.purchase_lines) {
+      const pu = purchase(line.purchase), p = product(line.product);
+      if (!pu || !p || pu.status !== 'Received') continue;
+      const q = n(line.qty) || 0;
+      if (!q) continue;
+      events.push({ date: pu.date || '', at: purchaseOrder.get(pu) || 0, p, qty: q, cost: n(line.unit_cost), kind: 'purchase', ref: pu.number });
+    }
+    for (const m of data.stock_moves) {
+      const p = product(m.product);
+      if (!p) continue;
+      events.push({ date: m.date || '', at: moveOrder.get(m) || 0, p, qty: n(m.change) || 0, cost: n(m.unit_cost), kind: 'move', ref: m.reason || 'Move' });
+    }
+    const rank = { move: 0, purchase: 1, return: 2, sale: 3 };
+    events.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : rank[a.kind] - rank[b.kind] || a.at - b.at));
+
+    // Replay: stock on hand and a moving average cost per product.
+    const state = new Map(data.products.map((p) => [p, { qty: 0, cost: null, moves: [] }]));
+    const below = new Set();
+    for (const e of events) {
+      const s = state.get(e.p);
+      if (!s) continue;
+      if (e.qty > 0 && e.cost != null) {
+        s.cost = s.qty > 0 && s.cost != null ? (s.qty * s.cost + e.qty * e.cost) / (s.qty + e.qty) : e.cost;
+      } else if (e.qty === 0 && e.cost != null) {
+        s.cost = e.cost;   // a cost set by hand
+      }
+      if (e.kind === 'sale' || e.kind === 'return') e.line.cost = s.cost == null ? '' : round(s.cost);
+      s.qty += e.qty;
+      if (s.qty < 0) below.add(e.p);
+      s.moves.push({ date: e.date, kind: e.kind, ref: e.ref, qty: e.qty, after: s.qty });
+    }
+    const moves = {};
+    for (const p of data.products) {
+      const s = state.get(p);
+      p.stock = s.qty;
+      if (s.cost != null) p.cost = round(s.cost);
+      p.stock_value = round(s.qty * (n(p.cost) || 0));
+      moves[p.id] = s.moves;
+    }
+    const wasStock = new Map(((was && was.products) || []).filter((p) => p && p.id != null).map((p) => [String(p.id), n(p.stock)]));
+    for (const p of below) if (p.stock < 0 && !((wasStock.get(String(p.id)) ?? 0) < 0)) notes.push(`${p.name || 'A product'} went below nothing in stock (${p.stock} now): sold before it was received or counted.`);
+
+    // Sales: what their lines come to, the tax in it, and what is still due.
+    const linesOf = (rows, key, finderFn) => {
+      const map = new Map();
+      for (const line of rows) { const h = finderFn(line[key]); if (h) { if (!map.has(h)) map.set(h, []); map.get(h).push(line); } }
+      return map;
+    };
+    const saleLines = linesOf(data.sale_lines, 'sale', sale);
+    for (const s of data.sales) {
+      const lines = saleLines.get(s) || [];
+      const sign = s.status === 'Return' ? -1 : 1;
+      if (lines.length) {
+        s.items = lines.reduce((t, l) => t + (n(l.qty) || 0), 0);
+        s.subtotal = round(lines.reduce((t, l) => t + (n(l.line_total) || 0), 0));
+        const net = round(s.subtotal - (n(s.discount) || 0));
+        s.tax = round(rate ? (inclusive ? net * rate / (1 + rate) : net * rate) : 0);
+        s.total = round(sign * (inclusive ? net : net + s.tax));
+        s.tax = round(sign * s.tax);
+      } else {
+        // No lines: the total typed is what was charged, tax included.
+        const t = n(s.total);
+        s.tax = t == null ? '' : round(t * rate / (1 + rate));
+      }
+      if (!has(s.paid) && has(s.total) && s.payment !== 'On account') s.paid = n(s.total);
+      s.balance = s.status === 'Void' || !has(s.total) ? 0 : round(n(s.total) - (n(s.paid) || 0));
+    }
+
+    // Purchases: what their lines come to, and what is still owed.
+    const purchaseLines = linesOf(data.purchase_lines, 'purchase', purchase);
+    for (const pu of data.purchases) {
+      const lines = purchaseLines.get(pu) || [];
+      if (lines.length) pu.total = round(lines.reduce((t, l) => t + (n(l.line_total) || 0), 0));
+      pu.balance = pu.status === 'Received' && has(pu.total) ? round(n(pu.total) - (n(pu.paid) || 0)) : 0;
+    }
+
+    // What each customer owes and each supplier is owed.
+    const customer = finder(data.customers, 'name'), supplier = finder(data.suppliers, 'name');
+    for (const c of data.customers) c.balance = 0;
+    for (const s of data.suppliers) s.balance = 0;
+    for (const s of data.sales) { const c = customer(s.customer); if (c && s.status !== 'Void') c.balance = round(c.balance + (n(s.balance) || 0)); }
+    for (const pu of data.purchases) { const s = supplier(pu.supplier); if (s) s.balance = round(s.balance + (n(pu.balance) || 0)); }
+
+    return { data, notes, moves };
+  }
+
+  /**
+   * Stock figures and costs typed on a product since the last save, as moves
+   * for the difference. A new product's figure is its opening stock.
+   */
+  function countsFrom(spec, was, data, product, today) {
+    const out = [];
+    const old = new Map(((was && was.products) || []).filter((p) => p && p.id != null).map((p) => [String(p.id), p]));
+    let i = 0;
+    for (const p of data.products) {
+      const prev = old.get(String(p.id));
+      const stock = n(p.stock), cost = n(p.cost);
+      const id = () => `stock_moves_${Date.now().toString(36)}_${(i++).toString(36)}`;
+      if (!prev) {
+        if (stock) out.push({ id: id(), date: today, product: p.name || p.id, change: stock, reason: 'Opening', unit_cost: cost == null ? '' : cost, note: '' });
+        else if (cost != null) out.push({ id: id(), date: today, product: p.name || p.id, change: 0, reason: 'Cost set', unit_cost: cost, note: '' });
+        continue;
+      }
+      const prevStock = n(prev.stock) || 0, prevCost = n(prev.cost);
+      if (stock != null && stock !== prevStock) {
+        out.push({ id: id(), date: today, product: p.name || p.id, change: round(stock - prevStock), reason: 'Count', unit_cost: cost != null && cost !== prevCost ? cost : '', note: 'Stock figure typed on the product' });
+      } else if (cost != null && cost !== prevCost) {
+        out.push({ id: id(), date: today, product: p.name || p.id, change: 0, reason: 'Cost set', unit_cost: cost, note: 'Cost typed on the product' });
+      }
+    }
+    return out;
+  }
+
+  /** The tax settings in words, for a person to read. */
+  function taxWords(spec) {
+    if (!on(spec)) return '';
+    const r = Number(spec.store.taxRate) || 0;
+    if (!r) return 'No tax is added to sales.';
+    return `Tax at ${round(r * 100)}%, ${spec.store.pricesIncludeTax !== false ? 'included in the prices' : 'added on top of the prices'}.`;
+  }
+
+  window.HCSystemsCommerce = { VERSION, TABLES, MODULES, ROLES, SALE_STATUS, PURCHASE_STATUS, PAYMENT, MOVE_REASON, on, suits, fit, workedFields, settle, nextNumber, taxWords };
+})();

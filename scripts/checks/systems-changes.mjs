@@ -46,8 +46,14 @@ console.log('What a save changed:');
   ok('a removed record is kept whole, so it can come back', by('delete').length === 1 && by('delete')[0].record.price === 60 && by('delete')[0].name === 'Red Scarf');
   ok('the books are left out: they are worked out, not edited', !d.some((e) => e.table === 'invoices'));
   ok('nothing changed, nothing written', C.diff(before, plain(before)).length === 0);
+  const moved = plain(before); moved.products[0].stock = 3; moved.products[0].price = 125;
+  const onlyPrice = plain(C.diff(before, moved, { tables: [], fields: { products: ['stock'] } }));
+  ok('a field the app works out is left out of an edit: it follows from another change', onlyPrice.length === 1 && JSON.stringify(onlyPrice[0].fields) === JSON.stringify({ price: [120, 125] }));
+  const onlyStock = plain(before); onlyStock.products[0].stock = 1;
+  ok('...and a record whose only change is worked out is no change at all', C.diff(before, onlyStock, { tables: [], fields: { products: ['stock'] } }).length === 0);
   ok('a field that appears or goes is a change from or to empty', JSON.stringify(plain(C.diff({ t: [{ id: 'a', x: 1 }] }, { t: [{ id: 'a', y: 2 }] }))[0].fields) === JSON.stringify({ x: [1, null], y: [null, 2] }));
   ok('a record\'s name is what a person knows it by', C.nameOf({ id: 'o9', order_number: 'INV-1043' }) === 'INV-1043' && C.nameOf({ id: 'z' }) === 'z');
+  ok('a stock move or a line by its product and what it was', C.nameOf({ id: 'm1', product: 'Shirt', reason: 'Count' }) === 'Shirt (Count)' && C.nameOf({ id: 'l1', product: 'Shirt', sale: 'S-000004' }) === 'Shirt (S-000004)');
 }
 
 console.log('\nKeeping them:');
@@ -120,7 +126,7 @@ console.log('\nThe list:');
 console.log('\nWhere it is used:');
 {
   const mode = src('modes', 'systems', 'mode.js'), boot = src('boot.js'), panel = src('modes', 'systems', 'panel.html'), exp = src('js', 'systems', 'export-app.js'), store = src('js', 'systems', 'store.js');
-  ok('every save of records is compared with what was kept, the books left out', /HCSystemsChanges\?\.note\(KEEP, spec, KEEP\.getItem\(dataKey\(spec\.id\)\), data \|\| \{\}, by, financeIds\(\)\)/.test(mode) && mode.indexOf('HCSystemsChanges?.note(') < mode.indexOf('KEEP.setItem(dataKey(spec.id)'));
+  ok('every save of records is compared with what was kept, the books left out', /const kept = KEEP\.getItem\(dataKey\(spec\.id\)\)/.test(mode) && /HCSystemsChanges\?\.note\(KEEP, spec, kept, data \|\| \{\}, by, \{ tables: financeIds\(\), fields: shop\?\.workedFields\(spec\) \|\| \{\} \}\)/.test(mode) && mode.indexOf('HCSystemsChanges?.note(') < mode.indexOf('KEEP.setItem(dataKey(spec.id)'));
   ok('the agent\'s work, a brought-in record, an import and an undo each say who made them', /saveRuntimeData\(spec, W\.apply\(plan, data\), "agent"\)/.test(mode) && /saveRuntimeData\(spec, window\.HCSystemsWork\.apply\(r\.plan, data\), "agent"\)/.test(mode) && /saveRuntimeData\(spec, data, "import"\)/.test(mode) && /saveRuntimeData\(spec, undoRecords\.data, "undo"\)/.test(mode));
   ok('putting back the records a system was built with asks first, and is a change like any other', /themedConfirm\(`Replace the \$\{now\} record/.test(mode) && /saveRuntimeData\(spec, structuredCloneSafe\(spec\.mockData \|\| \{\}\), "reset"\)/.test(mode) && !/function resetRuntimeData/.test(mode));
   ok('deleting a whole system asks first', /if \(!sys \|\| !await window\._H\.themedConfirm\(`Delete "\$\{sys\.name\}" and every record in it\?/.test(mode));

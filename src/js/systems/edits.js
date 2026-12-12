@@ -255,6 +255,13 @@
   /** Words a request uses when it wants something taken away. */
   const ASKS_REMOVAL = /\b(?:remove|delete|drop|get rid of|take out|take away|without|no longer|don'?t need|do not need|not needed)\b/i;
 
+  /** Whether a table, or a field of one, is part of a shop's own (js/systems/commerce.js). */
+  function shopOwns(spec, tableId, fieldId) {
+    const shop = typeof window !== 'undefined' && window.HCSystemsCommerce;
+    if (!shop || !shop.on(spec) || !shop.TABLES[tableId]) return false;
+    return fieldId === undefined || shop.TABLES[tableId].fields.some((f) => f.id === fieldId);
+  }
+
   function apply(before, changes, { icon = () => null, request } = {}) {
     // Something is removed only when the request asks for that; a small model
     // otherwise reads "show X another way" as "remove X".
@@ -289,6 +296,8 @@
         }
         const f = fieldIn(e, c.field);
         if (!f) { problems.push(`${e.name} has no field called "${clean(c.field, 40)}"`); continue; }
+        // A shop's own fields are how its stock and sales are worked out (js/systems/commerce.js): renamed, never changed or removed.
+        if (op !== 'rename_field' && shopOwns(spec, e.id, f.id)) { problems.push(`"${f.label}" is how ${e.name} keeps its sales and stock in step, so it stays as it is; it can be renamed`); continue; }
         if (op === 'rename_field') {
           const label = clean(c.label, 40);
           if (!label) { problems.push(`a new name for "${f.label}" is needed`); continue; }
@@ -340,6 +349,7 @@
       if (op === 'remove_table') {
         const e = table(c.table);
         if (!e) { problems.push(`there is no table called "${clean(c.table, 40)}"`); continue; }
+        if (shopOwns(spec, e.id)) { problems.push(`${e.name} is one of the tables the shop keeps its sales and stock in, so it stays`); continue; }
         const left = spec.modules.filter((m) => m.entity !== e.id);
         if (left.length < MIN_SCREENS) { problems.push(`removing ${e.name} would leave fewer than ${MIN_SCREENS} screens`); continue; }
         spec.modules = left;

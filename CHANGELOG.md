@@ -10,6 +10,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **A shop's ERP keeps real sales, purchases and stock.** A shop's system,
+  and the empty one the ERP opens on, keeps products, customers, suppliers,
+  sales and purchases with their lines, and stock moves. Every save works
+  the rest out in date order: a completed sale takes its lines out of
+  stock, a return puts them back, a void counts for nothing, and a
+  received purchase adds stock at its cost and moves the product's average
+  cost. Each sale gets a number, its subtotal, tax and total from its lines,
+  and what is still due; each customer what they owe, each supplier what
+  they are owed. Typing a new stock figure on a product is kept as a count
+  for the difference, so the moves always add up to the shelf. Selling
+  more than is in stock is kept and said once. Worked-out fields are shown
+  read-only, saying what they come from, and a design change cannot remove
+  the tables or fields the stock is worked out from.
+
 - **Every change to an ERP's records is kept, and can be put back.**
   Changes, in the ERP's bar, lists each record added, changed or deleted,
   newest first: who did it (you, the agent, an import or an undo), when,

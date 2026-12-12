@@ -48,6 +48,12 @@
         </div>`;
       if (f.type === 'select') return choice(withValue(f.options, value), false);
       if (f.type === 'link') return choice(withValue(linkNames(f), value), true);
+      if (f.worked) {
+        return `<div class="sys-form-group">${label}
+          <input class="sys-form-input" id="${id}" type="text" value="${esc(value)}" readonly title="Worked out from ${esc(f.worked)}" />
+          <span class="sys-form-hint">Worked out from ${esc(f.worked)}</span>
+        </div>`;
+      }
       if (f.formula) {
         return `<div class="sys-form-group">${label}
           <input class="sys-form-input" id="${id}" type="text" value="${esc(value)}" readonly title="Worked out: ${esc(f.formula)}" />
