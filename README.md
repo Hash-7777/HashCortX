@@ -191,8 +191,8 @@ cargo test --manifest-path src-tauri/Cargo.toml --no-default-features     # and 
 Before a pull request, run what CI runs: every source check on Linux, the ones that could depend on the system (`npm run check:windows`) on Windows too, and the Rust tests on all three:
 
 ```bash
-npm run check                                     # 13,256 source checks
-cargo test --manifest-path src-tauri/Cargo.toml   # 267 Rust tests
+npm run check                                     # 13,279 source checks
+cargo test --manifest-path src-tauri/Cargo.toml   # 272 Rust tests
 ```
 
 Tauri v2 · Rust · vanilla JavaScript with no bundler, served as written.

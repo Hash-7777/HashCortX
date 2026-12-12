@@ -62,6 +62,18 @@ HC.swarmSite = {
   },
 };
 
+// The ERP's daily backup files (src-tauri/src/commands/erp_backup.rs): a
+// system id, a day and the backup's text go in; the folder is a fixed one
+// chosen in Rust, and the id and the day are checked there to be only that,
+// so nothing here can aim the write. Only in the desktop app — in a browser
+// there is no such folder and this is null.
+HC.erpBackups = HC.isTauri
+  ? {
+      write: (system, day, content) => HC.invoke("erp_backup_write", { system, day, content }),
+      reveal: () => HC.invoke("erp_backups_reveal"),
+    }
+  : null;
+
 // Links open in the system browser. The window shows the app and nothing
 // else — src-tauri/src/security/navigation.rs refuses any navigation away from
 // it — and a link that asked for a new window used to do nothing at all.

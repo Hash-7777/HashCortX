@@ -257,6 +257,7 @@ const SystemMaker = (() => {
     }
     try { window.HCSystemsChanges?.note(KEEP, spec, KEEP.getItem(dataKey(spec.id)), data || {}, by, financeIds()); } catch (e) { console.warn("[ERP] change not noted:", e); }
     try { KEEP.setItem(dataKey(spec.id), JSON.stringify(data || {})); } catch (e) { console.warn("[ERP] not kept:", e); }
+    window.HCSystemsAutoBackup?.soon(spec, () => { const s = systems.find(x => x.id === spec.id) || spec; return window.HCSystemsBackup.make(s, getRuntimeData(s)); });   // js/systems/auto-backup.js
   }
 
 
@@ -3207,6 +3208,7 @@ Repair requirements:
       mounted = true;
       wireEvents();
       if (!STANDALONE) CHAT()?.init({ send: agentSend, stop: agentStop, hint: () => { const c = window.HCSystemsConnected?.readable($("sysModelSelect")?.value || $("model")?.value || "") || []; return c.length ? `Ask about ${c[0].name}, or say "bring the customers from ${c[0].name}"` : ""; } });
+      window.HCSystemsAutoBackup?.attach($("sysBackupsItem"));
       window.HCSystemsSaveAlert?.watch({ store: KEEP.onError ? KEEP : null, host: $("sysSaveAlert"), onBackup: () => getActive() && exportJSON(getActive()) });
       return void Promise.resolve(KEEP.ready?.()).then(() => { loadSystems(); mount(); });   // nothing is read before what was kept is in
     }

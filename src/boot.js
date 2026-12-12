@@ -225,6 +225,7 @@
     '/js/systems/save-alert.js',
     '/js/systems/changes.js',
     '/js/systems/changes-view.js',
+    '/js/systems/auto-backup.js',
     '/js/systems/spec.js',
     '/js/systems/backup.js',
     '/js/systems/view.js',

@@ -113,6 +113,8 @@ body.system-maker-mode #app { display: none; }
   color: var(--text-dim); font: 13px var(--sans); text-align: left; cursor: pointer;
 }
 .sys-menu-item:hover, .sys-menu-item:focus-visible { background: var(--surface-raised); color: var(--text); outline: none; }
+.sys-backups-item[hidden] { display: none; }
+.sys-backups-text { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; text-align: left; }
 .sys-menu-sep { height: 1px; margin: var(--space-1) 0; background: var(--line); }
 .sys-changes-menu { width: min(460px, calc(100vw - 32px)); max-width: none; }
 .sys-change { display: flex; align-items: flex-start; gap: var(--space-2); padding: 8px 10px; border-radius: var(--radius-xs); }

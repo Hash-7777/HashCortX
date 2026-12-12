@@ -17,6 +17,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   record whole or undoes an edit; a field changed again since is left
   alone and named. Every way of changing records is covered, because each
   save is compared with what was kept before it.
+- **A backup file of each ERP system, every day it changes.** In the
+  desktop app, a little after records change, the system is written as
+  the same file Restore reads, to a folder of the app's own on this
+  computer: one file a day with the latest state, the newest 30 days kept.
+  Export, Daily backups on this computer, says when the last one was
+  written, or why it was not, and opens the folder.
 - **Putting back the records a system was built with, and deleting a
   whole system, now ask first.** The first can be put back from Changes;
   the second says it cannot be undone.

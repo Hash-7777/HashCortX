@@ -27,6 +27,7 @@ use commands::{
         fs_set_root, fs_snapshot, fs_write_file,
     },
     env_names::env_names,
+    erp_backup::{erp_backup_write, erp_backups_reveal},
     git_commit::git_commit_signed,
     git_remote::git_remote_run,
     host::which_programs,
@@ -156,6 +157,11 @@ pub fn run() {
             // and thrown away, so the app said "saved" and had not.
             forge_projects_read,
             forge_projects_write,
+            // The ERP's daily backup files: one per system per day under
+            // ~/.hashcortx/erp-backups, the newest 30 kept. The caller names
+            // no path. See src/commands/erp_backup.rs.
+            erp_backup_write,
+            erp_backups_reveal,
             // The Agent Swarm Workspace's Open in browser: one fixed file under
             // ~/.hashcortx, opened in the system browser. The caller names no
             // path. See src/commands/swarm_site.rs.

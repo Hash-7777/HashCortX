@@ -375,7 +375,10 @@ const LINE_BUDGET = {
   // written down (js/systems/changes.js), with a Changes menu that puts one
   // back (js/systems/changes-view.js); putting back the built-with records and
   // deleting a system ask first; the reset that removed records outright is gone.
-  'modes/systems/mode.js': 3231,
+  // 3233, up two. Every save asks for the day's backup file of the system and
+  // the Export menu's item is attached; the waiting, the writing, what the
+  // item says and opening the folder are in js/systems/auto-backup.js.
+  'modes/systems/mode.js': 3233,
   // 3820, up from 3756. The trace drawer could be read and never taken: no
   // selection, no copy, no file. Most of these lines are the two handlers and
   // the single reader that turns the entries into text for both. The rest is
