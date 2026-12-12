@@ -244,6 +244,7 @@ console.log('\nWhere it is used:');
   const mode = src('modes', 'systems', 'mode.js'), forms = src('js', 'systems', 'forms.js'), edits = src('js', 'systems', 'edits.js'), boot = src('boot.js'), exp = src('js', 'systems', 'export-app.js');
   ok('every save works it out first, from what was kept before', /settled = shop\?\.on\(spec\) \? shop\.settle\(spec, \(\(\) => \{ try \{ return JSON\.parse\(kept \|\| "null"\); \} catch \{ return null; \} \}\)\(\), data, \{ today: todayIso\(\) \}\) : null;/.test(mode) && mode.indexOf('shop.settle(') < mode.indexOf('HCSystemsChanges?.note('));
   ok('...and says what is worth a warning', /settled\.notes\.forEach\(t => trace\(t, "warn"\)\)/.test(mode));
+  ok('a shop made by an earlier version gains the newer tables and screens as it is opened', /\.map\(s => window\.HCSystemsCommerce\?\.fit\(s, \{ drop: financeIds\(\), icon: moduleIcon \}\) \|\| s\)/.test(mode));
   ok('a shop that is finished again is not given the made-up books first', /if \(!window\.HCSystemsCommerce\?\.on\(spec\)\) enrichFinancialCore\(spec, desc\);/.test(mode));
   ok('a system is given the shop\'s tables when it is built, replacing the made-up books', /HCSystemsCommerce\?\.fit\(spec, \{ drop: financeIds\(\), icon: moduleIcon \}\)/.test(mode) && mode.indexOf('HCSystemsCommerce?.fit(') < mode.indexOf('assertRenderableSpec(spec);\n    return spec;'));
   ok('the empty starter is a shop', /finalizeGeneratedSpec\(\{ \.\.\.built, commerce: true \}, A\.STARTER_NAME\)/.test(mode));

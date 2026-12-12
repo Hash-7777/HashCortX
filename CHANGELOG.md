@@ -78,6 +78,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **A shop made by an earlier build gains Expenses, Checkout and Reports
+  when it is opened.** The upgrade only ran when a system was built, so a
+  shop made before them never got them.
+
 - **A stock figure and a cost typed together on a product both keep.** The
   cost was lost when the count went down and averaged in when it went up.
   It is now set as typed, beside the count.

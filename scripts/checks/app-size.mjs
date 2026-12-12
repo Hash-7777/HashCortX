@@ -397,7 +397,10 @@ const LINE_BUDGET = {
   // sale rung up at the till meanwhile is kept; and Undo puts back only what
   // that change did, record by record (js/systems/changes.js), not a whole
   // earlier copy that would take everything recorded since with it.
-  'modes/systems/mode.js': 3253,
+  // 3254, up one. A shop made by an earlier version is given the newer
+  // tables and screens as it is opened (js/systems/commerce.js fit), which
+  // only ran when a system was built.
+  'modes/systems/mode.js': 3254,
   // 3820, up from 3756. The trace drawer could be read and never taken: no
   // selection, no copy, no file. Most of these lines are the two handlers and
   // the single reader that turns the entries into text for both. The rest is
