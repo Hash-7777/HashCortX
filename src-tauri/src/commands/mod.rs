@@ -14,6 +14,7 @@ pub mod mcp;
 pub mod net;
 pub mod notch;
 pub mod provider;
+pub mod receipt;
 pub mod shell;
 pub mod swarm_site;
 pub mod usage_log;

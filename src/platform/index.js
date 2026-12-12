@@ -74,6 +74,23 @@ HC.erpBackups = HC.isTauri
     }
   : null;
 
+// A receipt from the ERP's till (src/js/systems/receipt.js), printed. The
+// desktop app writes it to one fixed file and opens it in the system browser,
+// whose print dialog knows the printers (src-tauri/src/commands/receipt.rs);
+// the caller names no path. In a browser it is printed from a hidden frame.
+HC.receipts = {
+  print: (html) => {
+    if (HC.isTauri) return HC.invoke("receipt_open", { html });
+    const frame = document.createElement("iframe");
+    frame.setAttribute("aria-hidden", "true");
+    frame.style.cssText = "position:fixed;width:0;height:0;border:0;right:0;bottom:0";
+    frame.srcdoc = String(html).replace(/<script[\s\S]*?<\/script>/gi, "");
+    frame.onload = () => { try { frame.contentWindow.print(); } finally { setTimeout(() => frame.remove(), 60_000); } };
+    document.body.appendChild(frame);
+    return Promise.resolve();
+  },
+};
+
 // Links open in the system browser. The window shows the app and nothing
 // else — src-tauri/src/security/navigation.rs refuses any navigation away from
 // it — and a link that asked for a new window used to do nothing at all.

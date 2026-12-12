@@ -30,6 +30,8 @@
   function moduleIcon(name) {
     const n = String(name || "").toLowerCase();
     if (/dashboard|overview|home|summary/.test(n)) return "dashboard";
+    if (/checkout|till|point of sale/.test(n)) return "till";
+    if (/day close|closing|cash drawer/.test(n)) return "drawer";
     if (/sale|revenue|crm/.test(n)) return "chart";
     if (/customer|client|contact/.test(n)) return "customers";
     if (/inventory|product|stock|warehouse/.test(n)) return "box";
@@ -68,6 +70,8 @@
       truck: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="5" width="9" height="7" rx="1"/><path d="M10 7h2.5L14 9v3h-4"/><circle cx="4" cy="12.5" r="1.2"/><circle cx="11.5" cy="12.5" r="1.2"/></svg>`,
       support: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M6 6a2 2 0 1 1 2.7 1.9C8.3 8.2 8 8.6 8 9"/><circle cx="8" cy="11.5" r=".6" fill="currentColor" stroke="none"/></svg>`,
       marketing: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 9V7l8-4v10L3 9z"/><path d="M3 7v5a2 2 0 0 0 2 2"/><circle cx="13" cy="8" r="1.5"/></svg>`,
+      till: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 3h2l1.6 7h7.2L14 5H4.3"/><circle cx="6.3" cy="13" r="1"/><circle cx="11.3" cy="13" r="1"/></svg>`,
+      drawer: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="12" height="6" rx="1"/><path d="M4 7V3.5h8V7"/><path d="M6.5 10h3"/></svg>`,
       grid: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>`,
     };
     return set[type] || set.grid;

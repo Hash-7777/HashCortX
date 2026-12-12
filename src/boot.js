@@ -227,6 +227,8 @@
     '/js/systems/changes-view.js',
     '/js/systems/auto-backup.js',
     '/js/systems/commerce.js',
+    '/js/systems/receipt.js',
+    '/js/systems/checkout.js',
     '/js/systems/spec.js',
     '/js/systems/backup.js',
     '/js/systems/view.js',

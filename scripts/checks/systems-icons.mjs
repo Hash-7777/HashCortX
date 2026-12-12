@@ -27,7 +27,7 @@ function ok(label, cond) {
 }
 
 console.log('A module gets an icon for what it is:');
-const cases = { 'Sales Pipeline': 'chart', Customers: 'customers', 'Stock & Warehouse': 'box', 'Purchase Orders': 'orders', Menu: 'menu', Invoices: 'coin', Payroll: 'people', Reports: 'reports', Appointments: 'calendar', Dispatch: 'truck', 'Help Desk': 'support', Campaigns: 'marketing', Overview: 'dashboard' };
+const cases = { 'Sales Pipeline': 'chart', Customers: 'customers', 'Stock & Warehouse': 'box', 'Purchase Orders': 'orders', Menu: 'menu', Invoices: 'coin', Payroll: 'people', Reports: 'reports', Appointments: 'calendar', Dispatch: 'truck', 'Help Desk': 'support', Campaigns: 'marketing', Overview: 'dashboard', Checkout: 'till', 'Day closes': 'drawer' };
 for (const [name, icon] of Object.entries(cases)) ok(`${name} → ${icon}`, I.moduleIcon(name) === icon);
 ok('a name it does not know gets the grid', I.moduleIcon('Zorblax') === 'grid');
 

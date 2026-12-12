@@ -34,7 +34,8 @@
   "use strict";
 
   /** The screens a module may ask for. Anything else is a mistake, not a hint. */
-  const VALID_SCREENS = ["dashboard", "list", "kanban", "report", "split", "cards", "timeline", "calendar", "metric", "feed"];
+  // "checkout" is a shop's till over its sales (js/systems/checkout.js); a design change offers it nowhere else.
+  const VALID_SCREENS = ["dashboard", "list", "kanban", "report", "split", "cards", "timeline", "calendar", "metric", "feed", "checkout"];
 
   /** An identifier from anything a person or a model wrote. */
   function slug(raw, fallback = "item") {

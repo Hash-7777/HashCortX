@@ -28,6 +28,7 @@ use commands::{
     },
     env_names::env_names,
     erp_backup::{erp_backup_write, erp_backups_reveal},
+    receipt::receipt_open,
     git_commit::git_commit_signed,
     git_remote::git_remote_run,
     host::which_programs,
@@ -162,6 +163,10 @@ pub fn run() {
             // no path. See src/commands/erp_backup.rs.
             erp_backup_write,
             erp_backups_reveal,
+            // A receipt from the ERP's till: one fixed file under
+            // ~/.hashcortx/receipts, opened in the system browser to print.
+            // The caller names no path. See src/commands/receipt.rs.
+            receipt_open,
             // The Agent Swarm Workspace's Open in browser: one fixed file under
             // ~/.hashcortx, opened in the system browser. The caller names no
             // path. See src/commands/swarm_site.rs.

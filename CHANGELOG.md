@@ -10,6 +10,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **A till for a shop's ERP.** Checkout is a screen of its own: scan a
+  barcode or type a name and press Enter, and the product goes on the sale;
+  the cart shows each line, and the total, the tax inside it, the payment
+  and the change for cash given are worked out by the same arithmetic as a
+  saved sale. Completing it saves the sale and its lines, takes the stock
+  out and prints an 80 mm receipt. A sale on account needs a customer; a
+  return puts stock back and pays the money back. Day close shows the
+  day's sales, takings, returns, tax and what each way of paying brought
+  in, counts the cash drawer against what should be in it, saves the close
+  as a record and prints it. In the desktop app a receipt opens in your
+  browser's print dialog.
+
 - **A shop's ERP keeps real sales, purchases and stock.** A shop's system,
   and the empty one the ERP opens on, keeps products, customers, suppliers,
   sales and purchases with their lines, and stock moves. Every save works

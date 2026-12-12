@@ -60,7 +60,7 @@ console.log('Giving a system the shop\'s tables:');
   ok('a table it already had keeps its name, its records and its own extra fields, after the shop\'s', spec.entities.products.name === 'Items' && spec.mockData.products[0].name === 'Kept' && spec.entities.products.fields.at(-1).id === 'colour' && spec.entities.products.fields[0].id === 'name');
   ok('tables the shop\'s replace are gone, and so are the made-up books', !spec.entities.orders && !spec.entities.inventory && !spec.entities.fin_invoices && spec.financialModel === null);
   ok('a table of its own that still fits stays, with its screen after the shop\'s', !!spec.entities.promotions && spec.modules.at(-1).entity === 'promotions');
-  ok('the shop\'s screens come first, each with its mark', plain(spec.modules).slice(0, 7).map((m) => m.name).join() === 'Overview,Sales,Products,Customers,Purchases,Suppliers,Stock moves' && spec.modules[1].icon === 'icon-Sales');
+  ok('the shop\'s screens come first, each with its mark', plain(spec.modules).slice(0, 9).map((m) => m.name).join() === 'Overview,Checkout,Sales,Products,Customers,Purchases,Suppliers,Stock moves,Day closes' && spec.modules[2].icon === 'icon-Sales' && spec.modules[1].screen === 'checkout');
   ok('no more than ten screens', spec.modules.length <= 10);
   ok('a business that is not a shop is left as it was', !K.on(K.fit({ domain: 'clinic', entities: { visits: { fields: [] } }, modules: [] })));
   const twice = K.fit(plain(spec), { drop: ['fin_invoices'] });
@@ -146,6 +146,38 @@ let spec = shop(), data, kept;
   ok('...not again on the next save', K.settle(spec, r.data, plain(r.data), { today: TODAY }).notes.length === 0);
   const del = plain(r.data); del.sales = del.sales.filter((s) => s.id !== 's5');
   ok('deleting that sale puts the stock back', K.settle(spec, r.data, del, { today: TODAY }).data.products[0].stock === 15);
+}
+
+console.log('\nA shop from an earlier version:');
+{
+  const old = shop();
+  delete old.entities.day_closes; delete old.mockData.day_closes;
+  old.modules = old.modules.filter((m) => m.screen !== 'checkout' && m.entity !== 'day_closes');
+  ok('it still keeps stock without the newer tables', K.on(old));
+  K.fit(old, { icon: (n) => n });
+  ok('finished again, it gains the newer table and screens, each once', !!old.entities.day_closes && old.modules.filter((m) => m.screen === 'checkout').length === 1 && old.modules.filter((m) => m.entity === 'day_closes').length === 1 && old.modules[1].name === 'Checkout');
+}
+
+console.log('\nThe till:');
+{
+  const spec2 = shop(0.14, true);
+  const products = [{ id: 'p1', name: 'Shirt', price: 350 }, { id: 'p2', name: 'Belt', price: 420 }];
+  const q = K.quote(spec2, products, [{ product: 'p1', qty: 2 }, { product: 'p2', qty: 1, discount: 20 }], { discount: 100 });
+  ok('a sale is quoted before it is saved, by the same arithmetic: 700 + 400 - 100 = 1,000', q.sale.subtotal === 1100 && q.sale.total === 1000 && q.sale.items === 3);
+  ok('...with the tax inside it at 14%', q.sale.tax === 122.81);
+  ok('...and each line priced from its product', q.lines[0].price === 350 && q.lines[1].line_total === 400);
+  ok('a return is quoted as money going back', K.quote(spec2, products, [{ product: 'p1', qty: 1 }], { status: 'Return' }).sale.total === -350);
+  const day = K.dayClose(spec2, { sales: [
+    { date: '2026-12-12', status: 'Completed', payment: 'Cash', total: 500, paid: 500, tax: 61.4 },
+    { date: '2026-12-12', status: 'Completed', payment: 'Card', total: 300, paid: 300, tax: 36.84 },
+    { date: '2026-12-12', status: 'Return', payment: 'Cash', total: -100, paid: -100, tax: -12.28 },
+    { date: '2026-12-12', status: 'Completed', payment: 'On account', total: 200, tax: 24.56 },
+    { date: '2026-12-12', status: 'Void', payment: 'Cash', total: 999, paid: 999 },
+    { date: '2026-12-11', status: 'Completed', payment: 'Cash', total: 70, paid: 70 },
+  ] }, '2026-12-12');
+  ok('a day close counts the day\'s sales and takings, not the void and not yesterday', day.sales === 3 && day.takings === 1000 && day.voids === 1);
+  ok('...the returns, and the tax', day.returns === -100 && day.tax === 110.52);
+  ok('...the cash that should be in the drawer: cash taken less cash given back', day.cashExpected === 400 && day.byPayment.Card === 300 && day.byPayment['On account'] === 0);
 }
 
 console.log('\nIds:');

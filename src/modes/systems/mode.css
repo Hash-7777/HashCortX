@@ -1510,3 +1510,60 @@ tr.bulk-selected td { background: rgba(56,189,248,.07) !important; }
 .sys-standalone :is(.sys-agent-fab, .sys-agent, #sysHistoryBtn, #sysPreviewImportBtn, [data-preview-export="app"], #sysNewBtn) { display: none; }
 .sys-standalone #system-maker-wrap { height: 100vh; padding-top: 0; top: 0; }
 
+
+/* ── The till (js/systems/checkout.js) ──────────────────────────────
+   Scan or type at the top, the cart in the middle, the money on the right.
+   Drawn in the system's own colours, like every other screen. */
+.sys-co { display: flex; flex-direction: column; gap: 14px; height: 100%; min-height: 0; color: var(--sys-app-text); }
+.sys-co-head { display: flex; gap: 10px; align-items: center; }
+.sys-co-search { flex: 1; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px; border: 1px solid var(--sys-border); border-radius: var(--sys-radius); background: var(--sys-card-bg); }
+.sys-co-search:focus-within { border-color: var(--sys-primary); }
+.sys-co-search svg { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: var(--sys-app-muted); stroke-width: 1.6; stroke-linecap: round; }
+.sys-co-search-input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--sys-app-text); font-family: inherit; font-size: 16px; font-weight: 500; }
+.sys-co-tab, .sys-co-pay { height: 40px; padding: 0 14px; border: 1px solid var(--sys-border); border-radius: var(--sys-radius-sm); background: var(--sys-card-bg); color: var(--sys-app-text); font-family: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; }
+.sys-co-tab:hover, .sys-co-pay:hover { border-color: var(--sys-primary); }
+.sys-co-pay.on { border-color: var(--sys-primary); color: var(--sys-primary-ink, var(--sys-primary)); background: var(--sys-primary-fade); }
+.sys-co-body { flex: 1; min-height: 0; display: flex; gap: 14px; }
+.sys-co-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.sys-co-results { display: flex; flex-direction: column; border: 1px solid var(--sys-border); border-radius: var(--sys-radius); background: var(--sys-card-bg); overflow: hidden; }
+.sys-co-match { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 14px; align-items: center; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--sys-border); background: transparent; color: var(--sys-app-text); text-align: left; font-family: inherit; font-size: 13.5px; cursor: pointer; }
+.sys-co-match:last-child { border-bottom: 0; }
+.sys-co-match:hover, .sys-co-match:focus-visible { background: var(--sys-primary-fade); outline: none; }
+.sys-co-cart { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--sys-border); border-radius: var(--sys-radius); background: var(--sys-card-bg); }
+.sys-co-table { width: 100%; border-collapse: collapse; }
+.sys-co-table th { padding: 10px 14px; text-align: left; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--sys-app-muted); border-bottom: 1px solid var(--sys-border); }
+.sys-co-table td { padding: 10px 14px; border-bottom: 1px solid var(--sys-border); font-size: 13.5px; vertical-align: middle; font-variant-numeric: tabular-nums; }
+.sys-co-r, .sys-co-table th.sys-co-r { text-align: right; }
+.sys-co-name { font-weight: 500; }
+.sys-co-muted { color: var(--sys-app-muted); font-size: 12px; }
+.sys-co-price { color: var(--sys-primary); font-variant-numeric: tabular-nums; }
+.sys-co-out { color: var(--sys-bad); font-size: 12px; }
+.sys-co-qty { display: inline-flex; align-items: center; border: 1px solid var(--sys-border); border-radius: var(--sys-radius-sm); }
+.sys-co-qty button { width: 28px; height: 28px; border: 0; background: transparent; color: var(--sys-app-muted); font-size: 15px; cursor: pointer; }
+.sys-co-qty button:hover { color: var(--sys-app-text); }
+.sys-co-qty b { min-width: 30px; text-align: center; font-weight: 500; }
+.sys-co-x { width: 28px; height: 28px; border: 0; border-radius: var(--sys-radius-sm); background: transparent; color: var(--sys-app-muted); font-size: 16px; cursor: pointer; }
+.sys-co-x:hover { color: var(--sys-bad); background: var(--sys-bad-bg); }
+.sys-co-input { height: 36px; width: 100%; padding: 0 10px; border: 1px solid var(--sys-border); border-radius: var(--sys-radius-sm); background: var(--sys-surface, var(--sys-card-bg)); color: var(--sys-app-text); font-family: inherit; font-size: 13.5px; }
+.sys-co-input:focus { outline: none; border-color: var(--sys-primary); }
+.sys-co-price-input { width: 100px; text-align: right; }
+.sys-co-side, .sys-co-close { width: 380px; flex: 0 0 auto; display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 1px solid var(--sys-border); border-radius: var(--sys-radius); background: var(--sys-card-bg); overflow: auto; }
+.sys-co-close { width: min(520px, 100%); margin: 0 auto; }
+.sys-co-close h3 { font-size: 16px; margin: 0 0 4px; }
+.sys-co-row { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; color: var(--sys-app-sub, var(--sys-app-muted)); font-variant-numeric: tabular-nums; }
+.sys-co-row span:last-child { color: var(--sys-app-text); }
+.sys-co-total { font-size: 22px; font-weight: 600; color: var(--sys-app-text); padding: 6px 0 4px; }
+.sys-co-row span.sys-co-change { color: var(--sys-primary); font-weight: 600; }
+.sys-co-label { margin-top: 6px; font-size: 12px; color: var(--sys-app-muted); }
+.sys-co-pays { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sys-co-field { display: grid; gap: 4px; font-size: 12px; color: var(--sys-app-muted); }
+.sys-co-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--sys-app-text); cursor: pointer; }
+.sys-co-note { padding: 8px 10px; border-radius: var(--sys-radius-sm); font-size: 13px; background: var(--sys-ok-bg); color: var(--sys-app-text); }
+.sys-co-note--warn { background: var(--sys-warn-bg); }
+.sys-co .sys-co-complete { margin-top: auto; flex: 0 0 auto; height: 50px; justify-content: center; border-radius: var(--sys-radius); font-size: 16px; font-weight: 600; box-shadow: none; }
+.sys-co-side { margin-bottom: 58px; }   /* clear of the agent's button in the corner */
+.sys-co-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sys-co-checks { display: flex; gap: 16px; flex-wrap: wrap; }
+.sys-co-complete:disabled { opacity: .45; cursor: default; }
+.sys-co-empty { padding: 18px; color: var(--sys-app-muted); font-size: 13.5px; }
+.sys-co-cart-empty { display: grid; place-items: center; height: 100%; }

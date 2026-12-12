@@ -1470,6 +1470,7 @@ Repair requirements:
         case "calendar": return renderCalendar(records, entity);
         case "metric":   return renderMetric(records, entity, module, spec);
         case "feed":     return renderFeed(records, entity);
+        case "checkout": return window.HCSystemsCheckout?.html(spec, data, { money: (v) => VIEW().formatMoney(v, viewCurrency), today: todayIso }) || "";
         default:         return renderDashboard(records, entity, selected, spec, module);
       }
     })();
@@ -3213,6 +3214,7 @@ Repair requirements:
       wireEvents();
       if (!STANDALONE) CHAT()?.init({ send: agentSend, stop: agentStop, hint: () => { const c = window.HCSystemsConnected?.readable($("sysModelSelect")?.value || $("model")?.value || "") || []; return c.length ? `Ask about ${c[0].name}, or say "bring the customers from ${c[0].name}"` : ""; } });
       window.HCSystemsAutoBackup?.attach($("sysBackupsItem"));
+      window.HCSystemsCheckout?.wire($("sysAppHost"), { spec: getActive, data: getRuntimeData, save: (s, d) => saveRuntimeData(s, d), redraw: renderPreview, today: todayIso, time: () => new Date().toTimeString().slice(0, 5), money: () => (v) => VIEW().formatMoney(v, viewCurrency), currency: (s) => VIEW().currencyOf(s), print: (h) => window.HC?.receipts?.print(h)?.catch?.((e) => trace(`The receipt could not be printed: ${e?.message || e}`, "err")) });   // the till (js/systems/checkout.js)
       window.HCSystemsSaveAlert?.watch({ store: KEEP.onError ? KEEP : null, host: $("sysSaveAlert"), onBackup: () => getActive() && exportJSON(getActive()) });
       return void Promise.resolve(KEEP.ready?.()).then(() => { loadSystems(); mount(); });   // nothing is read before what was kept is in
     }

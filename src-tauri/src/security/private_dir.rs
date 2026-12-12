@@ -3,7 +3,7 @@
 //
 // ~/.hashcortx holds Undo's copies of project files, the audit log of what
 // the agent did, the usage log, saved 3D Forge projects, the ERP's daily
-// backups and the last Swarm site. The folders those files come from — Desktop, Documents — are usually
+// backups and last receipt, and the last Swarm site. The folders those files come from — Desktop, Documents — are usually
 // readable by their owner only, so a copy of one kept here is too: this
 // folder is made readable by this account only on macOS and Linux, and
 // tightened to that at every launch if it exists with wider permissions.

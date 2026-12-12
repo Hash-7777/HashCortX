@@ -92,17 +92,23 @@
       date('date', 'Date'), link('product', 'Product', 'products', { required: true }), num('change', 'Change'),
       sel('reason', 'Reason', MOVE_REASON), num('unit_cost', 'Unit cost'), txt('note', 'Note'),
     ] },
+    day_closes: { name: 'Day closes', fields: [
+      date('date', 'Day'), num('sales', 'Sales'), num('takings', 'Takings'), num('returns', 'Returns'), num('tax', 'Tax'),
+      num('cash_expected', 'Cash expected'), num('cash_counted', 'Cash counted'), num('difference', 'Over or short'), txt('note', 'Note'),
+    ] },
   };
 
   /** The screens a shop's system opens with, in order. Lines are reached from their sale or purchase. */
   const MODULES = [
     { name: 'Overview', entity: 'sales', screen: 'dashboard' },
+    { name: 'Checkout', entity: 'sales', screen: 'checkout' },
     { name: 'Sales', entity: 'sales', screen: 'list' },
     { name: 'Products', entity: 'products', screen: 'list' },
     { name: 'Customers', entity: 'customers', screen: 'split' },
     { name: 'Purchases', entity: 'purchases', screen: 'list' },
     { name: 'Suppliers', entity: 'suppliers', screen: 'split' },
     { name: 'Stock moves', entity: 'stock_moves', screen: 'list' },
+    { name: 'Day closes', entity: 'day_closes', screen: 'list' },
   ];
 
   /** A record id no other save can give, even two in one millisecond. */
@@ -110,6 +116,8 @@
   const newId = (table) => `${table}_${Date.now().toString(36)}${(++made).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
   const ROLES = Object.keys(TABLES);
+  /** The tables stock is worked out from: a system with all of these keeps stock. */
+  const CORE = ['products', 'customers', 'suppliers', 'sales', 'sale_lines', 'purchases', 'purchase_lines', 'stock_moves'];
   const round = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
   const n = (v) => (v === '' || v == null || !Number.isFinite(Number(v)) ? null : Number(v));
   const has = (v) => n(v) != null;
@@ -118,7 +126,7 @@
 
   /** Whether a system keeps stock. */
   function on(spec) {
-    return !!(spec && spec.store && spec.store.version && spec.entities && ROLES.every((r) => spec.entities[r]));
+    return !!(spec && spec.store && spec.store.version && spec.entities && CORE.every((r) => spec.entities[r]));
   }
 
   /** Whether a description is a business that sells goods from stock. */
@@ -140,9 +148,19 @@
   function fit(spec, { force = false, drop = [], icon = () => undefined } = {}) {
     if (!spec || !spec.entities) return spec;
     if (on(spec)) {
-      // Already a shop, being finished again after a design change: the made-up books stay out.
+      // Already a shop, being finished again after a design change: the made-up books stay out,
+      // and a table or screen a later version of the shop has is added.
       for (const id of drop) { delete spec.entities[id]; if (spec.mockData) delete spec.mockData[id]; }
+      for (const role of ROLES) {
+        if (spec.entities[role]) continue;
+        spec.entities[role] = { id: role, name: TABLES[role].name, fields: copy(TABLES[role].fields) };
+        if (spec.mockData) spec.mockData[role] = [];
+      }
       spec.modules = (spec.modules || []).filter((m) => m && spec.entities[m.entity]);
+      for (const [i, m] of MODULES.entries()) {
+        if (spec.modules.length >= 10 || spec.modules.some((x) => x.screen === m.screen && x.entity === m.entity)) continue;
+        spec.modules.splice(Math.min(i, spec.modules.length), 0, { id: `shop_${i + 1}`, name: m.name, entity: m.entity, screen: m.screen, icon: icon(m.name), color: null, kpis: null });
+      }
       spec.financialModel = null;
       return spec;
     }
@@ -366,6 +384,43 @@
     return out;
   }
 
+  /**
+   * One day at the till: how many sales, what they took, what went back, the
+   * tax in it, and the cash that should be in the drawer — cash sales less
+   * cash refunds. Paid-in amounts are what was paid at the time.
+   */
+  function dayClose(spec, data, day) {
+    const out = { day, sales: 0, takings: 0, returns: 0, voids: 0, tax: 0, byPayment: {}, cashExpected: 0 };
+    if (!on(spec)) return out;
+    for (const s of (data && data.sales) || []) {
+      if (String(s.date || '').slice(0, 10) !== day) continue;
+      if (s.status === 'Void') { out.voids++; continue; }
+      const total = n(s.total) || 0, paid = has(s.paid) ? n(s.paid) : 0, way = PAYMENT.includes(s.payment) ? s.payment : 'Cash';
+      if (s.status === 'Return') out.returns = round(out.returns + total); else { out.sales++; out.takings = round(out.takings + total); }
+      out.tax = round(out.tax + (n(s.tax) || 0));
+      out.byPayment[way] = round((out.byPayment[way] || 0) + paid);
+      if (way === 'Cash') out.cashExpected = round(out.cashExpected + paid);
+    }
+    return out;
+  }
+
+  /**
+   * What a sale would come to before it is saved: its lines priced, discounted
+   * and taxed by the same arithmetic as a saved one. `cart` is
+   * [{ product, qty, price, discount }] naming products by id; `sale` carries
+   * its discount and status.
+   */
+  function quote(spec, products, cart, sale = {}) {
+    const picked = (products || []).filter((p) => (cart || []).some((c) => String(c.product) === String(p.id)));
+    const data = {
+      products: copy(picked),
+      sales: [{ id: 'quote', number: 'quote', status: sale.status || 'Completed', discount: sale.discount === '' ? '' : n(sale.discount), payment: sale.payment || 'Cash' }],
+      sale_lines: (cart || []).map((c, i) => ({ id: `q${i}`, sale: 'quote', product: String(c.product), qty: n(c.qty) || 0, price: has(c.price) ? n(c.price) : '', discount: n(c.discount) || '' })),
+    };
+    const r = settle(spec, { products: copy(picked) }, data, {});
+    return { sale: r.data.sales[0], lines: r.data.sale_lines };
+  }
+
   /** The tax settings in words, for a person to read. */
   function taxWords(spec) {
     if (!on(spec)) return '';
@@ -374,5 +429,5 @@
     return `Tax at ${round(r * 100)}%, ${spec.store.pricesIncludeTax !== false ? 'included in the prices' : 'added on top of the prices'}.`;
   }
 
-  window.HCSystemsCommerce = { newId, VERSION, TABLES, MODULES, ROLES, SALE_STATUS, PURCHASE_STATUS, PAYMENT, MOVE_REASON, on, suits, fit, workedFields, settle, nextNumber, taxWords };
+  window.HCSystemsCommerce = { newId, VERSION, TABLES, MODULES, ROLES, CORE, dayClose, quote, SALE_STATUS, PURCHASE_STATUS, PAYMENT, MOVE_REASON, on, suits, fit, workedFields, settle, nextNumber, taxWords };
 })();
