@@ -205,7 +205,7 @@ console.log('\nThe ERP uses it:');
   const mode = src('modes', 'systems', 'mode.js');
   ok('what a model may read and be shown is worked out before it is asked', /const connected = SC \? SC\.readable\(model\) : \[\], held = SC && spec \? SC\.heldFrom\(spec, model\) : \[\];/.test(mode) && /const history = SC \? SC\.visibleTo\(C\.history\(\), model\)\.history : C\.history\(\);/.test(mode));
   ok('a system holding records a model may not see is not sent to it', /if \(held\.length\) \{ C\.reply\(SC\.heldText\(held\)\); return; \}/.test(mode));
-  ok('the agent is offered the two actions only with a connected system', /json: A\.schemaFor\(connected\)/.test(mode) && /A\.readReply\(answer\.text, \{ connected \}\)/.test(mode));
+  ok('the agent is offered the two actions only with a connected system', /json: A\.schemaFor\(connected, shop\)/.test(mode) && /A\.readReply\(answer\.text, \{ connected, shop \}\)/.test(mode));
   ok('nothing is brought in until the person has seen it, and Undo puts it back', /themedConfirm\(r\.preview, "Bring them in\?"\)/.test(mode) && /undoRecords = \{ id: spec\.id/.test(mode) && /showUndoWork\(\);/.test(mode));
   ok('Undo takes the mark back to what it was before the records came', /what: `\$\{r\.plan\.additions\.length\} records from \$\{r\.system\.name\}`, connectedFrom: \[\.\.\.\(spec\.connectedFrom \|\| \[\]\)\] \};/.test(mode)
     && /if \(Array\.isArray\(undoRecords\.connectedFrom\)\) \{ spec\.connectedFrom = undoRecords\.connectedFrom; saveSystems\(\); \}/.test(mode)

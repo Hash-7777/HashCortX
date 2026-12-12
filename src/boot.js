@@ -230,6 +230,7 @@
     '/js/systems/receipt.js',
     '/js/systems/checkout.js',
     '/js/systems/shop-report.js',
+    '/js/systems/shop-agent.js',
     '/js/systems/spec.js',
     '/js/systems/backup.js',
     '/js/systems/view.js',

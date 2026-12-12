@@ -106,7 +106,7 @@ console.log('\nWhat the app does with an answer, whatever the model:');
   ok('a build keeps no currency the person did not name, so its place decides', A.settle(build('USD'), { userTexts: told, text: told[1] }).business.currency === ''
     && sandbox.window.HCSystemsSetup.suggest('food wholesale in Cairo', sandbox.window.HCSystemsDomain).currency === 'EGP');
   ok('... and keeps one they did', A.settle(build('USD'), { userTexts: [...told, 'Prices are in USD.'], text: 'Prices are in USD.' }).business.currency === 'USD');
-  ok('... which is what the ERP builds with', /if \(S\.currencyCode\(business\.currency\)\) setup\.currency = S\.currencyCode\(business\.currency\);/.test(src('modes', 'systems', 'mode.js')) && /const said = A\.settle\(A\.readReply\(answer\.text, \{ connected \}\), \{ starter: !!spec\?\.starter, userTexts, text, connected \}\);/.test(src('modes', 'systems', 'mode.js')));
+  ok('... which is what the ERP builds with', /if \(S\.currencyCode\(business\.currency\)\) setup\.currency = S\.currencyCode\(business\.currency\);/.test(src('modes', 'systems', 'mode.js')) && /const said = A\.settle\(A\.readReply\(answer\.text, \{ connected, shop \}\), \{ starter: !!spec\?\.starter, userTexts, text, connected \}\);/.test(src('modes', 'systems', 'mode.js')));
   ok('the question asked instead names only what is missing', /what the business is called/.test(A.askFor(['name'])) && !/where it is/.test(A.askFor(['name'])));
   const described = A.readReply('{"say":"What should it include?","do":"none","business":{"name":"Pages","does":"sells books","place":"Cairo"}}');
   const texts = ['Build me an ERP for a bookstore', "It's called Pages and it's in Cairo"];
@@ -166,8 +166,8 @@ console.log('\nA connected system:');
 console.log('\nHow the Systems mode uses it:');
 {
   ok('whichever model can answer does', /window\.HCModelRoutes\.askWithFailover\(\{/.test(mode) && /options: availableModels/.test(mode));
-  ok('the answer is read, and settled by the app, before anything is done', /const said = A\.settle\(A\.readReply\(answer\.text, \{ connected \}\), \{ starter: !!spec\?\.starter, userTexts, text, connected \}\);/.test(mode)
-    && /C\.reply\(unsaid\.length \? A\.askFor\(unsaid\) : A\.leadIn\(said, text\)\);/.test(mode) && /json: A\.schemaFor\(connected\)/.test(mode));
+  ok('the answer is read, and settled by the app, before anything is done', /const said = A\.settle\(A\.readReply\(answer\.text, \{ connected, shop \}\), \{ starter: !!spec\?\.starter, userTexts, text, connected \}\);/.test(mode)
+    && /const lead = unsaid\.length \? A\.askFor\(unsaid\) : A\.leadIn\(said, text\); if \(lead\) C\.reply\(lead\);/.test(mode) && /json: A\.schemaFor\(connected, shop\)/.test(mode));
   ok('build, change and records go down the paths the ERP already had', /said\.do === "build" && !unsaid\.length\) await createSystem\(said\.business, said\.request\)/.test(mode)
     && /said\.do === "change"\) await reviseSystem\(said\.request, text\)/.test(mode) && /said\.do === "records"\) await workSystem\(said\.request, text\)/.test(mode));
   ok('a new system replaces the untouched starter, never one in use', /systems = \[spec, \.\.\.systems\.filter\(s => !window\.HCSystemsAgent\.isUntouchedStarter\(s, getRuntimeData\(s\)\)\)\];/.test(mode));

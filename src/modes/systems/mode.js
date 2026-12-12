@@ -2756,7 +2756,7 @@ Repair requirements:
   async function agentSend(text) {
     const C = CHAT(), A = window.HCSystemsAgent;
     if (!C || !A || agentBusy || runAbort) return;
-    const spec = getActive(), SC = window.HCSystemsConnected;
+    const spec = getActive(), SC = window.HCSystemsConnected, shop = !!window.HCSystemsCommerce?.on(spec);
     const model = $("sysModelSelect")?.value || $("model")?.value || "";
     // Connected systems this model may read, and what it may be shown of them — js/systems/connected.js.
     const connected = SC ? SC.readable(model) : [], held = SC && spec ? SC.heldFrom(spec, model) : [];
@@ -2772,19 +2772,20 @@ Repair requirements:
       // Whichever model can answer does — js/model-routes.js.
       const answer = await window.HCModelRoutes.askWithFailover({
         start: model, options: availableModels, signal: agentAbort.signal, timeoutMs: 90000,
-        call: async (m, signal) => (await window._H.runModelTurn({ modelValue: m, tools: [], temperature: 0.3, signal, need: 1500, json: A.schemaFor(connected),
-          messages: A.messages({ spec, data: spec ? getRuntimeData(spec) : {}, history, text, today: todayIso(), starter: !!spec?.starter, connected }) }))?.content || "",
+        call: async (m, signal) => (await window._H.runModelTurn({ modelValue: m, tools: [], temperature: 0.3, signal, need: 1500, json: A.schemaFor(connected, shop),
+          messages: A.messages({ spec, data: spec ? getRuntimeData(spec) : {}, history, text, today: todayIso(), starter: !!spec?.starter, connected, shop }) }))?.content || "",
         onSwitch: (from, to, why) => trace(`${modelTraceLabel(from)}: ${why}. Asking ${modelTraceLabel(to)}`, "warn"),
       });
       const userTexts = [...history.filter(t => t.role === "user").map(t => t.text), text];
-      const said = A.settle(A.readReply(answer.text, { connected }), { starter: !!spec?.starter, userTexts, text, connected });
+      const said = A.settle(A.readReply(answer.text, { connected, shop }), { starter: !!spec?.starter, userTexts, text, connected });
       // A business name or place the person never gave is asked for, not used.
       const unsaid = said.do === "build" ? A.unsaid(said.business, userTexts) : [];
-      C.reply(unsaid.length ? A.askFor(unsaid) : A.leadIn(said, text));
+      const lead = unsaid.length ? A.askFor(unsaid) : A.leadIn(said, text); if (lead) C.reply(lead);
       if (said.do === "build" && !unsaid.length) await createSystem(said.business, said.request);
       else if (said.do === "change") await reviseSystem(said.request, text);
       else if (said.do === "records") await workSystem(said.request, text);
       else if (said.do === "look" || said.do === "bring") await readConnected(said, text, connected, model);
+      else if (said.do === "shop") await window.HCSystemsShopAgent.run(said.shop, { spec, data: getRuntimeData(spec), money: (v) => VIEW().formatMoney(v, VIEW().currencyOf(spec)), today: todayIso(), confirm: window._H.themedConfirm, save: (d) => saveRuntimeData(spec, d, "agent"), reply: (t) => C.reply(t), redraw: renderAll });   // js/systems/shop-agent.js
     } catch (err) {
       const stopped = err?.name === "AbortError" || agentAbort?.signal.aborted;
       C.reply(stopped ? "Stopped." : `No model could answer: ${window.HCModelRoutes.reasonText(window.HCModelRoutes.failureKind(err), err)}. Pick another model at the top of this panel, or try again in a minute.`);

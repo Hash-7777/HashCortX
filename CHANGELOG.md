@@ -10,6 +10,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **The ERP agent runs a shop in words.** In a shop, "sold two shirts and
+  three mugs to Mona, card", "received 40 mugs from Nile at 18 each", "paid
+  500 rent in cash" and "we only have 7 lamps" become a sale, a delivery,
+  an expense and a stock count. The agent names what happened; the app
+  matches each product, customer and supplier, asks when a name could be
+  two products or none, says when a customer or supplier is new, works out
+  every price, total, tax and stock figure itself, and shows exactly what
+  will be saved before saving it as the agent's change, in Changes. "How
+  is today going?", "what should I reorder?" and "who owes me?" are
+  answered from the shop's own figures, in the app's words.
+
 - **Reports and expenses for a shop's ERP.** Reports shows, for today, the
   last seven days, this month, last month or this year: net sales with
   returns and tax taken out, gross profit and its margin from the cost of

@@ -123,13 +123,16 @@ Return ONLY JSON, no markdown:
 You can only read a connected system; you can never change one. Never "look" or "bring" for a system not named here.`;
   }
 
-  function messages({ spec, data, history, text, today, starter, connected } = {}) {
+  /** What the shop's agent adds to the rules, when the open system is a shop (js/systems/shop-agent.js). */
+  const shopText = (shop) => (shop && typeof window !== 'undefined' && window.HCSystemsShopAgent ? window.HCSystemsShopAgent.PROMPT : '');
+
+  function messages({ spec, data, history, text, today, starter, connected, shop } = {}) {
     const past = (Array.isArray(history) ? history : [])
       .filter((t) => t && (t.role === 'user' || t.role === 'agent') && clean(t.text, 10))
       .slice(-MAX_TURNS)
       .map((t) => ({ role: t.role === 'user' ? 'user' : 'assistant', content: clean(t.text, MAX_TURN_CHARS) }));
     return [
-      { role: 'system', content: `${SYSTEM}${connectedText(connected)}\n\nTHE SYSTEM THAT IS OPEN:\n${contextOf(spec, data, { today, starter })}` },
+      { role: 'system', content: `${SYSTEM}${connectedText(connected)}${shopText(shop)}\n\nTHE SYSTEM THAT IS OPEN:\n${contextOf(spec, data, { today, starter })}` },
       ...past,
       { role: 'user', content: clean(text, 4000) },
     ];
@@ -142,7 +145,7 @@ You can only read a connected system; you can never change one. Never "look" or 
    * nothing. An action is only kept with an instruction to carry out, and a
    * build only with the business's own description.
    */
-  function readReply(raw, { connected } = {}) {
+  function readReply(raw, { connected, shop } = {}) {
     const text = String(raw || '').trim();
     const fenced = typeof window !== 'undefined' && window.HCFences ? window.HCFences.jsonBlock(text) : null;
     const body = fenced != null ? fenced : text;
@@ -153,8 +156,12 @@ You can only read a connected system; you can never change one. Never "look" or 
     if (!parsed || typeof parsed !== 'object') {
       return { say: clean(text, 1200) || 'I could not put that into words. Try asking again.', do: 'none', request: '', business: null, readable: false };
     }
-    const allowed = connected && connected.length ? [...ACTIONS, ...CONNECTED_ACTIONS] : ACTIONS;
+    const allowed = [...ACTIONS, ...(connected && connected.length ? CONNECTED_ACTIONS : []), ...(shop ? ['shop'] : [])];
     let action = allowed.includes(parsed.do) ? parsed.do : 'none';
+    // In a shop, what happened is said as a small object the app reads and checks (js/systems/shop-agent.js).
+    const shopSaid = action === 'shop' && window.HCSystemsShopAgent ? window.HCSystemsShopAgent.read(parsed.shop) : null;
+    if (action === 'shop' && !shopSaid) action = 'none';
+    if (action === 'shop') return { say: clean(parsed.say, 1200), do: 'shop', request: '', shop: shopSaid, business: null, described: null, readable: true };
     const request = clean(parsed.request, 3000);
     const b = parsed.business && typeof parsed.business === 'object' ? parsed.business : {};
     const business = {
@@ -185,9 +192,12 @@ You can only read a connected system; you can never change one. Never "look" or 
   };
 
   /** The answer's shape: with a connected system to read, "look" and "bring" too. */
-  const schemaFor = (connected) => (connected && connected.length
-    ? { ...REPLY_SCHEMA, properties: { ...REPLY_SCHEMA.properties, do: { type: 'string', enum: [...ACTIONS, ...CONNECTED_ACTIONS] } } }
-    : REPLY_SCHEMA);
+  const schemaFor = (connected, shop) => {
+    const actions = [...ACTIONS, ...(connected && connected.length ? CONNECTED_ACTIONS : []), ...(shop ? ['shop'] : [])];
+    if (actions.length === ACTIONS.length) return REPLY_SCHEMA;
+    const shopSchema = shop && typeof window !== 'undefined' && window.HCSystemsShopAgent ? { shop: window.HCSystemsShopAgent.SCHEMA } : {};
+    return { ...REPLY_SCHEMA, properties: { ...REPLY_SCHEMA.properties, do: { type: 'string', enum: actions }, ...shopSchema } };
+  };
 
   // Words that say what kind of business it is, not what it is called.
   const TRADE_WORD = /^(?:the|and|of|shop|store|bookstore|bookshop|cafe|café|restaurant|bakery|clinic|salon|studio|company|co|ltd|llc|inc|business|services?|centre|center|market|group|workshop)$/i;
@@ -263,6 +273,8 @@ You can only read a connected system; you can never change one. Never "look" or 
     if (said.do === 'change') return `Changing the design: ${req}`;
     if (said.do === 'look') return `Looking it up: ${req}`;
     if (said.do === 'bring') return `Reading the records to bring in: ${req}. You will see every record before anything is added.`;
+    // The app's own words for a shop: a figure is never the model's (js/systems/shop-agent.js).
+    if (said.do === 'shop') return typeof window !== 'undefined' && window.HCSystemsShopAgent ? window.HCSystemsShopAgent.leadIn(said.shop) : '';
     return `Working out what to change in your records: ${req}. You will see the change before it is made.`;
   }
 

@@ -75,7 +75,7 @@ The companion app: your music, your Mac's vital signs and its notices in the Mac
 <tr><td width="28%" valign="top"><b>HashCoder</b></td><td valign="top">A coding agent on your real project: file tree, diffs, terminal, Undo</td></tr>
 <tr><td width="28%" valign="top"><b>Agent Swarm</b></td><td valign="top">Teams of agents on any mix of models, built on a canvas or designed from your task</td></tr>
 <tr><td width="28%" valign="top"><b>3D Forge</b></td><td valign="top">Describe a part, get a dimensioned solid in its own colours. STL, OBJ, 3MF and STEP, in millimetres</td></tr>
-<tr><td width="28%" valign="top"><b>ERP</b></td><td valign="top">Describe your business; its agent builds a working app with records, stages and books, exported as one HTML file. A shop gets a till with receipts and a day close, stock that follows every sale, return and delivery, and reports of its profit after costs and expenses</td></tr>
+<tr><td width="28%" valign="top"><b>ERP</b></td><td valign="top">Describe your business; its agent builds a working app with records, stages and books, exported as one HTML file. A shop gets a till with receipts and a day close, stock that follows every sale, return and delivery, and reports of its profit after costs and expenses. Tell its agent "sold two shirts to Mona, card" and it shows the sale before saving it</td></tr>
 <tr><td width="28%" valign="top"><b>Finance</b></td><td valign="top">Statements, CSV, PDF and XLSX read into figures, every total and chart worked out by the app</td></tr>
 <tr><td width="28%" valign="top"><b>Sandbox</b></td><td valign="top">Agents that inspect untrusted code for malware, prompt injection and suspicious logic</td></tr>
 </table>
@@ -191,7 +191,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --no-default-features     # and 
 Before a pull request, run what CI runs: every source check on Linux, the ones that could depend on the system (`npm run check:windows`) on Windows too, and the Rust tests on all three:
 
 ```bash
-npm run check                                     # 13,426 source checks
+npm run check                                     # 13,474 source checks
 cargo test --manifest-path src-tauri/Cargo.toml   # 275 Rust tests
 ```
 

@@ -388,7 +388,11 @@ const LINE_BUDGET = {
   // 3241, up two. A shop's reports are a screen the ERP draws, wired once with
   // what saves the shop's tax rate; the figures and the screen are
   // js/systems/shop-report.js.
-  'modes/systems/mode.js': 3241,
+  // 3242, up one. In a shop the agent can record a sale, a return, a delivery,
+  // an expense or a count, or answer from the shop's figures; that is one line
+  // here, and the matching, the preview and the answers are
+  // js/systems/shop-agent.js.
+  'modes/systems/mode.js': 3242,
   // 3820, up from 3756. The trace drawer could be read and never taken: no
   // selection, no copy, no file. Most of these lines are the two handlers and
   // the single reader that turns the entries into text for both. The rest is
