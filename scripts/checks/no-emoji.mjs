@@ -56,7 +56,7 @@ const SKIP_DIRS = new Set(['vendor', 'wheels', 'assets', 'models', 'node_modules
 const EXTS = ['.js', '.mjs', '.rs', '.html', '.css', '.json', '.toml', '.txt', '.md', '.yml', '.yaml'];
 
 // Walked whole. Everything this project writes lives under one of these.
-const ROOTS = ['src', 'scripts', 'src-tauri/src', 'src-tauri/capabilities', 'docs', '.github'];
+const ROOTS = ['src', 'scripts', 'src-tauri/src', 'src-tauri/capabilities', 'docs', '.github', 'extension'];
 // Named one by one, so a local note (*.local.md, which is never committed) is
 // never read by a check that prints the lines it finds.
 const ROOT_FILES = [

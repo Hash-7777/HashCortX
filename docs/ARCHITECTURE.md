@@ -477,7 +477,17 @@ HashCortX/
 │   ├── Cargo.toml
 │   └── tauri.conf.json
 │
-├── scripts/checks/                  the automated frontend checks — 241 files,
+├── extension/                       the HashCortX extension for Chrome, so
+│   │                                HashCoder can work on sites the person lists
+│   ├── manifest.json            20  four permissions; each site asked for apart
+│   ├── background.js           302  the link to the app and HashCoder's steps,
+│   │                                one at a time, in its own tabs only
+│   ├── page.js                 273  reads a page, types and presses; never into
+│   │                                a secret box; stops at a sign-in or a check
+│   ├── sites.js                 52  the site list, read as the app reads it
+│   └── popup.*                 163  Stop, and asking Chrome for each site
+│
+├── scripts/checks/                  the automated frontend checks — 250 files,
 │   │                                all loading the real source
 │   ├── syntax.mjs                   every loaded script parses
 │   ├── guard.mjs                    what the Permission Guard refuses,
