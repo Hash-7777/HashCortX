@@ -253,7 +253,7 @@ html.is-linux .hc-toolbar-left { width: 0; }
 /* Right zone — Phase 2 action buttons go here.
    Currently empty → drag region. Buttons added in Phase 2+ get no-drag individually. */
 .hc-toolbar-right {
-  width: 72px;
+  min-width: 72px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -265,20 +265,22 @@ html.is-linux .hc-toolbar-left { width: 0; }
 
 /* The model answering now, or the last to answer (js/model-now.js). Placed
    by position, left of the buttons, so a name of any length never moves the
-   centred title; cut with an ellipsis before it can reach it. Its widest is
-   half the bar less the 92px it sits from the right edge, the 88px the
-   centred logo, name and version reach right of the middle, and a 20px gap.
+   centred title; cut with an ellipsis before it can reach it. It sits 126px
+   from the right edge: clear of the Star and Reload buttons, and of Exit
+   when a mode is full screen. Its widest is half the bar less those 126px,
+   the 88px the centred logo, name and version reach right of the middle,
+   and a 20px gap.
    A still dot, lit while a model answers: it reports state, so it does not
    animate. */
 .hc-model-now {
   position: absolute;
-  right: 92px;
+  right: 126px;
   top: 50%;
   transform: translateY(-50%);
   display: flex;
   align-items: center;
   gap: 6px;
-  max-width: calc(50% - 200px);
+  max-width: calc(50% - 234px);
   font-family: var(--hc-font);
   font-size: 11px;
   color: var(--hc-text-dim);
@@ -335,6 +337,22 @@ body.hashcortx-fullscreen-active .hc-safe-exit-mode {
   border-color: rgba(251,191,36,0.48);
   background: rgba(251,191,36,0.13);
 }
+/* Star on GitHub: the toolbar's one gold mark, so it can be found without
+   asking for attention. A link, so it needs the button's box spelled out. */
+.hc-star-btn {
+  box-sizing: border-box;
+  color: var(--gold);
+  border-color: rgba(201,169,110,0.30);
+  background: rgba(201,169,110,0.08);
+  text-decoration: none;
+}
+.hc-star-btn svg { fill: rgba(201,169,110,0.22); }
+.hc-star-btn:hover {
+  color: var(--gold-2);
+  border-color: rgba(201,169,110,0.48);
+  background: rgba(201,169,110,0.14);
+}
+.hc-star-btn:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; }
 .hc-toolbar-btn svg {
   width: 15px;
   height: 15px;

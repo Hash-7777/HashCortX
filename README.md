@@ -11,6 +11,9 @@ on your keys and your machine. No backend, no telemetry, no account.
 
 **In the making since 1 May 2026.**
 
+If HashCortx is useful to you, a [star on GitHub](https://github.com/Hash-7777/HashCortX) helps other people find it.
+
+<a href="https://github.com/Hash-7777/HashCortX"><img alt="Star on GitHub" src="https://img.shields.io/github/stars/Hash-7777/HashCortX?style=flat-square&label=Star&logo=github&color=8b6d2c&labelColor=373e47&logoColor=e8eaed"></a>
 <a href="https://github.com/Hash-7777/HashCortX/releases/latest"><img alt="Download" src="https://img.shields.io/badge/Download-238636?style=flat-square&logo=apple&logoColor=ffffff"></a>
 <a href="https://hashcortx.com"><img alt="Website" src="https://img.shields.io/badge/Website-373e47?style=flat-square&logo=googlechrome&logoColor=e8eaed"></a>
 <a href="https://youtu.be/p-D_RkB2_3Y"><img alt="Watch the 4.5 film" src="https://img.shields.io/badge/4.5%20film-373e47?style=flat-square&logo=youtube&logoColor=e8eaed"></a>
@@ -230,6 +233,10 @@ More in the [Wiki](https://github.com/Hash-7777/HashCortX/wiki/FAQ).
 | [**HashNotch**](https://github.com/Hash-7777/HashNotch) | Turns the MacBook notch into a live activity island | GPL-3.0 |
 
 They connect through files on your disk, not a service: HashCortx records token counts in `~/.hashcortx/usage.jsonl` for **HashMeterAi**, and posts a short "finished" notice, a title and never a prompt or an answer, for **HashNotch**.
+
+## Stars over time
+
+<a href="https://star-history.com/#Hash-7777/HashCortX&Date"><picture><source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Hash-7777/HashCortX&type=Date&theme=dark"><img alt="HashCortx stars over time" src="https://api.star-history.com/svg?repos=Hash-7777/HashCortX&type=Date" width="600"></picture></a>
 
 <br>
 

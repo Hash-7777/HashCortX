@@ -11,6 +11,21 @@
   (function initToolbarActions() {
     const reloadBtn = document.getElementById('hcReloadAppBtn');
     if (!reloadBtn) return;
+    // Star on GitHub, beside Reload. A link, not a button: the app opens every
+    // outside link in the person's own browser (platform/index.js), where the
+    // Star is. It shows no star count, so the app still reaches nothing itself.
+    const star = document.createElement('a');
+    star.className = 'hc-toolbar-btn hc-star-btn';
+    star.id = 'hcStarBtn';
+    star.href = 'https://github.com/Hash-7777/HashCortX';
+    star.target = '_blank';
+    star.rel = 'noopener';
+    star.title = 'Star HashCortX on GitHub';
+    star.setAttribute('aria-label', star.title);
+    star.draggable = false;
+    star.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">'
+      + '<path d="M12 2.6l2.93 5.94 6.55.95-4.74 4.62 1.12 6.52L12 17.55l-5.86 3.08 1.12-6.52-4.74-4.62 6.55-.95z"/></svg>';
+    reloadBtn.before(star);
     reloadBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
