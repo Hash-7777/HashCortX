@@ -560,11 +560,15 @@
     if (e.button === 0) launchApp();
   });
 
+  // Once the app is showing, by a click or a key, this listener lets every key
+  // through and takes itself off, so the first space or Enter typed in the app
+  // reaches the box it was typed in.
   window.addEventListener('keydown', function handleKey(e) {
+    if (exited) { window.removeEventListener('keydown', handleKey); return; }
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       launchApp();
-      window.removeEventListener('keydown', handleKey);
+      if (exited) window.removeEventListener('keydown', handleKey);
     }
   });
 

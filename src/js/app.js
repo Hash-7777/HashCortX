@@ -4552,6 +4552,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     persistCurrentChat();
     const current = activeChatList().find(c => c.id === state.currentChatId);
     if (current) { setActiveTitle(current.title); window.HCChatTitle?.after({ id: current.id, messages: state.messages, model: modelEl.value, ask: runModelTurn, list: activeChatList, save: () => { saveActiveChatList(); renderChatList(); }, show: (id, t) => { if (state.currentChatId === id) setActiveTitle(t); } }); }   // its model names it once, after its first answer (js/chat/title.js)
+    if (!state.streaming && !state.abort?.signal?.aborted && !errorSlot?.childElementCount) window.HCPredict?.offer("input", { reply: assistant.content, message: seedText, model: modelEl.value, ask: runModelTurn });   // a likely next message, faint in the empty box (js/typing/predict.js)
   }
 
   async function regenerateFromAssistant(idx) {

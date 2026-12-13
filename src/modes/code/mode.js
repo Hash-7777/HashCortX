@@ -1763,7 +1763,7 @@ ${conversationMsgs.filter(m => m.role !== 'system').map(m => `
     async function startRun() {
       if (running || runAbort) { coderQueue?.hold(); return; }
       running = true; outcome = {};
-      try { await beginRun(); } finally { running = false; coderQueue?.settle(); }
+      try { await beginRun(); } finally { running = false; coderQueue?.settle(); if (!running && !runAbort && !outcome.stopped && !outcome.failed && !(coderQueue?.items || []).length) window.HCPredict?.offer('cdrTaskInput', { ...window.HCPredict.turnOf(conversationMsgs), model: coderModel || window._H?.selectedModel?.() || '', ask: window._H?.runModelTurn }); }   // a likely next message, faint in the empty box (js/typing/predict.js)
     }
 
     async function beginRun() {

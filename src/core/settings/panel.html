@@ -98,6 +98,26 @@
         </div>
       </div>
 
+      <div class="set-sec">Typing</div>
+
+      <div class="field">
+        <label class="check-row">
+          <input type="checkbox" id="typingOn" class="check-box" checked />
+          <span><b>Suggest what I type</b> <span class="field-note">Faint text in the message boxes: the rest of a phrase you typed before in that box, and in Chats, HashCoder and the ERP agent a likely answer when a reply asks something. The arrow key takes it; nothing is sent by itself. What you typed before is kept on this computer only, and never a message that looks like it holds a key.</span></span>
+        </label>
+      </div>
+
+      <div class="field">
+        <label class="check-row">
+          <input type="checkbox" id="typingFreeOnly" class="check-box" />
+          <span><b>Only ask free or local models</b> <span class="field-note">A likely answer to a real choice asks the box's own model once, in one short request. With this on, a paid cloud model is never asked. Local only already keeps every cloud model out of it.</span></span>
+        </label>
+      </div>
+
+      <div class="field">
+        <button class="ghost set-btn" type="button" id="typingClear" title="Forget the phrases kept for suggestions, in every box">Clear what it learned</button>
+      </div>
+
       <div class="set-sec">Privacy</div>
 
       <div class="field">

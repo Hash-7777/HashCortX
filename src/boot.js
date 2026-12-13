@@ -310,6 +310,8 @@
     '/js/mcp/ask-card.js',
     '/js/mcp/picker.js',
     '/js/mcp/connections.js',
+    // Faint text in the message boxes: the next message, and the rest of a phrase.
+    '/js/typing/predict.js',
     '/core/rag/knowledge-base.js',
     '/core/sandbox/pyodide.js',
 

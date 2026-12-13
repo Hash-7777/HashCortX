@@ -154,11 +154,23 @@
   /** Close the current turn: the next steps belong to the next reply. */
   function settle() { current = null; }
 
+  /**
+   * After a reply: a likely next message, faint in the empty box
+   * (js/typing/predict.js). An answer read from a connected system is never
+   * sent to a model for it: such an answer may be kept from some models.
+   */
+  function offerNext() {
+    const last = (role) => { for (let i = turns.length - 1; i >= 0; i--) if (turns[i].role === role && turns[i].text) return turns[i]; return null; };
+    const answer = last('agent');
+    if (!answer) return;
+    window.HCPredict?.offer('sysAgentInput', { reply: answer.text, message: last('user')?.text || '', model: deps?.model?.() || '', ask: answer.from ? null : window._H?.runModelTurn });
+  }
+
   function setBusy(on) {
     const was = busy;
     busy = !!on;
     if (busy) stopped = false;
-    else if (was) queue?.settle();   // what was sent while it worked goes now, or back to the box if it was stopped
+    else if (was) { queue?.settle(); if (!busy && !stopped && !(queue?.items || []).length) offerNext(); }   // what was sent while it worked goes now, or back to the box if it was stopped
     const send = $('sysAgentSend');
     const stop = $('sysAgentStop');
     if (send) send.hidden = busy;
@@ -209,7 +221,7 @@
     deps.send(text);
   }
 
-  /** Wire the panel once; `d` is { send(text), stop() }. */
+  /** Wire the panel once; `d` is { send(text), stop(), model() the model the agent uses, hint() the box's hint }. */
   function init(d) {
     deps = d;
     if (!$('sysAgent') || $('sysAgent').dataset.wired) return;

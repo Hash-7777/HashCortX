@@ -10,6 +10,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **Suggestions as you type.** In the message boxes of Chats, HashCoder,
+  the ERP agent and the Agent Swarm, the rest of a phrase you used before
+  in that box shows faint as you type, with a drawn key after it. In
+  Chats, HashCoder and the ERP agent, when a reply asks you something, a
+  likely answer waits in the empty box. The arrow key takes either; Enter
+  in an empty box sends the answer as it is. An offer gets a plain yes with no model; a real choice asks the
+  box's own model once, in one short request. What it learns stays on
+  this computer. Settings, Typing switches it off, keeps paid cloud models
+  out of it, and clears what it learned.
+
 - **Link HashCoder to your own Chrome.** Settings, HashCoder, Browser shows
   the HashCortX extension's folder to add to Chrome, connects Chrome to the
   app, and keeps the list of sites HashCoder may use, each with switches to
@@ -106,6 +116,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   the second says it cannot be undone.
 
 ### Fixed
+
+- **The first space or Enter typed after opening the app is kept.** When
+  the app was opened with a click, the opening screen's key listener stayed
+  behind and took the next Space or Enter, wherever it was typed. It now
+  lets every key through once the app is showing, and a key pressed before
+  the opening screen can be closed no longer stops Enter from closing it.
 
 - **A connected system's data is held to the shape it promised.** Where a
   tool says what shape its data will have, data that does not match is

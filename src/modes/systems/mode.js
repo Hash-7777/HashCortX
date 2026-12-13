@@ -3232,7 +3232,7 @@ Repair requirements:
     if (!mounted) {
       mounted = true;
       wireEvents();
-      if (!STANDALONE) CHAT()?.init({ send: agentSend, stop: agentStop, hint: () => { const c = window.HCSystemsConnected?.readable($("sysModelSelect")?.value || $("model")?.value || "") || []; return c.length ? `Ask about ${c[0].name}, or say "bring the customers from ${c[0].name}"` : ""; } });
+      if (!STANDALONE) CHAT()?.init({ send: agentSend, stop: agentStop, model: () => $("sysModelSelect")?.value || $("model")?.value || "", hint: () => { const c = window.HCSystemsConnected?.readable($("sysModelSelect")?.value || $("model")?.value || "") || []; return c.length ? `Ask about ${c[0].name}, or say "bring the customers from ${c[0].name}"` : ""; } });
       window.HCSystemsAutoBackup?.attach($("sysBackupsItem"));
       window.HCSystemsCheckout?.wire($("sysAppHost"), { spec: getActive, data: getRuntimeData, save: (s, d) => saveRuntimeData(s, d), redraw: renderPreview, today: todayIso, time: () => new Date().toTimeString().slice(0, 5), money: () => (v) => VIEW().formatMoney(v, viewCurrency), currency: (s) => VIEW().currencyOf(s), print: (h) => window.HC?.receipts?.print(h)?.catch?.((e) => trace(`The receipt could not be printed: ${e?.message || e}`, "err")) });   // the till (js/systems/checkout.js)
       window.HCSystemsShopReport?.wire($("sysAppHost"), { spec: getActive, redraw: renderPreview, saveSpec: () => { saveSystems(); renderPreview(); } });   // a shop's reports and tax rate

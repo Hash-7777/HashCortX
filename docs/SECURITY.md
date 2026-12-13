@@ -457,6 +457,13 @@ These are commonly assumed, and worth naming:
 
 ---
 
+## Suggestions as you type
+
+The message boxes of Chats, HashCoder, the ERP agent and the Agent Swarm show a faint suggestion that the arrow key takes; nothing is ever sent by itself (`src/js/typing/predict.js`). **Suggest what I type** in Settings is on until you switch it off.
+
+- **The rest of a phrase** comes from your own earlier messages in that same box. They are kept in the app's own storage on this computer, up to 200 a box and the first 300 characters of each, and looked up as you type, with no model. Like chat history, they are not encrypted at rest. A message shaped like a key is never kept. **Clear what it learned** in Settings removes them all.
+- **A likely answer**, in Chats, HashCoder and the ERP agent, to a reply that offers something is a plain yes made by the app, with no model. When a reply ends with a real choice, the box's own model is asked once: your last message and the end of the reply, each cut short, with text shaped like a key masked, no tools, given up after 15 seconds. Its answer is shown only as one short line in words, never with a web address, an email address or a long number. Under **Local only** no cloud model is asked; **Only ask free or local models** keeps paid cloud models out as well. In the ERP, an answer read from a connected system is never sent to a model for this.
+
 ## Long-term memory
 
 Short facts about you (a name, a preference, where you work), kept only in the app's own storage on this computer. While **Remember facts about me** in Settings → Memory is on, which it is until you switch it off, facts are saved from what you write in chats and from the model's replies, though never from a reply in a turn where a tool ran, with characters that draw nothing taken out first, and the ones that match a message are sent with your chats and agents, to whichever model answers, a cloud one included. Off, nothing is saved from what you write and nothing remembered is sent to any model; the facts already kept stay in that page until you delete them, and you can still add one by hand. HashCoder has its own switch, **Use my long-term memory** in Settings → HashCoder, off until you turn it on: off, a HashCoder request saves nothing to memory, carries no remembered facts, and its memory tools are neither offered nor answered (`src/core/memory/store.js`, `src/platform/tauri/hashcoder.js`).
