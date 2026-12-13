@@ -445,15 +445,19 @@ mod tests {
         // Not linked until the extension has asked.
         assert!(slot.act("r1", json!({ "action": "tabs" })).is_err());
         let ext = slot.clone();
+        // The run acts only once the extension's first ask has come back empty:
+        // a signal, not a pause, so a slow machine cannot reorder the two.
+        let (asked, first_done) = std::sync::mpsc::channel();
         let worker = std::thread::spawn(move || {
-            let first = ext.poll(Duration::from_millis(50));
+            let first = ext.poll(Duration::from_millis(1));
             assert!(first["step"].is_null());
-            let got = ext.poll(Duration::from_secs(5));
+            asked.send(()).unwrap();
+            let got = ext.poll(Duration::from_secs(10));
             let id = got["step"]["id"].as_u64().unwrap();
             assert_eq!(got["step"]["run"], "r1");
             ext.answer(id, &json!({ "ok": true, "tab": 7, "url": "https://shop.example/x" }));
         });
-        std::thread::sleep(Duration::from_millis(100));
+        first_done.recv().unwrap();
         let r = slot.act("r1", json!({ "action": "tabs" })).unwrap();
         assert_eq!(r["ok"], true);
         assert_eq!(slot.tab_host(7).as_deref(), Some("shop.example"));
