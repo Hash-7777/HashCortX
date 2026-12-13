@@ -117,6 +117,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **The first space or Enter typed after opening the app is kept.** When
+  the app was opened with a click, the opening screen's key listener stayed
+  behind and took the next Space or Enter, wherever it was typed. It now
+  lets every key through once the app is showing, and a key pressed before
+  the opening screen can be closed no longer stops Enter from closing it.
+
 - **A connected system's data is held to the shape it promised.** Where a
   tool says what shape its data will have, data that does not match is
   left out and the result says so, and a link to a resource in a result is

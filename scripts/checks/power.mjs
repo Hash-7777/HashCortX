@@ -351,6 +351,12 @@ console.log('\nThe launch screen is taken out of the document, not just hidden:'
                           main.indexOf("classList.remove('transitioning'"));
 
   check('the intro screen is removed once it has faded', /screen\.remove\(\)/.test(exit));
+  // The intro's Space and Enter listener outlives the intro when the app is
+  // opened with a click; it must then let every key through, or the first
+  // space or Enter typed in the app is swallowed.
+  check('the intro\'s key listener lets keys through once the app is shown, and goes',
+    /function handleKey\(e\) \{\n\s*if \(exited\) \{ window\.removeEventListener\('keydown', handleKey\); return; \}/.test(main)
+    && /launchApp\(\);\n\s*if \(exited\) window\.removeEventListener\('keydown', handleKey\);/.test(main));
   check('and not merely made invisible',
     !/screen\.style\.visibility\s*=\s*['"]hidden/.test(exit),
     'hiding it leaves every animation on it running for the life of the app');
