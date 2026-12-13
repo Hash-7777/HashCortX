@@ -93,6 +93,7 @@
     '/js/code/digest.js',
     '/js/code/pipe.js',
     '/js/code/by-code.js',
+    '/js/code/browser.js',
     '/js/code/search.js',
     '/js/code/find.js',
     '/js/code/seen.js',

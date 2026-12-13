@@ -18,6 +18,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   time. The link runs on this computer only, with no network port, on
   macOS, Windows and Linux.
 
+- **HashCoder works in your own Chrome.** With Chrome linked and a site
+  listed, HashCoder can open its pages in its own tabs, read them, and type
+  or press there after you allow that one step on a card in the
+  conversation, with Show the tab and Deny beside it. Each tab it works in
+  is framed, with Stop on the page. A sign-in or a check that you are a
+  person stops it and hands the tab back to you.
+
 - **Star HashCortX on GitHub from the app.** A gold star in the toolbar,
   beside Reload, and a short card in Settings, About, open the project's
   GitHub page in your own browser, where the Star button is. The app shows

@@ -275,7 +275,7 @@ HashCortX/
 │   │   │                            HashCoder and a Swarm run are offered of them,
 │   │   │                            and reading a system's records, which the
 │   │   │                            ERP and Finance share
-│   │   ├── code/             11,789  HashCoder: terminal colour, export, file names,
+│   │   ├── code/             11,971  HashCoder: terminal colour, export, file names,
 │   │   │                            patch_file's text work and numbered reads,
 │   │   │                            the line endings a new file takes from
 │   │   │                            the project,
@@ -297,6 +297,8 @@ HashCortX/
 │   │   │                            and narrowed by the filters it is piped into,
 │   │   │                            the commands it does not run because they
 │   │   │                            would look at the result, not check it,
+│   │   │                            the person's own Chrome on the sites they
+│   │   │                            list, asking before it types or presses,
 │   │   │                            a search's matches grouped by file and
 │   │   │                            sized to the model, what a message sent
 │   │   │                            while it works is (a correction, more, or
@@ -502,7 +504,7 @@ HashCortX/
 │   ├── sites.js                 52  the site list, read as the app reads it
 │   └── popup.*                 163  Stop, and asking Chrome for each site
 │
-├── scripts/checks/                  the automated frontend checks — 251 files,
+├── scripts/checks/                  the automated frontend checks — 252 files,
 │   │                                all loading the real source
 │   ├── syntax.mjs                   every loaded script parses
 │   ├── guard.mjs                    what the Permission Guard refuses,

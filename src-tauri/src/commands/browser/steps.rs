@@ -25,7 +25,7 @@ use std::time::{Duration, Instant};
 use super::sites::{self, Need, Site};
 
 /// What a step may ask of a tab.
-pub const ACTIONS: [&str; 8] = ["tabs", "open", "go", "read", "scroll", "type", "press", "close"];
+pub const ACTIONS: [&str; 9] = ["tabs", "open", "go", "read", "scroll", "type", "press", "close", "show"];
 /// HashCoder keeps no more tabs open than this.
 pub const MAX_TABS: usize = 4;
 /// What may be typed into one box.
@@ -277,7 +277,7 @@ pub fn check_step(step: &Value, sites: &[Site], tab_host: impl Fn(u64) -> Option
             tab(&mut out)?;
             url(&mut out)?;
         }
-        "read" | "close" => {
+        "read" | "close" | "show" => {
             tab(&mut out)?;
         }
         "scroll" => {
@@ -400,6 +400,8 @@ mod tests {
         assert!(check_step(&json!({ "action": "open", "url": "file:///etc/passwd" }), &list(), on("shop.example")).is_err());
         assert!(check_step(&json!({ "action": "go", "url": "https://shop.example/" }), &list(), on("shop.example")).is_err());
         assert!(check_step(&json!({ "action": "scroll", "tab": 3, "way": "left" }), &list(), on("shop.example")).is_err());
+        assert!(check_step(&json!({ "action": "show", "tab": 3 }), &list(), on("shop.example")).is_ok());
+        assert!(check_step(&json!({ "action": "show" }), &list(), on("shop.example")).is_err());
     }
 
     #[test]

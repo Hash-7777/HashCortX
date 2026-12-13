@@ -11,6 +11,7 @@
 //   scroll        one screen down or up, then read
 //   type, press   control n of the last reading, after the person said yes
 //   close         one of HashCoder's tabs
+//   show          a tab brought to the front, for the person to look at
 //
 // Held here, and again in the app: only sites on the person's list, typing
 // and pressing only where their switch is on, a short pause between pages,
@@ -270,6 +271,12 @@ async function run(step) {
         if (now.url !== before) await mark(now, 'Reading the new page');
         return { ...(await reading(now)), pressed: true };
       });
+    }
+    case 'show': {
+      const tab = await tabOf(step.tab);
+      await chrome.tabs.update(tab.id, { active: true });
+      await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
+      return { ok: true, tab: Number(step.tab) };
     }
     case 'close': {
       const tab = await tabOf(step.tab);
