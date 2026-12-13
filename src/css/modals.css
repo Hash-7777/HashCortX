@@ -613,7 +613,6 @@
     font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
     color: var(--gold-deep);
   }
-  /* About pane — the Hash ecosystem (sibling apps) */
   /* Settings → HashCoder → Browser (core/settings/browser-pane.js). */
   .browser-state { margin-top: 6px; }
   .browser-note { color: var(--text-dim); }
@@ -624,6 +623,27 @@
   .browser-switch { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-dim); cursor: pointer; }
   .browser-add { margin-top: 8px; }
   .browser-add .control { flex: 1; min-width: 0; }
+  /* Star on GitHub: a card, outlined whole, with a flat button. The link
+     opens in the person's own browser (src/platform/index.js). */
+  .about-star {
+    width: 100%; max-width: 380px; margin: 18px auto 0;
+    padding: 16px 18px; text-align: left;
+    border: 1px solid var(--line); border-radius: var(--radius-md);
+    background: var(--surface-raised);
+  }
+  .about-star svg { width: 14px; height: 14px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+  .about-star-title { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13.5px; font-weight: 600; color: var(--text); }
+  .about-star-title svg { color: var(--gold); }
+  .about-star-text { margin: 0 0 12px; font-size: 12.5px; line-height: 1.55; color: var(--text-dim); }
+  .about-star-btn {
+    display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 14px;
+    border: 1px solid var(--line-strong); border-radius: var(--radius-sm);
+    color: var(--text); font-size: 12px; font-weight: 500; text-decoration: none;
+    transition: border-color .15s, color .15s;
+  }
+  .about-star-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .about-star-btn:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; }
+  /* About pane — the Hash ecosystem (sibling apps) */
   .about-eco {
     width: 100%; max-width: 440px; margin-top: var(--set-4);
     display: flex; flex-direction: column; gap: var(--set-2, 8px); text-align: left;

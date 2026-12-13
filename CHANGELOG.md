@@ -18,6 +18,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   time. The link runs on this computer only, with no network port, on
   macOS, Windows and Linux.
 
+- **Star HashCortX on GitHub from the app.** A gold star in the toolbar,
+  beside Reload, and a short card in Settings, About, open the project's
+  GitHub page in your own browser, where the Star button is. The app shows
+  no star count, so it still reaches nothing on its own.
+
 - **Connected systems can ask you something, and you can use what they
   share.** A system that stops part-way to ask for a short form or for a
   page of its own to be opened gets a card in the conversation, naming it;

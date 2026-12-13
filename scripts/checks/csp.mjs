@@ -144,6 +144,7 @@ const NOT_A_REQUEST = new Map([
   ['schemas.microsoft.com', 'the 3MF namespace written into an exported file, not an address'],
   ['schemas.openxmlformats.org', 'the package namespaces written into an exported file, not an address'],
   ['doi.org', 'a link shown beside a search result for the user to open'],
+  ['github.com', 'the Star link in the toolbar (main.js), opened in the person\'s own browser, never fetched'],
   ['europepmc.org', 'a link shown beside a search result'],
   ['pubmed.ncbi.nlm.nih.gov', 'a link shown beside a search result'],
   ['cdn.tailwindcss.com', 'written into the site the agent generates, not fetched by this app'],
