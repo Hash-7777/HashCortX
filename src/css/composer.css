@@ -406,3 +406,28 @@
     .hc-queue-item:hover, .hc-queue-item:focus-within { transform: none; }
     .hc-queue--now .hc-queue-now svg { animation: none; }
   }
+
+  /* Typing prediction (js/typing/predict.js): faint text on a layer laid over
+     the box, repeating its text invisibly so the faint part starts at the
+     caret, then a drawn key that takes it. Never takes a click. */
+  .hc-predict {
+    position: absolute; z-index: 2; pointer-events: none; overflow: hidden;
+    box-sizing: border-box; margin: 0; border-style: solid; border-color: transparent;
+    white-space: pre-wrap; overflow-wrap: break-word; color: transparent; background: none;
+  }
+  .hc-predict-own { color: transparent; }
+  .hc-predict-ghost { color: var(--muted); }
+  .hc-predict-key {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 20px; height: 18px; padding: 0 5px; margin-left: 6px; box-sizing: border-box;
+    border: 1px solid var(--line-strong); border-radius: var(--radius-xs);
+    color: var(--text-dim); vertical-align: 2px; line-height: 1;
+  }
+  .hc-predict-key + .hc-predict-key { margin-left: 4px; }
+  .hc-predict-key svg { width: 11px; height: 11px; }
+  .hc-predict-key-flip svg { transform: scaleX(-1); }
+  [dir="rtl"] .hc-predict-key, .hc-predict-key-flip { margin-left: 0; margin-right: 6px; }
+  /* Each box's own hint is coloured by a rule up to three classes deep in its
+     mode's sheet; the class is repeated to outrank them all without !important. */
+  .hc-predicting.hc-predicting.hc-predicting.hc-predicting::placeholder { color: transparent; }
+  .hc-predict-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

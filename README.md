@@ -87,6 +87,8 @@ The companion app: your music, your Mac's vital signs and its notices in the Mac
 
 Plus **Agents**, nine built-in specialists and a builder for your own, **Split**, one prompt answered by two models side by side, and **Connections**: a business system you connect over MCP (Odoo, GitHub, Stripe and Supabase are ready-made), whose key never reaches a page or a model and whose every change asks you first. [How](docs/SECURITY.md#connected-systems).
 
+**Suggestions as you type**: in the message boxes of Chats, HashCoder, the ERP agent and the Agent Swarm, the rest of a phrase you used before in that box shows faint as you type, and in the first three, when a reply asks you something, a likely answer waits in the empty box. The arrow key takes it and nothing is sent by itself; what it learns stays on this computer. [How](docs/SECURITY.md#suggestions-as-you-type).
+
 ## HashCoder and its harness
 
 It works on your real files. Every edit is a diff with **Keep** and **Undo**, tests run in the built-in terminal, and screenshots, PDFs and files attach by paste or drop. Around the model sits a harness: what the model is shown, what it may do without asking, and what it has to prove before a run may end are decided by HashCortx, not by the model.
@@ -195,7 +197,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --no-default-features     # and 
 Before a pull request, run what CI runs: every source check on Linux, the ones that could depend on the system (`npm run check:windows`) on Windows too, and the Rust tests on all three:
 
 ```bash
-npm run check                                     # 13,555 source checks
+npm run check                                     # 13,702 source checks
 cargo test --manifest-path src-tauri/Cargo.toml   # 292 Rust tests
 ```
 
