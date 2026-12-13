@@ -75,7 +75,7 @@ mod imp {
 mod imp {
     use super::Conn;
     use std::fs::File;
-    use std::io::{self, Read, Write};
+    use std::io;
     use std::os::windows::io::FromRawHandle;
     use windows_sys::Win32::Foundation::{
         CloseHandle, GetLastError, LocalFree, ERROR_PIPE_BUSY, ERROR_PIPE_CONNECTED, GENERIC_READ, GENERIC_WRITE,
@@ -164,15 +164,15 @@ mod imp {
     unsafe impl Send for Served {}
     impl io::Read for Served {
         fn read(&mut self, b: &mut [u8]) -> io::Result<usize> {
-            self.0.read(b)
+            io::Read::read(&mut self.0, b)
         }
     }
     impl io::Write for Served {
         fn write(&mut self, b: &[u8]) -> io::Result<usize> {
-            self.0.write(b)
+            io::Write::write(&mut self.0, b)
         }
         fn flush(&mut self) -> io::Result<()> {
-            self.0.flush()
+            io::Write::flush(&mut self.0)
         }
     }
     impl Drop for Served {
@@ -204,10 +204,12 @@ mod imp {
         // anything before the app is refused rather than shared.
         let first = instance(&name, &attributes(sd), true)?;
         let each = std::sync::Arc::new(each);
+        // A handle is a pointer, which a thread cannot take; it crosses as a number.
         let sd_addr = sd as usize;
+        let first_addr = first as usize;
         std::thread::spawn(move || {
             let sa = attributes(sd_addr as *mut core::ffi::c_void);
-            let mut next = Some(first);
+            let mut next = Some(first_addr as HANDLE);
             loop {
                 let h = match next.take() {
                     Some(h) => h,
