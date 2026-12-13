@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>HashCortX</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/mark.png" alt="" width="14" height="18">
+    <b>HashCoder</b>
+    <span id="state" class="state"></span>
+  </header>
+
+  <section id="work" hidden>
+    <div class="k">What it is doing</div>
+    <p id="doing" class="doing"></p>
+    <button id="stop" class="btn stop wide" type="button">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1.5"/></svg>
+      Stop HashCoder
+    </button>
+  </section>
+
+  <section id="help" hidden>
+    <p id="helpText" class="hint"></p>
+  </section>
+
+  <section id="sitesBox" hidden>
+    <div class="k">Sites HashCoder may use</div>
+    <ul id="sites"></ul>
+    <p class="hint">Add or remove sites in HashCortX, in Settings, HashCoder, under Browser. Chrome asks once per site before the extension may read its pages.</p>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1855,7 +1855,7 @@ ${conversationMsgs.filter(m => m.role !== 'system').map(m => `
         if (runBtn)  runBtn.style.display = '';
         if (stopBtn) stopBtn.style.display = 'none';
         runAbort = null;
-        if (HC?.code?.shellCancelKey === stopKey) HC.code.shellCancelKey = null;
+        if (HC?.code?.shellCancelKey === stopKey) HC.code.shellCancelKey = null; window.HCCodeBrowser?.ended(stopKey);   // Chrome takes its frame and card off HashCoder's tabs
         sharedState.lastRun = window.HCCodeDebug.runFacts({ routing, coderModel, sharedState, H: window._H, temperature: HC?.code?.temperatureFor?.(sharedState.size, window._H?.selectedTemperature?.(), routing?.router?.model || coderModel || window._H?.selectedModel?.()) }); saveCoderState(); setRouterChip('Auto', ''); warnIfSmall();   // the run's facts kept with the conversation, for an export; the model is loaded now, so where it runs can be read
         // Light up HashNotch. app.js fires this for a chat turn, but Coder
         // has its own loop and never reached that line — so the one kind of run
@@ -1870,7 +1870,7 @@ ${conversationMsgs.filter(m => m.role !== 'system').map(m => `
       const run = window.HCMcp ? await window.HCMcp.forRun(coderModel || window._H?.selectedModel?.() || '', conversationMsgs) : { tools: [], refusal: '' };
       // Once a request in this conversation has built a site, its tools stay offered: a list that changes between requests is read again whole.
       const own = HC.code.toolsFor(sharedState.size, buildTools(), conversationMsgs.some((m) => m.site), conversationMsgs).filter((t) => (t.function.name !== 'save_lesson' || !!HC.code.lessonsFor) && (HC.code.memoryOn || !/^(remember_fact|recall_facts)$/.test(t.function.name)));
-      const tools = sharedState.light ? [] : [...own, ...run.tools];   // light mode: no tools; the app reads files out of the answer (js/code/light.js)
+      const tools = sharedState.light ? [] : [...(window.HCCodeBrowser ? await window.HCCodeBrowser.fitted(own, sharedState.size) : own), ...run.tools];   // light mode: no tools; the app reads files out of the answer (js/code/light.js); Chrome only when it can work (js/code/browser.js)   // light mode: no tools; the app reads files out of the answer (js/code/light.js)
       const contentEl = appendAssistantBubble('HashCoder');
       const bubble = contentEl?.closest('.cdr-msg'); window.HCCodeSteps.notesChanged?.(contentEl, sharedState.notesNew); sharedState.notesNew = null;   // first in the reply (js/code/notes-seen.js)
       bubble?.classList.add('running');   // copy, reply and regen wait for the answer
@@ -1891,7 +1891,7 @@ ${conversationMsgs.filter(m => m.role !== 'system').map(m => `
 
     function stopRun() {
       if (runAbort) { runAbort.abort(); runAbort = null; }
-      HC?.guard?.denyWaiting?.();   // a question the run left waiting is answered no
+      HC?.guard?.denyWaiting?.(); window.HCCodeBrowser?.stopped(HC?.code?.shellCancelKey);   // a question the run left waiting is answered no, a Chrome card too, and Chrome is told
       // A command still going would hold the run until it finished; end it,
       // and anything it started, now.
       const key = HC?.code?.shellCancelKey;

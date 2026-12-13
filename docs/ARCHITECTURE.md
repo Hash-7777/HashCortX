@@ -46,6 +46,8 @@ HashCortX/
 │   │   │              text kept from cloud models)
 │   │   │              + private-project.js (the open project
 │   │   │              marked private)
+│   │   │              + browser-pane.js (Chrome and the sites
+│   │   │              HashCoder may use, under HashCoder)
 │   │   │              + model-temperature.js (each model's
 │   │   │              recommended temperature)
 │   │   │              + sub-agents.js (the switch for sub-agents,
@@ -273,7 +275,7 @@ HashCortX/
 │   │   │                            HashCoder and a Swarm run are offered of them,
 │   │   │                            and reading a system's records, which the
 │   │   │                            ERP and Finance share
-│   │   ├── code/             11,789  HashCoder: terminal colour, export, file names,
+│   │   ├── code/             11,971  HashCoder: terminal colour, export, file names,
 │   │   │                            patch_file's text work and numbered reads,
 │   │   │                            the line endings a new file takes from
 │   │   │                            the project,
@@ -295,6 +297,8 @@ HashCortX/
 │   │   │                            and narrowed by the filters it is piped into,
 │   │   │                            the commands it does not run because they
 │   │   │                            would look at the result, not check it,
+│   │   │                            the person's own Chrome on the sites they
+│   │   │                            list, asking before it types or presses,
 │   │   │                            a search's matches grouped by file and
 │   │   │                            sized to the model, what a message sent
 │   │   │                            while it works is (a correction, more, or
@@ -410,11 +414,13 @@ HashCortX/
 │           │                        and, for Redo, an undone change again
 │           ├── provider-bridge.js   the three providers a web page cannot call,
 │           │                        sent by the app and read back as a Response
+│           ├── browser.js           HashCoder's link to the person's own Chrome,
+│           │                        nine commands by name
 │           └── keychain.js          API key bundle (localStorage, see SECURITY.md)
 │
 ├── src-tauri/
 │   ├── src/
-│   │   ├── main.rs                  entry point
+│   │   ├── main.rs                  entry point, and the helper Chrome starts
 │   │   ├── lib.rs                   plugin registration and builder
 │   │   ├── commands/
 │   │   │   ├── shell.rs     1,396   process execution: denylist, timeout, stop,
@@ -458,7 +464,18 @@ HashCortX/
 │   │   │   ├── swarm_site.rs  137   a Swarm-built site, opened in the browser
 │   │   │   ├── usage_log.rs   142   appends token counts to usage.jsonl
 │   │   │   ├── notch.rs       201   HashNotch live-activity ping
-│   │   │   └── audit.rs       231   append-only audit log, bounded
+│   │   │   ├── audit.rs       231   append-only audit log, bounded
+│   │   │   └── browser/              HashCoder in the person's own Chrome:
+│   │   │       ├── mod.rs     239   the four messages the extension sends,
+│   │   │       │                    and the commands Settings and HashCoder use
+│   │   │       ├── helper.rs   72   what Chrome starts: passes messages, no window
+│   │   │       ├── link.rs    281   the private link: a socket file, or on
+│   │   │       │                    Windows a pipe for this account only
+│   │   │       ├── install.rs 319   the helper file Chrome reads, and on
+│   │   │       │                    Windows the key that names it; the
+│   │   │       │                    extension's files, carried in the app
+│   │   │       ├── sites.rs   258   the person's site list and its switches
+│   │   │       └── steps.rs   479   one step at a time, checked; answers cleaned
 │   │   └── security/
 │   │       ├── agent_sandbox.rs 349 macOS sandbox around the agent's commands
 │   │       ├── denylist.rs  1,069   hardcoded blocked paths and commands
@@ -477,7 +494,17 @@ HashCortX/
 │   ├── Cargo.toml
 │   └── tauri.conf.json
 │
-├── scripts/checks/                  the automated frontend checks — 241 files,
+├── extension/                       the HashCortX extension for Chrome, so
+│   │                                HashCoder can work on sites the person lists
+│   ├── manifest.json            20  four permissions; each site asked for apart
+│   ├── background.js           302  the link to the app and HashCoder's steps,
+│   │                                one at a time, in its own tabs only
+│   ├── page.js                 273  reads a page, types and presses; never into
+│   │                                a secret box; stops at a sign-in or a check
+│   ├── sites.js                 52  the site list, read as the app reads it
+│   └── popup.*                 163  Stop, and asking Chrome for each site
+│
+├── scripts/checks/                  the automated frontend checks — 252 files,
 │   │                                all loading the real source
 │   ├── syntax.mjs                   every loaded script parses
 │   ├── guard.mjs                    what the Permission Guard refuses,

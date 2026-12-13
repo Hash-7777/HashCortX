@@ -1,0 +1,36 @@
+/* The HashCortX app's own surfaces, lines and Coder green (src/css/vars.css). */
+:root {
+  color-scheme: dark;
+  --bg: #080a0f; --line: rgba(255,255,255,.08); --line-strong: rgba(255,255,255,.16);
+  --text: #ece7dc; --dim: #a39d91; --muted: #8a8375;
+  --accent: #39ff81; --ink: #06140b; --danger: #f87171;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 340px; background: var(--bg); color: var(--text); font: 13px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+header b { font-size: 14px; font-weight: 600; }
+.state { margin-left: auto; font-size: 12px; color: var(--muted); }
+.state.on { color: var(--accent); }
+section { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+section:last-of-type { border-bottom: 0; }
+.k { font-size: 11.5px; color: var(--muted); margin-bottom: 8px; }
+.doing { margin-bottom: 12px; overflow-wrap: anywhere; }
+.hint { font-size: 12px; color: var(--dim); }
+ul { list-style: none; margin-bottom: 10px; }
+li { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+li + li { border-top: 1px solid var(--line); }
+.host { font-family: var(--mono); font-size: 12.5px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.can { font-size: 11.5px; color: var(--muted); }
+.btn { height: 28px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
+  background: transparent; border: 1px solid var(--line-strong); border-radius: 8px; color: var(--text); font: 500 12px var(--sans); white-space: nowrap; }
+.btn:hover { border-color: var(--dim); }
+.btn:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+.btn.allow { background: var(--accent); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.btn.allow:hover { opacity: .88; }
+.btn.stop { color: var(--danger); border-color: rgba(248,113,113,.5); }
+.btn.stop:hover { border-color: var(--danger); }
+.btn.wide { width: 100%; height: 34px; }
+.btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.given { font-size: 12px; color: var(--accent); }

@@ -103,6 +103,7 @@ It works on your real files. Every edit is a diff with **Keep** and **Undo**, te
 - **Offers a way on when it stops short.** A run that ends stuck, at its limit or with parts of a several-part request still open offers once more with a hint, or a fresh start on a stronger model you have, from your request and what it already did.
 - **Hands off part of a big task, if you switch it on.** New, and not yet proven on real runs, so it is off until you turn it on: a strong model can start sub-agents on the same model, and any model at full size can when your request asks for them, one that reads and reports or one that changes only the files it is given, and HashCortX checks each report before the model reads it.
 - **Keeps out of your own folders.** It does not list or search your home folder, Desktop, Documents or Downloads unless your request asks it to look there, and a folder it makes for your request becomes the project.
+- **Works in your own Chrome, if you connect it.** On sites you list in Settings, HashCoder reads pages through the HashCortX extension, and types or presses only after you allow that one step on a card in the conversation. A sign-in or a check that you are a person stops it and hands the tab back to you. [How](docs/SECURITY.md#hashcoder-in-your-own-chrome).
 - **Asks as much as you choose.** Manual asks before every change and is where it starts; Accept edits writes project files freely; Auto adds a fixed list of read, search and check commands.
 
 <img src="docs/assets/screenshots/coder.png" alt="HashCoder after a run on a scripted stand-in model: the request to make npm test pass, the run signal across its checking, reading, changing and checking phases, the answer, the edit to range.js with Keep and Undo, and the receipt saying npm test passed" width="100%">
@@ -195,7 +196,7 @@ Before a pull request, run what CI runs: every source check on Linux, the ones t
 
 ```bash
 npm run check                                     # 13,555 source checks
-cargo test --manifest-path src-tauri/Cargo.toml   # 275 Rust tests
+cargo test --manifest-path src-tauri/Cargo.toml   # 292 Rust tests
 ```
 
 Tauri v2 · Rust · vanilla JavaScript with no bundler, served as written.

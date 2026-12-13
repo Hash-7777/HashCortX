@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "HashCortX",
+  "version": "1.0.0",
+  "description": "Lets HashCoder in the HashCortX app read pages on sites you list, and type or press there with your yes each time. Talks only to the app on this computer.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoj3ad8vhbKuPaDz+C7rLNC5qQ9nifvS+cn1jThEd2gMiSPPJyM6DUcMXf0sCSNVNrihe0SBC15Vf7AwdQib6Br03yCvcqEi4Lzy8qfsyw8m8lTHI/qIbLhaijC97AOI/GnCswIuFqrnBnNogh/M9dhbRBhjtbe9x2ZyCnmfNQtG3SrJh8KtW4vD+Wwcws68LhuaG4UEaIHBmoKKintI/PIPi4Wdxk5cErkeG80ZvInYlV/w2y2z5gagS8sgo21XYkvYDR6/bAZ2ewoppWzDYugUUbA0LvWqr6IzQlSr6SlRwT5qVhKLuN/fNXGdckqW0vb9z9l21sqV3tp0PupaUEQIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": ["nativeMessaging", "scripting", "tabGroups", "alarms"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": {
+    "default_title": "HashCortX",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" }
+  },
+  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+  }
+}

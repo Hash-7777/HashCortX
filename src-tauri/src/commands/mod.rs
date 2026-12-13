@@ -1,4 +1,5 @@
 pub mod audit;
+pub mod browser;
 pub mod checkpoint;
 pub mod embed;
 pub mod env_names;
