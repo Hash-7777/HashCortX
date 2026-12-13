@@ -614,6 +614,16 @@
     color: var(--gold-deep);
   }
   /* About pane — the Hash ecosystem (sibling apps) */
+  /* Settings → HashCoder → Browser (core/settings/browser-pane.js). */
+  .browser-state { margin-top: 6px; }
+  .browser-note { color: var(--text-dim); }
+  .browser-sites-title { margin-top: 10px; font-size: 12px; font-weight: 600; color: var(--text); }
+  .browser-site { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .browser-site-host { flex: 1; min-width: 0; font-family: var(--mono); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .browser-site-can { display: flex; gap: 12px; }
+  .browser-switch { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-dim); cursor: pointer; }
+  .browser-add { margin-top: 8px; }
+  .browser-add .control { flex: 1; min-width: 0; }
   .about-eco {
     width: 100%; max-width: 440px; margin-top: var(--set-4);
     display: flex; flex-direction: column; gap: var(--set-2, 8px); text-align: left;

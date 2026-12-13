@@ -197,7 +197,7 @@
     if (el.disabled) throw Error('That control cannot be pressed now.');
     if (el instanceof HTMLInputElement && el.type === 'file') throw Error('HashCoder never chooses a file.');
     const link = el.closest('a[href]');
-    if (link && !globalThis.__hashcortxSites.allows(link.href, 'read', sites)) throw Error('That link goes to a site that is not on the list. The person can add the site in HashCortX.');
+    if (link && !globalThis.__hashcortxSites.allows(link.href, 'read', sites)) throw Error('That link goes to a site that is not on the list. The person can add the site in HashCortX, in Settings, HashCoder, under Browser.');
     await reach(el);
     el.click();
     return { ok: true, pressed: true };

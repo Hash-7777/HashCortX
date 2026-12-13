@@ -70,7 +70,7 @@ async function show() {
     state.textContent = 'Not linked';
     $('work').hidden = true;
     $('help').hidden = false;
-    $('helpText').textContent = 'Open HashCortX. If it is open, go to Settings, Browser, and press Connect Chrome; then close this window and open it again.';
+    $('helpText').textContent = 'Open HashCortX. If it is open, go to Settings, HashCoder, Browser, and press Connect Chrome; then close this window and open it again.';
     $('sitesBox').hidden = true;
     return;
   }
@@ -79,7 +79,7 @@ async function show() {
   $('work').hidden = !s.count;
   $('doing').textContent = s.text || 'Working';
   $('help').hidden = s.sites.length > 0;
-  $('helpText').textContent = 'No sites yet. Add the sites HashCoder may use in HashCortX, in Settings, under Browser.';
+  $('helpText').textContent = 'No sites yet. Add the sites HashCoder may use in HashCortX, in Settings, HashCoder, under Browser.';
   await sitesList(s.sites || []);
 }
 

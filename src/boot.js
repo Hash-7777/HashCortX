@@ -68,6 +68,7 @@
     '/platform/tauri/save.js',
     '/platform/tauri/hashcoder.js',
     '/platform/tauri/provider-bridge.js',
+    '/platform/tauri/browser.js',
 
     '/js/power.js',
     '/js/retired-storage.js',
@@ -298,6 +299,7 @@
     '/core/settings/model-lists.js',
     '/core/settings/cloud-keys.js',
     '/core/settings/private-project.js',
+    '/core/settings/browser-pane.js',
     '/core/settings/model-temperature.js',
     '/core/settings/sub-agents.js',
     // Connected systems over MCP: the rules, the protocol, the connections.

@@ -1655,6 +1655,7 @@ dependencies = [
  "tauri-plugin-opener",
  "tokenizers",
  "ureq",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

@@ -14,6 +14,10 @@ mod cpu_check;
 
 use commands::{
     audit::{audit_log_append, audit_log_read},
+    browser::{
+        browser_act, browser_connect, browser_disconnect, browser_end, browser_extension_show,
+        browser_site_check, browser_sites_save, browser_status, browser_stop,
+    },
     checkpoint::{
         checkpoint_changed, checkpoint_drop, checkpoint_list, checkpoint_read, checkpoint_save,
         checkpoint_seal,
@@ -45,6 +49,12 @@ use commands::{
     usage_log::usage_log_append,
 };
 
+/// Some(exit code) when Chrome started this program for the HashCortX
+/// extension (src/commands/browser/helper.rs); the app itself is not started.
+pub fn browser_helper_mode() -> Option<i32> {
+    commands::browser::helper_mode()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // ~/.hashcortx holds copies of project files and the audit log, so it is
@@ -58,6 +68,8 @@ pub fn run() {
         .plugin(security::navigation::guard())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        // HashCoder's link to the person's own Chrome (src/commands/browser).
+        .manage(commands::browser::Browser::default())
         .invoke_handler(tauri::generate_handler![
             // Phase 6 — the one-time migration out of the old Keychain bundle.
             //
@@ -171,6 +183,20 @@ pub fn run() {
             // ~/.hashcortx, opened in the system browser. The caller names no
             // path. See src/commands/swarm_site.rs.
             swarm_site_open,
+            // HashCoder in the person's own Chrome, through the HashCortX
+            // extension and a private link with no network port. Steps go
+            // only to sites on the person's list, typing and pressing only
+            // with that switch on and the person's yes for each one
+            // (src/commands/browser, platform/tauri/browser.js).
+            browser_status,
+            browser_connect,
+            browser_disconnect,
+            browser_extension_show,
+            browser_sites_save,
+            browser_site_check,
+            browser_act,
+            browser_stop,
+            browser_end,
         ])
         // The window starts hidden and the page shows it once it has put it
         // in place (src/main.js). If the page never gets that far (a script
@@ -179,6 +205,7 @@ pub fn run() {
         // shown regardless, so the person sees the page's own error.
         .setup(|app| {
             use tauri::Manager;
+            commands::browser::start(app.handle());
             if let Some(window) = app.get_webview_window("main") {
                 std::thread::spawn(move || {
                     std::thread::sleep(std::time::Duration::from_secs(10));

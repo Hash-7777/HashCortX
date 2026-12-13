@@ -46,6 +46,8 @@ HashCortX/
 │   │   │              text kept from cloud models)
 │   │   │              + private-project.js (the open project
 │   │   │              marked private)
+│   │   │              + browser-pane.js (Chrome and the sites
+│   │   │              HashCoder may use, under HashCoder)
 │   │   │              + model-temperature.js (each model's
 │   │   │              recommended temperature)
 │   │   │              + sub-agents.js (the switch for sub-agents,
@@ -410,11 +412,13 @@ HashCortX/
 │           │                        and, for Redo, an undone change again
 │           ├── provider-bridge.js   the three providers a web page cannot call,
 │           │                        sent by the app and read back as a Response
+│           ├── browser.js           HashCoder's link to the person's own Chrome,
+│           │                        nine commands by name
 │           └── keychain.js          API key bundle (localStorage, see SECURITY.md)
 │
 ├── src-tauri/
 │   ├── src/
-│   │   ├── main.rs                  entry point
+│   │   ├── main.rs                  entry point, and the helper Chrome starts
 │   │   ├── lib.rs                   plugin registration and builder
 │   │   ├── commands/
 │   │   │   ├── shell.rs     1,396   process execution: denylist, timeout, stop,
@@ -458,7 +462,18 @@ HashCortX/
 │   │   │   ├── swarm_site.rs  137   a Swarm-built site, opened in the browser
 │   │   │   ├── usage_log.rs   142   appends token counts to usage.jsonl
 │   │   │   ├── notch.rs       201   HashNotch live-activity ping
-│   │   │   └── audit.rs       231   append-only audit log, bounded
+│   │   │   ├── audit.rs       231   append-only audit log, bounded
+│   │   │   └── browser/              HashCoder in the person's own Chrome:
+│   │   │       ├── mod.rs     239   the four messages the extension sends,
+│   │   │       │                    and the commands Settings and HashCoder use
+│   │   │       ├── helper.rs   72   what Chrome starts: passes messages, no window
+│   │   │       ├── link.rs    281   the private link: a socket file, or on
+│   │   │       │                    Windows a pipe for this account only
+│   │   │       ├── install.rs 319   the helper file Chrome reads, and on
+│   │   │       │                    Windows the key that names it; the
+│   │   │       │                    extension's files, carried in the app
+│   │   │       ├── sites.rs   258   the person's site list and its switches
+│   │   │       └── steps.rs   479   one step at a time, checked; answers cleaned
 │   │   └── security/
 │   │       ├── agent_sandbox.rs 349 macOS sandbox around the agent's commands
 │   │       ├── denylist.rs  1,069   hardcoded blocked paths and commands
@@ -487,7 +502,7 @@ HashCortX/
 │   ├── sites.js                 52  the site list, read as the app reads it
 │   └── popup.*                 163  Stop, and asking Chrome for each site
 │
-├── scripts/checks/                  the automated frontend checks — 250 files,
+├── scripts/checks/                  the automated frontend checks — 251 files,
 │   │                                all loading the real source
 │   ├── syntax.mjs                   every loaded script parses
 │   ├── guard.mjs                    what the Permission Guard refuses,

@@ -19,5 +19,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
+    // Started by Chrome for the HashCortX extension: pass its messages to the
+    // running app and end, with no window (src/commands/browser/helper.rs).
+    if let Some(code) = hashcortx_lib::browser_helper_mode() {
+        std::process::exit(code);
+    }
     hashcortx_lib::run()
 }
