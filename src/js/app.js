@@ -986,25 +986,25 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
 
   function loadChats() {
     try {
-      const raw = localStorage.getItem("atelier_chats");
+      const raw = HCChatStore.getItem("atelier_chats");
       const arr = raw ? JSON.parse(raw) : [];
       state.chats = Array.isArray(arr) ? arr.filter(c => c && typeof c === "object") : [];
     } catch { state.chats = []; }
     try {
-      const raw = localStorage.getItem("atelier_code_chats");
+      const raw = HCChatStore.getItem("atelier_code_chats");
       const arr = raw ? JSON.parse(raw) : [];
       state.codeChats = Array.isArray(arr) ? arr.filter(c => c && typeof c === "object") : [];
     } catch { state.codeChats = []; }
     try {
-      const raw = localStorage.getItem("atelier_forge_chats");
+      const raw = HCChatStore.getItem("atelier_forge_chats");
       const arr = raw ? JSON.parse(raw) : [];
       state.forgeChats = Array.isArray(arr) ? arr.filter(c => c && typeof c === "object") : [];
     } catch { state.forgeChats = []; }
   }
-  // A save the storage refuses is shown at once, with a backup to take (js/save-watch.js).
-  function saveChats() { HCSaveWatch.put("atelier_chats", JSON.stringify(state.chats), "conversations"); }
-  function saveCodeChats() { HCSaveWatch.put("atelier_code_chats", JSON.stringify(state.codeChats), "conversations"); }
-  function saveForgeChats() { HCSaveWatch.put("atelier_forge_chats", JSON.stringify(state.forgeChats), "conversations"); }
+  // Kept in IndexedDB, read from a copy in memory and written behind; a save it refuses is shown at once, with a backup to take (js/chat/store.js, js/save-watch.js).
+  function saveChats() { HCChatStore.setItem("atelier_chats", JSON.stringify(state.chats)); }
+  function saveCodeChats() { HCChatStore.setItem("atelier_code_chats", JSON.stringify(state.codeChats)); }
+  function saveForgeChats() { HCChatStore.setItem("atelier_forge_chats", JSON.stringify(state.forgeChats)); }
   HCSaveWatch.backupFor("conversations", () => ({ name: `hashcortx-conversations-${new Date().toISOString().slice(0, 10)}.json`, text: JSON.stringify({ app: "HashCortX", saved: new Date().toISOString(), chats: state.chats, hashcoder: state.codeChats, forge: state.forgeChats }) }));
   function isCodeMode() { return state.tab === "code"; }
   function isForgeMode() { return state.tab === "forge"; }

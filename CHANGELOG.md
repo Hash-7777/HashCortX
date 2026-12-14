@@ -117,11 +117,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
-- **A conversation or a key that cannot be saved is said at once.** The
-  app's storage holds a few megabytes, and a save it refused used to be
-  dropped without a word, so new conversations could stop being kept. Now
-  a bar over every mode says what could not be saved and why, offers a
-  backup file of your conversations, and goes once saving works again.
+- **Conversations have room, and a save that fails is said at once.** The
+  conversations of Chats, HashCoder and 3D Forge were kept in storage of a
+  few megabytes shared with your provider keys, and a save it refused was
+  dropped without a word, so new conversations could stop being kept. They
+  are now kept in the app's larger database on this computer, moved across
+  on the first start and taken out of the old storage only once read back
+  the same. Any save that is still refused, a key or a conversation, shows
+  a bar over every mode saying what and why, with a backup file of your
+  conversations, until saving works again.
 
 - **The first space or Enter typed after opening the app is kept.** When
   the app was opened with a click, the opening screen's key listener stayed

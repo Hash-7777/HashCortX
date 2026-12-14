@@ -1,13 +1,14 @@
 // ==============================================================
-// Saving to the web view's storage, and saying so when it fails
+// Saving what the person keeps, and saying so when a save fails
 //
-// Conversations and provider keys are kept in the web view's own storage,
-// which holds only a few megabytes for the whole app. A write it refuses
-// (full, most often) used to be caught and dropped, so new conversations
-// simply stopped being kept and a newly entered key could be gone after a
-// restart, with nothing said at the time.
+// Provider keys are kept in the web view's own storage, which holds only a
+// few megabytes for the whole app; conversations are kept in IndexedDB
+// (js/chat/store.js), or in that same small storage when IndexedDB cannot be
+// opened. A write either refuses used to be caught and dropped, so saving
+// could stop with nothing said at the time.
 //
-// Every such write goes through put(). A refusal is remembered under its
+// A write to the small storage goes through put(); one made elsewhere is
+// reported to note(). A refusal is remembered under its
 // key and shown at once, in every mode, as a bar at the top of the window:
 // what could not be saved, why, and, for conversations, a button that saves
 // a backup file of everything the app still holds. The bar goes when every
@@ -41,11 +42,16 @@
     let why = '';
     if (!s) why = 'the storage cannot be reached';
     else { try { s.setItem(key, text); } catch (e) { why = reasonOf(e) || 'the storage refused it'; } }
+    note(key, kind, why);
+    return !why;
+  }
+
+  /** What became of a write made elsewhere (js/chat/store.js): `why` it was refused, or '' when it was kept. */
+  function note(key, kind, why) {
     const had = failed.has(key);
-    if (why) failed.set(key, { kind: LABELS[kind] ? kind : 'conversations', why });
+    if (why) failed.set(key, { kind: LABELS[kind] ? kind : 'conversations', why: String(why) });
     else failed.delete(key);
     if (why || had) changed();
-    return !why;
   }
 
   /** What the bar says for what is failing now, or '' when nothing is. */
@@ -101,5 +107,5 @@
     listeners.forEach((fn) => { try { fn(text); } catch { /* a listener's fault is its own */ } });
   }
 
-  window.HCSaveWatch = { LABELS, put, message, reasonOf, onChange, backupFor, saveBackup, failing: () => [...failed.entries()].map(([key, f]) => ({ key, ...f })) };
+  window.HCSaveWatch = { LABELS, put, note, message, reasonOf, onChange, backupFor, saveBackup, failing: () => [...failed.entries()].map(([key, f]) => ({ key, ...f })) };
 })();

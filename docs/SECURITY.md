@@ -27,7 +27,7 @@ Keys are stored as a single JSON bundle under the key `hc_api_bundle_v2` in the 
 
 That directory is keyed by the **bundle identifier**, not by the binary, so it survives every rebuild.
 
-That storage holds a few megabytes for the whole app, and conversations are kept there too. A save it refuses, keys or conversations, is shown at once as a bar over every mode, saying what could not be saved and why, never what a key is; the keys entered still work until the app is closed (`src/js/save-watch.js`).
+That storage holds a few megabytes for the whole app. Conversations are no longer kept in it, so they cannot crowd the keys out: the conversations of Chats, HashCoder and 3D Forge are kept in the app's own IndexedDB storage, in the same data folder on this computer, never sent anywhere (`src/js/chat/store.js`). They were moved there from the old storage on the first start of a build that has this, each list taken out of the old storage only after it was written and read back the same. A save either storage refuses, keys or conversations, is shown at once as a bar over every mode, saying what could not be saved and why, never what a key is; the keys entered still work until the app is closed (`src/js/save-watch.js`).
 
 ### They are not in the macOS Keychain, and that is a deliberate trade
 
