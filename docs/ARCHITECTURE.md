@@ -516,7 +516,10 @@ HashCortX/
 │   ├── sites.js                 52  the site list, read as the app reads it
 │   └── popup.*                 163  Stop, and asking Chrome for each site
 │
-├── scripts/checks/                  the automated frontend checks — 252 files,
+├── scripts/run-checks.mjs           npm run check: runs the list in package.json
+│                                    several at a time, prints each whole, in order
+│
+├── scripts/checks/                  the automated frontend checks — 255 files,
 │   │                                all loading the real source
 │   ├── syntax.mjs                   every loaded script parses
 │   ├── guard.mjs                    what the Permission Guard refuses,

@@ -115,6 +115,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   whole system, now ask first.** The first can be put back from Changes;
   the second says it cannot be undone.
 
+### Changed
+
+- **`npm run check` runs several checks at a time.** Each check's output is
+  still printed whole, in the same order, and any failure still fails the run.
+  Every check now runs even after one fails, and the end of the run names each
+  one that failed and adds up their counts. `npm run check:one-by-one` runs
+  the same list one after another, as before. CI runs the Windows checks
+  through the same runner.
+
 ### Fixed
 
 - **Conversations have room, and a save that fails is said at once.** The

@@ -47,8 +47,10 @@ jobs:
       # script in its own step, and every check written after those steps
       # were typed ran on a developer's machine and nowhere else — a third
       # of them, including the one that pins every host the content policy
-      # allows. `npm run check` is the list, so a check added to package.json
-      # gates a push here from the moment it exists.
+      # allows. `npm run check` runs the list in package.json
+      # (`check:one-by-one`), so a check added there gates a push here from the
+      # moment it exists. It runs several checks at a time and prints each
+      # one's output whole, in list order (scripts/run-checks.mjs).
       #
       # What it covers: every loaded script parses (src/ is served unbundled,
       # so one syntax error silently removes every feature after it), the
@@ -68,7 +70,9 @@ jobs:
   # with Windows line endings, and the Permission Guard. The job above runs
   # them on Linux with the rest; until this one existed, no frontend check
   # ever ran on Windows, only the Rust tests. The list is `check:windows` in
-  # package.json, so a check added there gates a push here at once.
+  # package.json, so a check added there gates a push here at once. It goes
+  # through the same runner as `npm run check`, so the runner is exercised on
+  # Windows too.
   javascript-windows:
     name: Frontend checks — Windows
     runs-on: windows-latest
@@ -80,7 +84,7 @@ jobs:
           node-version: 20
 
       - name: The checks that could depend on the system
-        run: npm run check:windows
+        run: node scripts/run-checks.mjs --list check:windows
 
   rust:
     name: Rust — ${{ matrix.label }}
