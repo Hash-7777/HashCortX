@@ -61,6 +61,10 @@
    * needs app.js's registry, and main.js reveals the window at the end.
    */
   const SCRIPTS = [
+    // Every save of conversations and keys goes through it, so it comes first.
+    '/js/save-watch.js',
+    // Conversations, kept in IndexedDB; waited for before the app runs (below).
+    '/js/chat/store.js',
     '/platform/index.js',
     '/platform/tauri/keychain.js',
     '/platform/tauri/guard.js',
@@ -364,7 +368,11 @@
       return;
     }
     try {
-      for (const src of SCRIPTS) await addScript(src);
+      for (const src of SCRIPTS) {
+        await addScript(src);
+        // What is kept is taken in before any code can read or write a conversation.
+        if (src === '/js/chat/store.js' && window.HCChatStore) await window.HCChatStore.ready();
+      }
     } catch (err) {
       fail(err.message, err);
       return;

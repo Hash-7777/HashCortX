@@ -29,7 +29,8 @@
   const LS_MIGRATED    = 'hc_migrated_v2';
 
   function lsGet(k)    { try { return localStorage.getItem(k); }     catch { return null; } }
-  function lsSet(k, v) { try { localStorage.setItem(k, v); }         catch {} }
+  // A refused write is shown at once rather than lost (js/save-watch.js); the bar never shows a key.
+  function lsSet(k, v) { if (window.HCSaveWatch) { window.HCSaveWatch.put(k, v, 'keys'); return; } try { localStorage.setItem(k, v); } catch {} }
 
   function getBundle() {
     try {
