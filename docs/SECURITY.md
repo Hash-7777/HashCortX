@@ -27,6 +27,8 @@ Keys are stored as a single JSON bundle under the key `hc_api_bundle_v2` in the 
 
 That directory is keyed by the **bundle identifier**, not by the binary, so it survives every rebuild.
 
+That storage holds a few megabytes for the whole app, and conversations are kept there too. A save it refuses, keys or conversations, is shown at once as a bar over every mode, saying what could not be saved and why, never what a key is; the keys entered still work until the app is closed (`src/js/save-watch.js`).
+
 ### They are not in the macOS Keychain, and that is a deliberate trade
 
 A Keychain item's access control list is bound to the binary's code signature. While the build is unsigned, every new DMG carries a different signature, so macOS would prompt for your password once per key on every single update. That made the Keychain unusable in practice.

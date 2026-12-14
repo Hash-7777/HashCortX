@@ -431,3 +431,22 @@
      mode's sheet; the class is repeated to outrank them all without !important. */
   .hc-predicting.hc-predicting.hc-predicting.hc-predicting::placeholder { color: transparent; }
   .hc-predict-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* A save the storage refused (js/save-watch.js): the ERP's warning, over every mode. */
+  .hc-save-alert {
+    /* Just under the window's title strip, over everything a mode draws. */
+    position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 100000;
+    display: flex; align-items: center; gap: var(--space-2);
+    width: max-content; max-width: min(760px, calc(100vw - 32px)); box-sizing: border-box;
+    padding: 8px var(--space-3);
+    border: 1px solid var(--line); border-radius: var(--radius-sm);
+    /* The warning tint on a solid ground: it floats over whatever the mode shows. */
+    background: linear-gradient(var(--warn-soft), var(--warn-soft)), var(--bg-1); color: var(--text);
+    font-family: var(--sans); font-size: 12.5px; line-height: 1.4;
+  }
+  .hc-save-alert[hidden] { display: none; }
+  .hc-save-alert > svg { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: var(--warn); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .hc-save-alert-text { flex: 1 1 auto; min-width: 0; }
+  .hc-save-alert-btn { flex: 0 0 auto; border: 1px solid var(--line); border-radius: var(--radius-xs); background: var(--surface-1); color: var(--text); font: inherit; padding: 4px 10px; cursor: pointer; }
+  .hc-save-alert-btn:hover { border-color: var(--line-strong); }
+  .hc-save-alert-btn[hidden] { display: none; }

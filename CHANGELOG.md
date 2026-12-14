@@ -117,6 +117,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **A conversation or a key that cannot be saved is said at once.** The
+  app's storage holds a few megabytes, and a save it refused used to be
+  dropped without a word, so new conversations could stop being kept. Now
+  a bar over every mode says what could not be saved and why, offers a
+  backup file of your conversations, and goes once saving works again.
+
 - **The first space or Enter typed after opening the app is kept.** When
   the app was opened with a click, the opening screen's key listener stayed
   behind and took the next Space or Enter, wherever it was typed. It now

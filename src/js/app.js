@@ -1001,15 +1001,11 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
       state.forgeChats = Array.isArray(arr) ? arr.filter(c => c && typeof c === "object") : [];
     } catch { state.forgeChats = []; }
   }
-  function saveChats() {
-    try { localStorage.setItem("atelier_chats", JSON.stringify(state.chats)); } catch {}
-  }
-  function saveCodeChats() {
-    try { localStorage.setItem("atelier_code_chats", JSON.stringify(state.codeChats)); } catch {}
-  }
-  function saveForgeChats() {
-    try { localStorage.setItem("atelier_forge_chats", JSON.stringify(state.forgeChats)); } catch {}
-  }
+  // A save the storage refuses is shown at once, with a backup to take (js/save-watch.js).
+  function saveChats() { HCSaveWatch.put("atelier_chats", JSON.stringify(state.chats), "conversations"); }
+  function saveCodeChats() { HCSaveWatch.put("atelier_code_chats", JSON.stringify(state.codeChats), "conversations"); }
+  function saveForgeChats() { HCSaveWatch.put("atelier_forge_chats", JSON.stringify(state.forgeChats), "conversations"); }
+  HCSaveWatch.backupFor("conversations", () => ({ name: `hashcortx-conversations-${new Date().toISOString().slice(0, 10)}.json`, text: JSON.stringify({ app: "HashCortX", saved: new Date().toISOString(), chats: state.chats, hashcoder: state.codeChats, forge: state.forgeChats }) }));
   function isCodeMode() { return state.tab === "code"; }
   function isForgeMode() { return state.tab === "forge"; }
   function activeChatList() {

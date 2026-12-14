@@ -255,7 +255,9 @@ const LINE_BUDGET = {
   // 6364, up one: after a reply, a likely next message is offered faint in
   // the empty box; the reading, the asking and the drawing are
   // js/typing/predict.js.
-  'js/app.js': 6364,
+  // 6360, down 4: the three conversation saves are one line each, through
+  // js/save-watch.js, which shows a refused save instead of dropping it.
+  'js/app.js': 6360,
   // 4246, up from 4220. The repair pass can now fail over to another model
   // instead of the run abandoning a parsed spec and generating a fresh one from
   // nothing, and it states which validation issues it is repairing. Both are in

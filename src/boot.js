@@ -61,6 +61,8 @@
    * needs app.js's registry, and main.js reveals the window at the end.
    */
   const SCRIPTS = [
+    // Every save of conversations and keys goes through it, so it comes first.
+    '/js/save-watch.js',
     '/platform/index.js',
     '/platform/tauri/keychain.js',
     '/platform/tauri/guard.js',
