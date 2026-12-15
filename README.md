@@ -228,9 +228,10 @@ More in the [Wiki](https://github.com/Hash-7777/HashCortX/wiki/FAQ).
 
 ## The Hash ecosystem
 
-| App | What it is | Licence |
+| Project | What it is | Licence |
 |---|---|---|
 | **HashCortx** *(you are here)* | The local-first AI workspace | MIT |
+| [**HashGentic**](https://github.com/Hash-7777/HashGentic-CLI) | The coding agent for your terminal, proven by your own tests | MIT |
 | [**HashCerebrum**](https://github.com/Hash-7777/HashCerebrum) | Medical research workbench with a 3D brain interface | AGPL-3.0 |
 | [**HashMeterAi**](https://github.com/Hash-7777/HashMeterAi) | An honest local meter for your AI usage | Apache-2.0 |
 | [**HashNotch**](https://github.com/Hash-7777/HashNotch) | Turns the MacBook notch into a live activity island | GPL-3.0 |
