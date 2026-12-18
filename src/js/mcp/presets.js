@@ -53,6 +53,14 @@
       key: { label: "Personal access token", note: "from your Supabase account settings. Reading only runs every query as a read-only database user" },
     },
     {
+      // Tools and models of many providers behind one key. Looking up models
+      // and checking the account are free; generating, chat, embeddings and
+      // running a tool are billed to the AI/ML API account.
+      id: "aimlapi", name: "AI/ML API", auth: "bearer",
+      url: "https://mcp.aimlapi.com/mcp",
+      key: { label: "API key", note: "from aimlapi.com/app/keys, or choose Sign in through the browser instead. Model lookups are free; generation, chat and tool runs are billed to your AI/ML API account" },
+    },
+    {
       id: "other", name: "Other system", auth: "auto",
       address: { placeholder: "https://erp.example.com/mcp", note: "its MCP address. https, or http for a system on this computer" },
       key: { label: "Key", note: "leave it empty if the system needs none, or has you sign in through your browser. Use an account made for this, with only the access it needs" },
