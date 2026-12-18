@@ -257,7 +257,10 @@ const LINE_BUDGET = {
   // js/typing/predict.js.
   // 6360, down 4: the three conversation saves are one line each, through
   // js/save-watch.js, which shows a refused save instead of dropping it.
-  'js/app.js': 6360,
+  // 6364, up four: AI/ML API, one key for the models of many labs. Its key
+  // box, its row in the key test, its menu group; the table that names every
+  // provider's key carries the rest.
+  'js/app.js': 6364,
   // 4246, up from 4220. The repair pass can now fail over to another model
   // instead of the run abandoning a parsed spec and generating a fresh one from
   // nothing, and it states which validation issues it is repairing. Both are in
