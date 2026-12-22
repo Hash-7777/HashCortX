@@ -423,6 +423,19 @@ Asked for a film, HashCoder writes it as a page in a folder of your project, and
 - **What the model sees.** The frames HashCoder looks at are sent to the model you chose, as a picture it opens with `view_image` is. With a local model they stay on your computer.
 - **Offered only for a film.** The tools are given to a run only when your conversation asks for a film, and only to a model at full size.
 
+## TVs on your home network
+
+Asked to use a TV, HashCoder has one tool for it (`src-tauri/src/tv/`, `src/js/code/tv.js`). It is given to a run only when your conversation is about using a TV.
+
+- **The home network only.** A TV is reached at a private address and at the one port its kind listens on. A name, an address on the internet and this computer are refused in Rust. The tool that reads web pages still refuses every private address.
+- **It lists TVs and streamers, nothing else.** Looking for one asks the network once, in the two ways home devices announce themselves. What else answers, a phone, a printer, a computer, is dropped in Rust and never reaches the model. On a Mac, macOS asks you once before HashCortX may look.
+- **A fixed list of actions.** The model names a TV, an action and a value: a key by its name, an app by its id, a few words to show. It never writes a request or a command.
+- **What is asked.** Reading what a found TV says about itself is not asked about. Keys, apps and a message are, and you can allow them for that one TV for the session. Power, restart, pairing and forgetting are asked every time, in every permission mode. Which is which is decided in Rust, which does nothing until it is called again after your yes.
+- **Pairing happens on the TV's own screen, and is held to that TV.** An LG or Samsung TV asks there, and gives a key that is kept in `~/.hashcortx/tv`, a folder only your account can enter. These TVs sign their own certificates, so nobody can vouch for them: the one it shows when you pair is kept too, and later nothing, not even the key, is sent to a device that shows another. The first pairing trusts the network you do it on. The action forget removes the key.
+- **Android TV and Apple TV need a program HashCortX does not install.** They are used through `adb` and `atvremote` when you have them, each action one fixed command.
+- **What a TV says is a name, not an instruction.** Names and app lists are other people's text: they are cut to length, handed to the model as names, and a run that has read them counts as having read from outside.
+- **What the model sees.** The names and home addresses of the TVs found go to the model you chose, as any tool's answer does. Serial numbers and hardware addresses do not.
+
 ## Network behaviour
 
 - **No backend server.** Every AI request goes to the provider you configured, from the renderer or — for the three above — from the app itself. There is no HashCortx intermediary, because there is no HashCortx infrastructure.

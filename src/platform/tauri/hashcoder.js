@@ -1697,7 +1697,8 @@ ${HC.code.TOOL_TEXT_RULE}`;
     // env_names only where the person spoke of the project's settings or secrets: every tool offered costs a small model some of its accuracy.
     if (conversation && !(window.HCCodeGit?.askedEnv ? window.HCCodeGit.askedEnv(conversation) : true)) list = list.filter((t) => t.function.name !== 'env_names');
     if (!names) return list;
-    const few = HC.code.inFewWords(HC.code.shortPlaces(HC.code.withPaths(HC.code.withoutLargerOnly(list.filter((t) => names.includes(t.function.name) && (size !== 'mid' || t.function.name !== 'find_photos' || !!site))))));
+    const tv = size === 'mid' && !!conversation && !!window.HCCodeTv?.asked(conversation);   // a mid-sized model can use the TV when asked to (js/code/tv.js)
+    const few = HC.code.inFewWords(HC.code.shortPlaces(HC.code.withPaths(HC.code.withoutLargerOnly(list.filter((t) => ((tv && t.function.name === 'tv') || names.includes(t.function.name)) && (size !== 'mid' || t.function.name !== 'find_photos' || !!site))))));
     return size === 'mid' ? HC.code.withExamples(few) : few;
   };
 

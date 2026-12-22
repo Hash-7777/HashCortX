@@ -50,6 +50,8 @@ impl Preset {
             return Err(Error::new(ErrorKind::InvalidInput, "The film has no frames."));
         }
         let mut cmd = Command::new(program);
+        #[cfg(windows)]
+        cmd.creation_flags(crate::commands::shell::CREATE_NO_WINDOW);
         let input = if self.needs_png() { "png" } else { "mjpeg" };
         cmd.args([
             "-hide_banner",

@@ -18,6 +18,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Everything is drawn on your computer, in a hidden browser of its own with
   no internet. It uses the Chrome, Edge, Chromium or Brave you have, and
   FFmpeg for movies. No voice yet.
+- **HashCoder can use your TV.** Ask it to turn the TV down, open an app or
+  turn it off, and it finds the TVs on your home network and does it, asking
+  you first: once for a TV's keys and apps if you like, and every time for
+  power and pairing. Roku, LG and Samsung TVs work as they are, once an LG
+  or Samsung is paired on its own screen; Android TV and Apple TV need `adb`
+  or `atvremote`. Only TVs and streamers are ever listed, never your other
+  devices.
 - **A sandbox around HashCoder's commands on Linux.** With bubblewrap
   installed, every command the agent runs is kept out of your keys,
   credentials, browser data, shell start-up files and the app's own data, as

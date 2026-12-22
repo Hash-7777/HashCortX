@@ -47,7 +47,7 @@
     remember_fact: 'REMEMBER', recall_facts: 'RECALL',
     placeholder_images: 'IMAGES', find_photos: 'PHOTOS', update_plan: 'PLAN', save_lesson: 'LESSON',
     delegate: 'SUB-AGENT',
-    film_guide: 'GUIDE', film_render: 'FILM', film_score: 'MUSIC',
+    film_guide: 'GUIDE', film_render: 'FILM', film_score: 'MUSIC', tv: 'TV',
   };
   const verbOf = (name) => TOOL_VERBS[name] || window.HCMcp?.stepOf(name)?.verb || String(name || '').toUpperCase();
 
@@ -62,6 +62,7 @@
     if (name === 'uses_of') return a.name ? `who uses ${a.name}` : '';
     if (name === 'delegate') return String(a.title || '');
     if (/^film_/.test(name) && window.HCCodeFilm) return window.HCCodeFilm.stepLine(name, a);
+    if (name === 'tv' && window.HCCodeTv) return window.HCCodeTv.stepLine(a);
     if (/^sys_/.test(name)) return window.HCMcp?.stepOf(name)?.object || '';   // a connected system's tool
     const place = a.path || a.dir || a.file;
     if (place) return shown(place);

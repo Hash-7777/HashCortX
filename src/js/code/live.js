@@ -121,6 +121,7 @@
     film_guide: () => 'Planning the film',
     film_render: (o) => (/^stills/.test(o) ? 'Looking at the film' : 'Checking the film'),
     film_score: () => 'Setting the music',
+    tv: () => 'Hearing back from the TV',
     placeholder_images: () => 'Choosing pictures',
     search_knowledge: () => 'Reading your notes',
     recall_facts: () => 'Reading your notes',

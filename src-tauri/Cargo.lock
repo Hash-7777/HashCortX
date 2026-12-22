@@ -1673,6 +1673,7 @@ dependencies = [
  "hashcortx-cpu-check",
  "image",
  "keyring",
+ "native-tls",
  "ort",
  "regex",
  "security-framework 2.11.1",
@@ -1687,6 +1688,7 @@ dependencies = [
  "tokenizers",
  "tokio",
  "tokio-tungstenite",
+ "tungstenite",
  "ureq",
  "windows-sys 0.61.2",
 ]

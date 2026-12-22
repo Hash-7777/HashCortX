@@ -6,6 +6,7 @@ mod app_menu;
 mod commands;
 mod film;
 mod security;
+mod tv;
 
 // The build script's decision about the embedding runtime, run as tests here.
 #[cfg(test)]
@@ -50,6 +51,7 @@ use commands::{
     usage_log::usage_log_append,
 };
 use film::{film_export, film_guide, film_score, film_stills};
+use tv::{tv_act, tv_find};
 
 /// Some(exit code) when Chrome started this program for the HashCortX
 /// extension (src/commands/browser/helper.rs); the app itself is not started.
@@ -89,6 +91,9 @@ pub fn run() {
             film_stills,
             film_export,
             film_score,
+            // TVs on the home network (src/tv)
+            tv_find,
+            tv_act,
             // Phase 3 — Audit log
             audit_log_append,
             audit_log_read,
