@@ -20,7 +20,11 @@
 // conversation, the one changed last winning, so neither side loses one.
 //
 // If IndexedDB cannot be opened, or does not answer within OPEN_WAIT_MS, the
-// conversations stay in localStorage for that session, as before.
+// conversations stay in localStorage for that session, as before. Those already
+// moved cannot be shown then, and an empty list would read as lost ones. So
+// which lists IndexedDB holds is noted in localStorage (MARK, names only), and
+// when one of them cannot be read the person is told, with a way to try again.
+// What is written meanwhile is merged with them on the next start that opens it.
 //
 // The app waits for ready() before its own code runs (src/boot.js), so nothing
 // is read or written before what is kept has been taken in. It never fails.
@@ -33,12 +37,19 @@
   const STORE = 'kv';
   const KEYS = ['atelier_chats', 'atelier_code_chats', 'atelier_forge_chats'];
   const OPEN_WAIT_MS = 4000;
+  const MARK = 'hashcortx_chats_kept';
 
   const held = new Map();
   let db = null, opening = null, chain = Promise.resolve(), mode = 'opening';
   const local = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
   const done = (req) => new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error); });
-  const note = (key, why) => { try { window.HCSaveWatch && window.HCSaveWatch.note(key, 'conversations', why); } catch { /* the bar is a help, not a need */ } };
+  const note = (key, why, kind = 'conversations') => { try { window.HCSaveWatch && window.HCSaveWatch.note(key, kind, why); } catch { /* the bar is a help, not a need */ } };
+
+  /** Note which lists IndexedDB holds something in, so a later start that cannot open it knows. */
+  function mark() {
+    const names = KEYS.filter((k) => held.has(k) && held.get(k) !== '[]').join();
+    try { const ls = local(); if (ls && (ls.getItem(MARK) || '') !== names) ls.setItem(MARK, names); } catch { /* the lists themselves are kept */ }
+  }
 
   function openDb() {
     return new Promise((resolve, reject) => {
@@ -88,10 +99,12 @@
     if (opening) return opening;
     opening = (async () => {
       const ls = local();
+      const taken = new Map();   // what IndexedDB gave, by list
       try {
         db = await openDb();
         for (const key of KEYS) {
           const kept = await read(key);
+          taken.set(key, kept);
           const old = ls ? ls.getItem(key) : null;
           if (old == null) { if (typeof kept === 'string') held.set(key, kept); continue; }
           const next = typeof kept === 'string' ? merge(kept, old) : old;
@@ -101,11 +114,15 @@
           if (back === next) { try { ls.removeItem(key); } catch { /* left where it was */ } }   // taken out only once it is kept and read back here
         }
         mode = 'indexeddb';
+        mark();
       } catch (e) {
         db = null;
         mode = `localStorage: ${String((e && e.message) || e)}`;
-        // What localStorage holds is used; a list already moved before the failure keeps what was read.
-        for (const key of KEYS) { const old = ls ? ls.getItem(key) : null; if (old != null) held.set(key, old); }
+        // What localStorage holds is used, with whatever IndexedDB had already given of the same list.
+        for (const key of KEYS) { const old = ls ? ls.getItem(key) : null; if (old != null) held.set(key, typeof taken.get(key) === 'string' ? merge(taken.get(key), old) : old); }
+        let marked = [];
+        try { marked = ((ls && ls.getItem(MARK)) || '').split(','); } catch { /* nothing to go by */ }
+        if (KEYS.some((k) => marked.includes(k) && !taken.has(k))) note(MARK, /did not answer/.test(mode) ? 'their storage did not answer' : 'their storage gave an error', 'unopened');
       }
       try { if (db && typeof navigator !== 'undefined' && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch { /* the browser decides */ }
     })();
@@ -126,7 +143,7 @@
   function setItem(key, value) {
     const text = String(value);
     held.set(key, text);
-    return behind(key, () => { if (db) return write(key, text); const ls = local(); if (!ls) throw new Error('the storage cannot be reached'); ls.setItem(key, text); });
+    return behind(key, () => { if (db) return write(key, text).then(mark); const ls = local(); if (!ls) throw new Error('the storage cannot be reached'); ls.setItem(key, text); });
   }
 
   /** Where conversations are kept this session: 'indexeddb', 'opening', or 'localStorage: why'. */
@@ -134,6 +151,6 @@
   /** Every write made so far, finished. */
   const settled = () => chain;
 
-  window.HCChatStore = { DB_NAME, KEYS, OPEN_WAIT_MS, ready, getItem, setItem, merge, where, settled };
+  window.HCChatStore = { DB_NAME, KEYS, MARK, OPEN_WAIT_MS, ready, getItem, setItem, merge, where, settled };
   ready();
 })();

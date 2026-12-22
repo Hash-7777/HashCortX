@@ -78,10 +78,23 @@ console.log('Recovering:');
   ok('another reason is said in the browser\'s words, cut short', W.reasonOf(new Error('The operation is insecure.')) === 'Error The operation is insecure' && W.reasonOf({ name: 'QuotaExceededError', message: '' }) === 'the storage is full');
 }
 
+console.log('Conversations that cannot be opened:');
+{
+  W.note('made_up_mark', 'unopened', 'their storage did not answer');
+  ok('the bar says they could not be opened, that nothing was deleted, and what to do', W.message() === 'Your saved conversations could not be opened (their storage did not answer). Nothing was deleted. Reload the app to try again; what you write until then is added to them.', W.message());
+  W.note('atelier_chats', 'conversations', 'the storage is full');
+  ok('a save refused as well is said after it, once each', /^Your saved conversations could not be opened .* Your conversations could not be saved \(the storage is full\)\./.test(W.message()) && W.message().split('could not be opened').length === 2, W.message());
+  W.note('atelier_chats', 'conversations', '');
+  W.note('made_up_mark', 'unopened', '');
+  ok('and nothing is left when both are over', W.message() === '');
+  const watch = src('js', 'save-watch.js');
+  ok('the reload button shows only for them', /\[data-do="reload"\]'\)\.hidden = !\[\.\.\.failed\.values\(\)\]\.some\(\(f\) => f\.kind === 'unopened'\)/.test(watch));
+}
+
 console.log('Where the app wires it:');
 {
   const app = src('js', 'app.js');
-  ok('each conversation store saves through the conversation store, which tells it what became of each write', ['atelier_chats', 'atelier_code_chats', 'atelier_forge_chats'].every((k) => new RegExp(`HCChatStore\\.setItem\\("${k}", JSON\\.stringify\\(state\\.[a-zA-Z]+\\)\\)`).test(app)) && /window\.HCSaveWatch\.note\(key, 'conversations', why\)/.test(src('js', 'chat', 'store.js')));
+  ok('each conversation store saves through the conversation store, which tells it what became of each write', ['atelier_chats', 'atelier_code_chats', 'atelier_forge_chats'].every((k) => new RegExp(`HCChatStore\\.setItem\\("${k}", JSON\\.stringify\\(state\\.[a-zA-Z]+\\)\\)`).test(app)) && /kind = 'conversations'\) => \{ try \{ window\.HCSaveWatch && window\.HCSaveWatch\.note\(key, kind, why\)/.test(src('js', 'chat', 'store.js')));
   ok('and none of them writes past it', !/localStorage\.setItem\("atelier_(code_|forge_)?chats"/.test(app));
   ok('the backup holds every conversation store', /HCSaveWatch\.backupFor\("conversations", \(\) => \(\{ name: `hashcortx-conversations-\$\{[^}]+\}\.json`, text: JSON\.stringify\(\{ app: "HashCortX", saved: [^,]+, chats: state\.chats, hashcoder: state\.codeChats, forge: state\.forgeChats \}\) \}\)\);/.test(app));
   const keys = src('platform', 'tauri', 'keychain.js');

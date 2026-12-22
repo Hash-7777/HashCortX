@@ -14,13 +14,16 @@
 // a backup file of everything the app still holds. The bar goes when every
 // remembered write has since been kept. What a key is never appears in it.
 //
+// Conversations kept earlier that cannot be opened (kind 'unopened') are said
+// in the same bar, with a button that reloads the app to try again.
+//
 // Published as window.HCSaveWatch. Checked by scripts/checks/save-watch.mjs.
 // ==============================================================
 (function () {
   'use strict';
 
   /** What each kind of value is called in the bar. */
-  const LABELS = { conversations: 'Your conversations', keys: 'Your provider keys' };
+  const LABELS = { conversations: 'Your conversations', keys: 'Your provider keys', unopened: 'Your saved conversations' };
 
   const failed = new Map();   // key -> { kind, why }
   const listeners = new Set();
@@ -55,14 +58,17 @@
   }
 
   /** What the bar says for what is failing now, or '' when nothing is. */
-  function message(list = [...failed.values()]) {
-    if (!list.length) return '';
+  function message(all = [...failed.values()]) {
+    const closed = all.find((f) => f.kind === 'unopened');
+    const closedLine = closed ? `${LABELS.unopened} could not be opened${closed.why ? ` (${closed.why})` : ''}. Nothing was deleted. Reload the app to try again; what you write until then is added to them.` : '';
+    const list = all.filter((f) => f.kind !== 'unopened');
+    if (!list.length) return closedLine;
     const kinds = [...new Set(list.map((f) => f.kind))].sort((a, b) => (a === 'keys' ? -1 : b === 'keys' ? 1 : 0));
     const why = list[0].why;
     const what = kinds.map((k) => LABELS[k]).join(' and ');
     const keysLine = kinds.includes('keys') ? ' The keys work until the app is closed; enter them again after you make room.' : '';
     const chatsLine = kinds.includes('conversations') ? ' Save a backup file now, then delete conversations you no longer need.' : '';
-    return `${what} could not be saved${why ? ` (${why})` : ''}.${keysLine}${chatsLine}`;
+    return `${closedLine ? `${closedLine} ` : ''}${what} could not be saved${why ? ` (${why})` : ''}.${keysLine}${chatsLine}`;
   }
 
   /** Called with the current message each time what is failing changes. */
@@ -91,13 +97,15 @@
       bar.className = 'hc-save-alert';
       bar.setAttribute('role', 'alert');
       bar.hidden = true;
-      bar.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5 14 13H2z"/><path d="M8 6.5v3"/><path d="M8 11.5v.01"/></svg><span class="hc-save-alert-text"></span><button class="hc-save-alert-btn" type="button">Save a backup file</button>';
-      bar.querySelector('button').addEventListener('click', () => { saveBackup(); });
+      bar.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5 14 13H2z"/><path d="M8 6.5v3"/><path d="M8 11.5v.01"/></svg><span class="hc-save-alert-text"></span><button class="hc-save-alert-btn" type="button" data-do="backup">Save a backup file</button><button class="hc-save-alert-btn" type="button" data-do="reload">Reload the app</button>';
+      bar.querySelector('[data-do="backup"]').addEventListener('click', () => { saveBackup(); });
+      bar.querySelector('[data-do="reload"]').addEventListener('click', () => { window.location.reload(); });
       document.body.appendChild(bar);
     }
     bar.querySelector('.hc-save-alert-text').textContent = text;
     const canBackup = [...failed.values()].some((f) => backups.has(f.kind));
-    bar.querySelector('button').hidden = !canBackup;
+    bar.querySelector('[data-do="backup"]').hidden = !canBackup;
+    bar.querySelector('[data-do="reload"]').hidden = ![...failed.values()].some((f) => f.kind === 'unopened');
     bar.hidden = !text;
   }
 
