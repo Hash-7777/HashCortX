@@ -37,10 +37,10 @@
   // Read FIRST, and the whole point. These say "the cheap version of" whatever
   // follows, so a name carrying one is never the frontier model it is named
   // after.
-  const SMALL_VARIANT = /\b(mini|lite|nano|tiny|instant|8b|9b|3b|1b)\b|flash-lite|-mini|-lite|-nano/i;
+  const SMALL_VARIANT = /\b(mini|lite|nano|tiny|instant|luna|8b|9b|3b|1b)\b|flash-lite|-mini|-lite|-nano/i;
 
-  const FRONTIER = /gpt-5|gpt-4o|o3|o4|claude-(opus|4|5)|gemini-[\d.]+-pro|kimi-k2|deepseek-v3|deepseek-r1|llama-4|400b|405b|671b/i;
-  const LARGE = /70b|72b|120b|sonnet|gemini-[\d.]+-flash|qwen-?[\d.]*3|qwen2\.5|maverick|nemotron/i;
+  const FRONTIER = /gpt-[5-9]|gpt-4o|o3|o4|claude-(opus|fable|mythos|4|5)|gemini-[\d.]+-(?:pro|carbon|neon)|(?:kimi-k[23]|deepseek-v[34]|glm-5)(?![\w.-]*flash)|deepseek-r1|llama-4|400b|405b|671b/i;
+  const LARGE = /70b|72b|120b|sonnet|gemini-(?:[\d.]+-(?:flash|hydrogen)|helium)|kimi-k3|deepseek-(?:flash|v4)|glm-5|mistral-(?:large|5)|qwen-?[\d.]*[34]|qwen2\.5|maverick|nemotron/i;
   const MEDIUM = /13b|22b|24b|32b|34b|haiku|8x7b|3\.2/i;
 
   /**

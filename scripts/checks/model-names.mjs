@@ -85,6 +85,8 @@ console.log('\nHow capable a model is, read from its name:');
   eq('gemini is not a mini', M.getModelTier('gemini-2.5-pro', ''), T.frontier);
   ok('nor is it through a prefix', M.getModelTier('cloud:gemini:gemini-2.5-pro', '') === T.frontier);
   ok('a full model keeps its tier', M.getModelTier('gpt-4o', '') === T.frontier);
+  ok('today\'s strongest are frontier', ['gpt-6.3-astra', 'claude-opus-5-6', 'claude-fable-5-2', 'gemini-4-carbon', 'kimi-k3.1-pro', 'deepseek-v4-pro', 'GLM-5.3'].every((m) => M.getModelTier(m, '') === T.frontier));
+  ok('... and their small ones small', ['gpt-6-luna', 'claude-haiku-5-5', 'gemini-3.8-flash', 'kimi-k3.2-flash', 'deepseek-flash'].every((m) => M.getModelTier(m, '') === T.small));
   ok('an 8B model is small', M.getModelTier('llama-3.1-8b', '') === T.small);
   ok('an unknown name still gets a tier', typeof M.getModelTier('mystery-model', '') === 'number');
   ok('the label is read as well as the value', M.getModelTier('x', 'Llama 3.1 405B') === T.frontier);

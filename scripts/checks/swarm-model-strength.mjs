@@ -30,6 +30,7 @@ function ok(label, cond) {
 }
 
 console.log('How a model is ranked for a team:');
+ok('of one maker, today\'s strongest model comes before its quick one', [['gpt-6.3-astra', 'gpt-6-luna'], ['claude-fable-5-2', 'claude-haiku-5-5'], ['gemini-4-carbon', 'gemini-3.8-flash'], ['kimi-k3.1-pro', 'kimi-k3.2-flash'], ['deepseek-v4-pro', 'deepseek-flash']].every(([a, b]) => S.score(a, a, true) > S.score(b, b, true)));
 ok('size is read from the name, in billions', S.sizeScore('llama-3.1-405b') === 405 && S.sizeScore('kimi-k2-1t') === 1000 && S.sizeScore('gemini-pro') === 0);
 ok('"gemini" is not "mini": a Gemini Pro is not marked down on a big task', S.score('cloud:gemini:gemini-3.1-pro-preview', 'Gemini 3.1 Pro Preview', true) > S.score('cloud:gemini:gemini-3.1-pro-preview', 'Gemini 3.1 Pro Preview', false));
 ok('... while a real mini, flash or lite model is', S.score('cloud:openai:gpt-4o-mini', 'GPT-4o mini', true) < S.score('cloud:openai:gpt-4o-mini', 'GPT-4o mini', false)

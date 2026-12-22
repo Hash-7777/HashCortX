@@ -288,5 +288,19 @@ for (const p of ['groq', 'gemini', 'openrouter', 'cerebras', 'openai', 'anthropi
   ok(`${p}`, !!err && /HTTP 401/.test(err.message) && /Invalid API Key/.test(err.message), err ? err.message : 'no error');
 }
 
+console.log('\nNames as the providers give them now:');
+{
+  const chat = (list) => list.filter((m) => !m.imageGen);
+  const gem = (id) => ({ name: `models/${id}`, displayName: id, supportedGenerationMethods: ['generateContent'] });
+  on([/generativelanguage/, respond(200, { models: ['gemini-4-carbon', 'gemini-helium', 'gemini-nano-banana-3', 'gemini-omni-flash', 'gemini-live-1', 'gemini-transcribe-1'].map(gem) })]);
+  const g = await F.gemini('k');
+  ok('Google\'s picture models are told apart by either of their names, and its video, live and speech ones left out',
+    ids(chat(g)).join() === 'cloud:gemini:gemini-4-carbon,cloud:gemini:gemini-helium' && ids(g.filter((m) => m.imageGen)).join() === 'cloud:gemini:gemini-nano-banana-3', ids(g).join());
+  on([/api\.openai\.com/, respond(200, { data: ['gpt-6.2-sol', 'gpt-live-1.2', 'gpt-realtime-translate', 'gpt-live-transcribe'].map((id, i) => ({ id, created: i })) })]);
+  ok('OpenAI\'s live and translating models are left out', ids(await F.openai('k')).join() === 'cloud:openai:gpt-6.2-sol');
+  const { chatIds } = sandbox.window.HCCloudModelFetch;
+  ok('the ids a question can be sent to: the ones that hold a conversation, the app\'s own first', chatIds('nvidia', ['nvidia/nv-embedqa-1b', 'a/one', 'nvidia/nvclip', 'b/two'], ['cloud:nvidia:b/two']).join() === 'b/two,a/one');
+}
+
 console.log(`\n${pass} passed, ${fail} failed  (asking each provider)`);
 process.exit(fail ? 1 : 0);

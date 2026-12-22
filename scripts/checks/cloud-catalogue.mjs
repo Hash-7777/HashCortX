@@ -69,6 +69,54 @@ console.log('A provider with a key is asked, and its answer kept:');
   ok('two asks at once make one request', asked === 4);
 }
 
+console.log('\nA list is asked for again once it is some hours old:');
+{
+  let asked = 0;
+  let answer = async () => [model('old')];
+  const { cat, tick } = setup({ groq: () => { asked++; return answer(); } });
+  const names = async () => (await cat.load('groq', 'k-age')).map((m) => m.value.split(':').pop()).join();
+  await names();
+  tick(C.FRESH_MS - 1);
+  ok('not a moment before', (await names()) === 'old' && asked === 1);
+  answer = async () => [model('old'), model('new')];
+  tick(1);
+  ok('then it is, and a model that came out since is offered', (await names()) === 'old,new' && asked === 2);
+  tick(C.FRESH_MS - 1);
+  await names();
+  ok('... and the wait starts over', asked === 2);
+  answer = async () => { throw new Error('offline'); };
+  tick(1);
+  ok('a provider that cannot be reached then leaves the list as it was, not the hand-written one', (await names()) === 'old,new' && asked === 3);
+  ok('... says so in Settings', cat.report().find((x) => x.provider === 'groq').state === 'error');
+  await names();
+  ok('... and is not asked again at every look', asked === 3);
+  ok('the wait is hours: long enough to cost nothing, short enough for a day', C.FRESH_MS >= 60 * 60 * 1000 && C.FRESH_MS <= 12 * 60 * 60 * 1000);
+}
+
+{
+  // A computer that keeps nothing between starts, its storage full or closed.
+  let t = 1000, down = false;
+  const forgetful = { seed: (p, f) => f, remember() {}, noteFailure() {}, failedRecently: () => false };
+  const cat = C.create({ fetchers: { groq: async () => { if (down) throw new Error('offline'); return [model('live')]; } }, memory: forgetful, fallback: { groq: [model('written')] }, visible: (l) => l, isBlocked: () => false, now: () => t });
+  const first = await cat.load('groq', 'k');
+  down = true; t += C.FRESH_MS;
+  const later = await cat.load('groq', 'k');
+  ok('the list held is kept by the catalogue itself, whatever storage kept', first[0].value === model('live').value && later === first);
+  const other = await cat.load('groq', 'another key');
+  ok('... and never shown for another key', other[0].value === model('written').value);
+}
+
+console.log('\nWithout a key nothing leaves the computer:');
+{
+  let asked = 0;
+  const { cat } = setup({ openrouter: async () => { asked++; return [{ value: 'cloud:openrouter:x', label: 'x' }]; } });
+  await cat.load('openrouter', '');
+  await cat.load('openrouter', '   ', { force: true });
+  ok('not even to a provider that lists its models to anybody', asked === 0 && cat.report().every((r) => r.state === 'no-key'));
+  await cat.load('openrouter', 'k');
+  ok('... which is asked as soon as there is one', asked === 1);
+}
+
 console.log('\nA provider that cannot be asked:');
 {
   let asked = 0;
@@ -121,6 +169,16 @@ console.log('\nThe app uses it:');
   ok('Update model lists forgets learnt limits and asks every provider again', /async function refreshModelLists\(\) \{\s*window\.HCModelLimits\.forgetLearned\(\);\s*await refreshCloudModelsFromAPIs\(\{ force: true \}\);/.test(app));
   ok('the menu leaves out models their provider said are gone', /const offeredModels = \(models\) => visibleCloudModels\(models\)\.filter\(m => !window\.HCModelRoutes\.isRetired\(m\.value\)\);/.test(app));
   ok('Settings has the button, and the pane redraws the report when it opens', /id="modelListsUpdate"/.test(src('core', 'settings', 'panel.html')) && /window\.HCSettingsModelLists\?\.render\(\);/.test(app));
+  // The menu's own rule, run as the app has it.
+  const rule = /const withChosen = ([\s\S]*?\]\);)/.exec(app);
+  const withChosen = rule && vm.runInNewContext(`(${rule[1].replace(/;$/, '')})`, { modelEl: { options: [{ value: 'a', dataset: {} }, { value: 'cloud:groq:gone', dataset: { baseLabel: 'Gone 1' } }] }, prettifyModelId: (v) => v.toUpperCase(), parseCloudModel: (v) => ({ modelId: v.split(':').pop() }), Array });
+  const left = withChosen ? withChosen([model('a')], 'groq', 'cloud:groq:gone') : [];
+  ok('a chosen model its provider no longer lists stays, marked, so nobody is moved to another without a word', left.length === 2 && left[1].value === 'cloud:groq:gone' && left[1].shortLabel === 'Gone 1 · no longer listed');
+  ok('... one still listed, one of another provider and a local one change nothing', !!withChosen && ['cloud:groq:a', 'cloud:openai:x', 'llama3:8b', ''].every((v) => withChosen([model('a')], 'groq', v).length === 1));
+  ok('... by its readable name when the menu no longer holds it', !!withChosen && withChosen([model('a')], 'groq', 'cloud:groq:other')[1].shortLabel === 'OTHER · no longer listed');
+  ok('... said once, however many lists leave it out', withChosen && withChosen(withChosen([model('a')], 'groq', 'cloud:groq:gone').slice(0, 1), 'groq', 'cloud:groq:gone')[1].shortLabel.match(/no longer listed/g).length === 1);
+  ok('... and the menu is built with it, for one list and for all of them', /withChosen\(offeredModels\(grp\.models\), grp\.provider, sel\)\.forEach/.test(app) && /withChosen\(listed, grp\.provider, chosen\)/.test(app));
+  ok('... which puts the choice back once every list is in', /if \(String\(chosen \|\| ""\)\.startsWith\("cloud:"\) && [^\n]*\) modelEl\.value = chosen;/.test(app) && /populateCloudModels\(current \|\| SAVED\.model\);/.test(app) && /populateCloudModels\(SAVED\.model\);/.test(app));
   const boot = src('boot.js');
   ok('it loads after the memory it uses and before the app', boot.indexOf("'/js/cloud-model-memory.js'") < boot.indexOf("'/js/cloud-catalogue.js'") && boot.indexOf("'/js/cloud-catalogue.js'") < boot.indexOf("'/js/app.js'"));
 }

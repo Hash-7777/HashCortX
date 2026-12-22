@@ -261,7 +261,8 @@ setx OLLAMA_KV_CACHE_TYPE q8_0</code>
       <div class="set-sec" data-api-group>Model lists</div>
       <div class="field model-lists" id="modelLists">
         <p class="lm-note">The model menu offers what each provider lists for your key, with each
-          model's own limits. The lists are asked for when the app starts and when a key changes.
+          model's own limits. The lists are asked for when the app starts, when a key changes,
+          and every six hours while the app is open.
           <b>Update model lists</b> asks every provider again now, and forgets the limits learnt
           from earlier refusals.</p>
         <div class="model-lists-row">
@@ -284,7 +285,7 @@ setx OLLAMA_KV_CACHE_TYPE q8_0</code>
         <input class="control" id="geminiKey" type="password" placeholder="AIzaSy…" spellcheck="false" autocomplete="off" />
       </div>
       <div class="field">
-        <label for="openaiKey">OpenAI API key <span class="field-note"><a class="key-link" href="https://platform.openai.com/api-keys">platform.openai.com</a> · GPT-4o, o3-mini</span></label>
+        <label for="openaiKey">OpenAI API key <span class="field-note"><a class="key-link" href="https://platform.openai.com/api-keys">platform.openai.com</a> · GPT-6</span></label>
         <input class="control" id="openaiKey" type="password" placeholder="sk-…" spellcheck="false" autocomplete="off" />
       </div>
       <div class="field">
@@ -296,11 +297,11 @@ setx OLLAMA_KV_CACHE_TYPE q8_0</code>
         <input class="control" id="moonshotKey" type="password" placeholder="sk-…" spellcheck="false" autocomplete="off" />
       </div>
       <div class="field">
-        <label for="deepseekKey">DeepSeek API key <span class="field-note"><a class="key-link" href="https://platform.deepseek.com/api_keys">platform.deepseek.com</a> · V3, R1</span></label>
+        <label for="deepseekKey">DeepSeek API key <span class="field-note"><a class="key-link" href="https://platform.deepseek.com/api_keys">platform.deepseek.com</a> · Flash, V4 Pro</span></label>
         <input class="control" id="deepseekKey" type="password" placeholder="sk-…" spellcheck="false" autocomplete="off" />
       </div>
       <div class="field">
-        <label for="mistralKey">Mistral AI API key <span class="field-note"><a class="key-link" href="https://console.mistral.ai/api-keys">console.mistral.ai</a> · Large, Codestral</span></label>
+        <label for="mistralKey">Mistral AI API key <span class="field-note"><a class="key-link" href="https://console.mistral.ai/api-keys">console.mistral.ai</a> · Large, Flash</span></label>
         <input class="control" id="mistralKey" type="password" placeholder="…" spellcheck="false" autocomplete="off" />
       </div>
       <div class="field">

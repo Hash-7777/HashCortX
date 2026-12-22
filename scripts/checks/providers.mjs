@@ -173,6 +173,7 @@ console.log('\nPictures go only to models that read them:');
   ok('every Claude model since the third generation', sees('anthropic', 'claude-sonnet-5') && sees('anthropic', 'claude-3-haiku-20240307') && blind('anthropic', 'claude-instant-1.2'));
   ok('every Gemini model, and Gemma 3 but not its smallest size', sees('gemini', 'gemini-3-flash') && sees('gemini', 'gemma-3-27b-it') && blind('gemini', 'gemma-3-1b-it') && blind('gemini', 'gemma-2-9b-it'));
   ok('the OpenAI models that take pictures', ['gpt-4o', 'gpt-4o-mini', 'gpt-4.1-nano', 'gpt-5', 'gpt-5-mini', 'o1', 'o3', 'o4-mini', 'chatgpt-4o-latest', 'gpt-4-turbo'].every((id) => sees('openai', id)));
+  ok('... every GPT-6, and not the cyber ones', ['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-luna', 'gpt-10-x'].every((id) => sees('openai', id)) && blind('openai', 'gpt-6.2-cyber') && sees('openrouter', 'openai/gpt-6-luna'));
   ok('...and not the ones that read words only', ['gpt-3.5-turbo', 'gpt-4', 'gpt-oss-120b', 'o1-mini', 'o3-mini'].every((id) => blind('openai', id)));
   ok('DeepSeek Flash, and none of the other DeepSeek models', sees('deepseek', 'deepseek-flash') && sees('deepseek', 'deepseek-v4-flash-vision-exp') && blind('deepseek', 'deepseek-v4-pro') && blind('deepseek', 'deepseek-chat') && blind('deepseek', 'deepseek-reasoner'));
   ok('Grok 4 and the Grok vision models, not Grok 3 or the code model', sees('xai', 'grok-4') && sees('xai', 'grok-4-fast-reasoning') && sees('xai', 'grok-2-vision-1212') && blind('xai', 'grok-3') && blind('xai', 'grok-code-fast-1'));
@@ -440,6 +441,13 @@ console.log('\nNo key travels in an address:');
     });
   }
   ok('no script builds an address with a key in it', found.length === 0, found.join(', '));
+}
+
+console.log('\nWhat a refusal says is a sentence or nothing:');
+{
+  const page = P.cloudHttpError('huggingface', 401, '<!DOCTYPE html><html><head><title>401</title></head></html>');
+  ok('a web page sent as an answer is not shown as one', !/DOCTYPE|</.test(page) && /rejected the API key/.test(page), page);
+  ok('Kimi lists its newest first', P.sortMoonshotModelIds(['kimi-k2.6', 'zz-new', 'kimi-k3', 'kimi-k3.1-pro']).join() === 'kimi-k3.1-pro,kimi-k3,kimi-k2.6,zz-new');
 }
 
 console.log(`\n${pass} passed, ${fail} failed  (src/js/providers.js)`);

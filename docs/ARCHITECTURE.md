@@ -72,28 +72,33 @@ HashCortX/
 │   │
 │   ├── data/                        content, not behaviour
 │   │   ├── prompts.js          281  every preset prompt and chip row
-│   │   ├── cloud-models.js     147  the fallback model catalogue
+│   │   ├── cloud-models.js     140  the fallback model catalogue
 │   │   └── swarm-templates.js  128  the Agent Swarm's starter teams
 │   │
 │   ├── js/                          app.js, and the pieces taken out of it and
 │   │   │                            out of the modes. Each piece is pure where
 │   │   │                            it can be and has a check file of its own
-│   │   ├── app.js            6,362  core: state, chat, agents, tools, providers
+│   │   ├── app.js            6,340  core: state, chat, agents, tools, providers
 │   │   ├── request-cap.js      139  the cap on cloud AI requests: 30 a minute, 6 at once
-│   │   ├── providers.js        610  each provider's endpoint and auth, plus
+│   │   ├── providers.js        617  each provider's endpoint and auth, plus
 │   │   │                            Moonshot's two hosts and account systems,
-│   │   │                            which three the app sends for itself,
+│   │   │                            which four the app sends for itself,
 │   │   │                            which models read pictures, and the
 │   │   │                            tokens each reports, cached ones apart
 │   │   ├── picture-make.js     115  what each provider that makes pictures is
 │   │   │                            sent, with the pictures to work from, and
 │   │   │                            how its pictures are read back
-│   │   ├── cloud-model-fetch.js 388 asking each provider what models it has,
+│   │   ├── cloud-model-fetch.js 398 asking each provider what models it has,
 │   │   │                            with each model's limits and whether
 │   │   │                            its list says it reads pictures
-│   │   ├── cloud-catalogue.js  113  keeping those lists, and what each provider
+│   │   ├── cloud-catalogue.js  134  keeping those lists, asking again once one
+│   │   │                            is six hours old, and what each provider
 │   │   │                            answered last time
-│   │   ├── model-limits.js     343  how long an answer each request asks for,
+│   │   ├── model-refresh.js    115  when to look: each half hour, on coming
+│   │   │                            back to the window, and once online again
+│   │   ├── key-test.js         118  Test, beside a key: asks each provider
+│   │   │                            something a wrong key is refused for
+│   │   ├── model-limits.js     349  how long an answer each request asks for,
 │   │   │                            the limits a provider names when it refuses,
 │   │   │                            what a conversation is sized by, and
 │   │   │                            whether a model can hold a whole job
@@ -143,12 +148,12 @@ HashCortX/
 │   │   ├── tool-text.js        559  a tool call a model wrote in its words, in
 │   │   │                            each of the ways local models write one,
 │   │   │                            its JSON broken by a file's text included
-│   │   ├── model-profile.js    191  what each model family needs: whether it
+│   │   ├── model-profile.js    205  what each model family needs: whether it
 │   │   │                            thinks, whether its thinking goes back
 │   │   │                            with tool work, the sampling it takes,
 │   │   │                            and whether it is rated strong enough
 │   │   │                            to start sub-agents
-│   │   ├── agent-shape.js      883  images, tools and tool results per provider,
+│   │   ├── agent-shape.js      892  images, tools and tool results per provider,
 │   │   │                            a model that cannot take tools held by
 │   │   │                            Ollama to one answer shape, or told them in
 │   │   │                            words, carrying on an answer that was
@@ -434,7 +439,7 @@ HashCortX/
 │           │                        app reads on its own
 │           ├── undo.js              saves what a file held, and puts it back
 │           │                        and, for Redo, an undone change again
-│           ├── provider-bridge.js   the three providers a web page cannot call,
+│           ├── provider-bridge.js   the four providers a web page cannot call,
 │           │                        sent by the app and read back as a Response
 │           ├── browser.js           HashGentic's link to the person's own Chrome,
 │           │                        nine commands by name
@@ -581,7 +586,7 @@ HashCortX/
 ├── scripts/run-checks.mjs           npm run check: runs the list in package.json
 │                                    several at a time, prints each whole, in order
 │
-├── scripts/checks/                  the automated frontend checks — 260 files,
+├── scripts/checks/                  the automated frontend checks — 261 files,
 │   │                                all loading the real source
 │   ├── syntax.mjs                   every loaded script parses
 │   ├── guard.mjs                    what the Permission Guard refuses,
@@ -727,18 +732,18 @@ This is the seam to respect when adding a mode: **never import across mode files
 
 ## Known architectural debt
 
-- `app.js` is still a 6,362-line monolith, down from 8,682. Out so far: the prompt library, the fallback model catalogue, two settings panes, the provider endpoints and model lists, the agent's context and request shapes, the reading of a streamed answer, and of a PubMed search's papers. What is left is mostly the send pipeline, message rendering and the agent loop, which are tied to the app's shared state rather than being separable pieces, and `scripts/checks/app-size.mjs` holds the ceiling so it cannot drift back.
+- `app.js` is still a 6,340-line monolith, down from 8,682. Out so far: the prompt library, the fallback model catalogue, two settings panes, the provider endpoints and model lists, the agent's context and request shapes, the reading of a streamed answer, and of a PubMed search's papers. What is left is mostly the send pipeline, message rendering and the agent loop, which are tied to the app's shared state rather than being separable pieces, and `scripts/checks/app-size.mjs` holds the ceiling so it cannot drift back.
 - The HashGentic mode is one closure of shared state holding most of its screen code; its separable pieces — terminal colour, export and file names — are out, and what is left needs restructuring rather than moving.
 - The header rework only touched normal chat, and six modes restyle the topbar without having been checked against it.
-- The frontend's automated coverage is `scripts/checks/` — 14,025 checks over retrieval, the Permission Guard, the agent loop, exports, layout, idle power, the native surface, the usage log, element lookups, diffs, undo, knowledge-base chunking, fetch addresses, cloud providers, module imports, markdown safety, agent request shapes, model identifiers, memory, the vector map, names that are called, functions used as values, and each mode's extracted pieces — the Forge plan gate, the generated ERP books, agent scheduling, the Finance charts, HashGentic's terminal, export and patching, and stream reading. They load the real source.
+- The frontend's automated coverage is `scripts/checks/` — 14,115 checks over retrieval, the Permission Guard, the agent loop, exports, layout, idle power, the native surface, the usage log, element lookups, diffs, undo, knowledge-base chunking, fetch addresses, cloud providers, module imports, markdown safety, agent request shapes, model identifiers, memory, the vector map, names that are called, functions used as values, and each mode's extracted pieces — the Forge plan gate, the generated ERP books, agent scheduling, the Finance charts, HashGentic's terminal, export and patching, and stream reading. They load the real source.
 - **`npm run models` asks each provider what still exists.** The fallback
   catalogue in `src/data/cloud-models.js` is what the picker shows before any
   provider has been asked, and it is a table of other people's decisions.
-  Measured twice, three weeks apart: seven of the eight OpenRouter entries were
-  dead both times, so a first run offered eight free models of which seven
-  failed on use. OpenRouter, SambaNova and NVIDIA publish their catalogues with
-  no key; the rest are checked when a key is in the environment, and it says
-  which it could not check. Not in CI — it needs the network.
+  Some of it had been retired each time this was run. OpenRouter, SambaNova and
+  NVIDIA publish their catalogues with no key; the rest are read from the page
+  each publishes about its models, or from its catalogue when a key is in the
+  environment, and it says which of the two it went by. Not in CI — it needs
+  the network.
 - **`npm run align` measures every button.** An icon button drawn 28px tall
   kept the app's general button padding, leaving 8px of room inside it for a
   15px mark: the mark could not fit, so centring it had nothing to centre in

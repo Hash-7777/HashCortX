@@ -199,6 +199,7 @@
     '/js/model-limits.js',
     '/js/chat/trim.js',
     '/js/cloud-catalogue.js',
+    '/js/key-test.js',
     '/js/model-refresh.js',
     '/js/cloud-model-fetch.js',
     '/js/memory.js',

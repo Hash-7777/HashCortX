@@ -20,10 +20,11 @@
 //
 // THIS IS NEARLY FREE, and that is by design rather than by luck. Asking again
 // goes through js/cloud-catalogue.js, which keeps each provider's answer for
-// the key it was asked with — so a provider that answered is not asked a
-// second time, there is no request, and nothing is sent. Only a provider whose
-// list did NOT arrive is really asked again, and that one waits out its own
-// pause first. Coming back to the window a hundred times costs nothing.
+// the key it was asked with until it is some hours old (FRESH_MS there), so a
+// provider that answered lately is not asked, there is no request, and nothing
+// is sent. Really asked are a provider whose list is older than that and one
+// whose list did NOT arrive, which waits out its own pause first. Coming back
+// to the window a hundred times in an hour costs nothing.
 //
 // A pass is never allowed closer than MIN_GAP_MS to the one before it, so a
 // window being dragged between screens, or a machine flapping on and off a
@@ -46,7 +47,7 @@
 
   /**
    * deps:
-   *   refresh   () => Promise, asks every provider again (cached ones cost nothing)
+   *   refresh   () => Promise, asks every provider again (one that answered lately costs nothing)
    *   failed    () => whether the last pass left any provider without a list
    *   on        (event, handler) => void, how to listen — window or document
    *   now       () => the time in milliseconds

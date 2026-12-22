@@ -57,6 +57,14 @@ console.log('\nThe cheap version of a model is not the model:');
       F.rankOf(`madeup-frontier-model-${word}`) < F.rankOf('gpt-4o')));
 }
 
+console.log('\nToday\'s families are known too:');
+{
+  const best = ['gpt-6.3-astra', 'gpt-6.2-sol', 'claude-opus-5-6', 'claude-fable-5-2', 'gemini-4-carbon', 'gemini-4-neon', 'kimi-k3.1-pro', 'deepseek-v4-pro', 'glm-5.3'];
+  ok('the strongest of each maker rank first', best.every((m) => F.tierOf(m) === 'frontier'), best.filter((m) => F.tierOf(m) !== 'frontier').join());
+  const quick = ['gpt-6-luna', 'gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'kimi-k3.2-flash', 'deepseek-flash', 'glm-5.3-flash', 'claude-haiku-5-5'];
+  ok('... and their small and quick ones do not', quick.every((m) => ['large', 'medium'].includes(F.tierOf(m))), quick.map((m) => `${m} ${F.tierOf(m)}`).join());
+}
+
 console.log('\nAnd a bigger model outranks a smaller one:');
 {
   ok('frontier beats large', F.rankOf('gpt-4o') > F.rankOf('llama-3.3-70b'));

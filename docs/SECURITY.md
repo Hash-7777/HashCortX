@@ -42,7 +42,7 @@ Reading that bundle and deleting it are the only two Keychain commands the app r
 - Keys sit on disk **in plain text**, inside a directory only this app writes to.
 - They are protected by your macOS user account and filesystem permissions, **not by encryption**.
 - Any process running as your user can read them. That is the same exposure as a `.env` file, and weaker than the Keychain.
-- The JavaScript layer **does** hold the raw key in memory, and for most providers the renderer makes the HTTPS call directly. The exceptions are SambaNova, NVIDIA and a Kimi Code key, whose servers refuse a web page: for those the key is handed to Rust for that one request, put into one header to one fixed host, and neither logged nor kept (see *Three providers are called from Rust* below).
+- The JavaScript layer **does** hold the raw key in memory, and for most providers the renderer makes the HTTPS call directly. The exceptions are SambaNova, NVIDIA, Cloudflare and a Kimi Code key, whose servers refuse a web page: for those the key is handed to Rust for that one request, put into one header to one fixed host, and neither logged nor kept (see *Four providers are called from Rust* below).
 
 Code signing is on the roadmap. Once the build is signed, Keychain storage becomes practical again and this section will change.
 
@@ -328,7 +328,7 @@ It is bounded. Every entry is one line: control characters, and characters that 
 
 Defined in `src-tauri/tauri.conf.json`, and checked by `scripts/checks/csp.mjs` so a rule cannot be widened without a test failing.
 
-`connect-src` is restricted to AI provider endpoints, the app's own channel to its native side (`ipc:` and `http://ipc.localhost`, which it uses to call Rust commands, and which `connect-src` has to name because it replaces `default-src` for connections), the grounding backends (Tavily, Google Programmable Search, Wikipedia, Europe PMC, DuckDuckGo), Openverse's image search for the websites the Agent Swarm and HashGentic build, the Python runtime's own path on jsDelivr, and Ollama. `object-src`, `base-uri`, `form-action` and `frame-src` are `'none'`, since nothing in the app uses a plugin, a `<base>`, a submitted form or a frame, and no stylesheet or font comes from another host. It does not list SambaNova, NVIDIA or Kimi Code: the page never calls them (see *Three providers are called from Rust* below), and `providers.mjs` fails if one of their hosts is added.
+`connect-src` is restricted to AI provider endpoints, the app's own channel to its native side (`ipc:` and `http://ipc.localhost`, which it uses to call Rust commands, and which `connect-src` has to name because it replaces `default-src` for connections), the grounding backends (Tavily, Google Programmable Search, Wikipedia, Europe PMC, DuckDuckGo), Openverse's image search for the websites the Agent Swarm and HashGentic build, the Python runtime's own path on jsDelivr, and Ollama. `object-src`, `base-uri`, `form-action` and `frame-src` are `'none'`, since nothing in the app uses a plugin, a `<base>`, a submitted form or a frame, and no stylesheet or font comes from another host. It does not list SambaNova, NVIDIA or Kimi Code: the page never calls them (see *Four providers are called from Rust* below), and `providers.mjs` fails if one of their hosts is added.
 
 ### The policy and the code have to name the same host
 
@@ -369,18 +369,18 @@ Nothing in the app ever means to replace its page with another address, so `src-
 
 A link a person clicks opens in the system browser instead, from `src/platform/index.js`: only a real click of the left or the middle button, only a web or mail address, and nothing on the app's own origin. `links.mjs` holds which clicks open what; the Rust side has its own tests for which addresses are the app's.
 
-### Three providers are called from Rust
+### Four providers are called from Rust
 
-A browser asks a server's permission before sending a request from a web page, and SambaNova, NVIDIA and Kimi Code answer without granting it. Inside the app every request is a web page's request, so theirs were never sent. `src-tauri/src/commands/provider.rs` sends them instead, through `HC.providerBridge` in `src/platform/tauri/provider-bridge.js`.
+A browser asks a server's permission before sending a request from a web page, and SambaNova, NVIDIA, Cloudflare and Kimi Code answer without granting it. Inside the app every request is a web page's request, so theirs were never sent. `src-tauri/src/commands/provider.rs` sends them instead, through `HC.providerBridge` in `src/platform/tauri/provider-bridge.js`.
 
 This does not give the page a way onto the network, and it is built so that it cannot become one:
 
-- **The caller names a provider and a route, never an address.** The six endpoints — chat and model list for each of the three — are written in one table in Rust. No host, path, query or header comes from the renderer, so nothing the renderer sends can aim the request anywhere else. A test fails if the table gains a host.
+- **The caller names a provider and a route, never an address.** The eight endpoints — chat and model list for each of the four — are written in Rust. No host, query or header comes from the renderer, and of a path only the Cloudflare account it names, which must be exactly thirty-two characters of 0-9 and a-f, so nothing the renderer sends can aim the request anywhere else. A test fails if the table gains a host.
 - **What goes out is checked.** The key must be visible ASCII and of a plausible length, so it cannot carry a second header. A chat request must be one JSON object of bounded size; a model-list request carries no body.
 - **What comes back is bounded.** No redirect is followed. The reply is capped, the connection has a deadline, TLS is the platform's own and checks the certificate against the fixed host, and at most sixteen of these requests can be open at once.
 - **It runs off the main thread,** so a long answer does not freeze the window, and a stopped request is dropped at its next read.
 
-What it cannot do: it does not hide the key from the renderer, which already holds it, and it cannot stop a compromised page from spending your quota at those three providers — the same as it could at any other.
+What it cannot do: it does not hide the key from the renderer, which already holds it, and it cannot stop a compromised page from spending your quota at those four providers — the same as it could at any other.
 
 The same command reaches **another model app on this computer** (`src/js/local-apps.js`). For that the caller names only a port, a number from 1024 up: the host is always this computer, `127.0.0.1`, and the path is one of two written in Rust, the model list and the chat. It sends no key unless one is given. A test holds the host and the two paths whatever the port.
 
@@ -450,12 +450,14 @@ Asked to use a TV, HashGentic has one tool for it (`src-tauri/src/tv/`, `src/js/
 
 ## Network behaviour
 
-- **No backend server.** Every AI request goes to the provider you configured, from the renderer or — for the three above — from the app itself. There is no HashCortx intermediary, because there is no HashCortx infrastructure.
+- **No backend server.** Every AI request goes to the provider you configured, from the renderer or — for the four above — from the app itself. There is no HashCortx intermediary, because there is no HashCortx infrastructure.
 - **A task stays on the side you chose, this computer or the cloud.** The Agent Swarm, 3D Forge and the ERP switch to another model when one fails. A task on a local model — Ollama's, or another local app's — is only ever handed to another local model, and a task on a cloud model only to another cloud model, never to one on this computer, so a cloud task cannot start loading a model on your machine. If none on that side can take it the run stops with the error. A new Swarm team is designed only from the models on the side of the one you picked for the design, and the picker for asking one of its agents for a change lists that agent's side only. A task on a cloud model may move to another provider you have configured; the run's trace names each switch. Chat switches only from one cloud model to another, and says so in the reply; a chat on an Ollama model never switches. HashGentic on a local model never switches either (`src/js/code/router.js`); on a cloud model it may move to another cloud provider you have configured, never to a model on this computer, says each move in the conversation and the trace, and while a picture is being sent never moves to a model that cannot read one. When no model can answer, the message begins with the model you chose and what it said.
 - **A key travels in a request header, never in the address.** A failed request's address is printed to the web view's console, so no request the app makes carries a key in it; Google's keys go in its own `x-goog-api-key` header. `scripts/checks/providers.mjs` reads every script the app ships and fails on an address built with a key.
 - **No telemetry.** No analytics, no usage reporting, no crash reporting.
 - **No accounts.** Nothing to sign up for.
-- **No auto-updater.** The app never reaches out on its own.
+- **No auto-updater.** The app never looks for a new version of itself.
+- **Model lists are asked for from the providers you have a key for, and nobody else.** When the app starts, when a key changes, and once a list is six hours old while the app is open (`src/js/cloud-catalogue.js`), each of those providers is asked which models it has. The request carries your key and nothing you wrote. With no cloud key saved, none is sent.
+- **Test, beside a key, sends the key to its own provider only** (`src/js/key-test.js`). It asks for the model list, for something about the key itself, or sends a question with no words in it, which the provider refuses before any model runs. A provider whose list is given to anybody is never taken as proof that a key is right.
 - **Air-gapped capable, with one exception.** With Ollama, chat, the coding agent, the knowledge base, 3D Forge and spreadsheet import all work with the network off. **The Python sandbox does not** — Pyodide fetches its CPython runtime, and the packages it bundles (pandas, numpy, matplotlib), from jsDelivr on first use, and those are far too large to ship. That is the only reason `script-src` and `connect-src` still name a CDN. The three packages Pyodide does not bundle — python-docx, openpyxl and reportlab — ship with the app in `src/wheels/` and install from its own origin, so the sandbox needs the network for its runtime and nothing else.
 
   3D Forge's three.js and its loaders, and spreadsheet import's SheetJS, are vendored in `src/js/vendor/` and load from disk.

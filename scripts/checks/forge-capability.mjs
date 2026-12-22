@@ -119,5 +119,12 @@ console.log('\n"gemini" is not "mini":');
   ok('... and a Gemini Pro outranks a Gemini Flash', C.strengthOf('cloud:gemini:gemini-3.1-pro-preview', 'Gemini 3.1 Pro Preview', true) > C.strengthOf('cloud:gemini:gemini-3.5-flash', 'Gemini 3.5 Flash', true));
 }
 
+console.log('\nToday\'s families:');
+{
+  const st = (m) => C.strengthOf(m, '', true);
+  ok('of one maker, the strongest model comes before its quick one', [['gpt-6.3-astra', 'gpt-6-luna'], ['claude-fable-5-2', 'claude-haiku-5-5'], ['gemini-4-carbon', 'gemini-3.8-flash'], ['kimi-k3.1-pro', 'kimi-k3.2-flash']].every(([a, b]) => st(a) > st(b)));
+  ok('a quick one is not expected to hold a shape', C.geometryVerdict('cloud:openai:gpt-6-luna', '').verdict === 'no');
+}
+
 console.log(`\n${pass} passed, ${fail} failed  (src/js/forge/capability.js)\n`);
 process.exit(fail === 0 ? 0 : 1);

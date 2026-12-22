@@ -3,7 +3,8 @@
 //
 // What the model menu offers is what each provider says it has. This keeps
 // those lists: it asks a provider when there is a key to ask with, keeps the
-// answer for that key, waits a little after a failure before asking again,
+// answer for that key until it is some hours old, waits a little after a
+// failure before asking again,
 // and records for each provider what happened the last time — how many
 // models came back, or why none did — so Settings can say so instead of the
 // menu quietly falling back to a list written by hand.
@@ -25,6 +26,15 @@
   'use strict';
 
   /**
+   * How long a list stands before its provider is asked again. An answer used
+   * to be kept until the app was closed, so one left open for days never
+   * offered a model that had come out since, nor dropped one that had gone.
+   * js/model-refresh.js looks every half hour and whenever the window comes
+   * back; this decides whether that look sends anything.
+   */
+  const FRESH_MS = 6 * 60 * 60 * 1000;
+
+  /**
    * deps:
    *   fetchers   provider → async (key) => models
    *   memory     js/cloud-model-memory.js — what each provider said last time
@@ -38,6 +48,7 @@
     const now = deps.now || (() => Date.now());
     const cache = {};
     const keyAt = {};
+    const heldAt = {};
     const inflight = {};
     const reports = {};
 
@@ -47,17 +58,24 @@
       for (const m of models || []) deps.limits.remember(m.value, m);
     };
 
+    /** The hand-written models of a provider, the ones most likely to answer anyone. */
+    const written = (provider) => (deps.fallback && deps.fallback[provider]) || [];
+
     /** What a provider's list starts as: what it last said, else the hand-written one — or nothing, if it is blocked. */
     function seed(provider) {
       if (deps.isBlocked(provider)) return [];
-      const models = deps.memory.seed(provider, (deps.fallback && deps.fallback[provider]) || []);
+      const models = deps.memory.seed(provider, written(provider));
       register(models);
       return models;
     }
 
+    /** The list this key was given, however old. It stays on the menu until a newer one arrives. */
+    const held = (provider, key) => (cache[provider] && keyAt[provider] === key ? cache[provider] : null);
+
     /**
-     * A provider's list for this key. `force` asks again even when there is
-     * an answer for this key, or a failure moments ago — Update model lists.
+     * A provider's list for this key, asked for again once it is FRESH_MS
+     * old. `force` asks again whatever its age, or a failure moments ago —
+     * Update model lists.
      */
     async function load(provider, apiKey, options = {}) {
       const key = String(apiKey || '').trim();
@@ -65,14 +83,16 @@
         record(provider, { state: 'blocked', count: 0 });
         return [];
       }
-      // OpenRouter lists its models without a key; everyone else needs one.
-      if (!key && provider !== 'openrouter') {
+      // Without a key nothing is sent, not even to a provider that would
+      // answer: its models are not offered until there is one.
+      if (!key) {
         record(provider, { state: 'no-key', count: 0 });
         return seed(provider);
       }
-      if (!options.force && cache[provider] && keyAt[provider] === key) return cache[provider];
+      const have = held(provider, key);
+      if (!options.force && have && now() - heldAt[provider] < FRESH_MS) return have;
       if (inflight[provider]) return inflight[provider];
-      if (!options.force && deps.memory.failedRecently(provider, key)) return seed(provider);
+      if (!options.force && deps.memory.failedRecently(provider, key)) return have || seed(provider);
       const fetcher = deps.fetchers[provider];
       if (!fetcher) return seed(provider);
       const pending = (async () => {
@@ -83,6 +103,7 @@
           if (models.length) {
             cache[provider] = models;
             keyAt[provider] = key;
+            heldAt[provider] = now();
             deps.memory.remember(provider, models);
             register(models);
             record(provider, { state: 'ok', count: models.length, note });
@@ -90,11 +111,11 @@
           }
           deps.memory.noteFailure(provider, key);
           record(provider, { state: 'empty', count: 0, note });
-          return seed(provider);
+          return held(provider, key) || seed(provider);
         } catch (err) {
           deps.memory.noteFailure(provider, key);
           record(provider, { state: 'error', count: 0, error: String((err && err.message) || err) });
-          return seed(provider);
+          return held(provider, key) || seed(provider);
         } finally {
           inflight[provider] = null;
         }
@@ -106,8 +127,8 @@
     /** What happened the last time each provider was asked. */
     const report = () => Object.values(reports).map((r) => ({ ...r }));
 
-    return { load, seed, report };
+    return { load, seed, written, report };
   }
 
-  window.HCCloudCatalogue = { create };
+  window.HCCloudCatalogue = { create, FRESH_MS };
 })();

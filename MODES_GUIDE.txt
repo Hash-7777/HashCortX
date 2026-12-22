@@ -13,8 +13,14 @@ model menu, so you can move between them freely.
 ──────────────────────────────────────────────────────────────
 Talk to any model you have a key for: Groq, Gemini, OpenAI,
 Anthropic, Moonshot (Kimi), DeepSeek, Mistral, Cerebras,
-SambaNova, OpenRouter and NVIDIA. Or run a model on this
-computer through Ollama or another local model app.
+SambaNova, OpenRouter, NVIDIA, xAI, Together, Fireworks, Z.ai,
+Qwen, Hugging Face, DeepInfra, Novita, Venice and Cloudflare.
+Or run a model on this computer through Ollama or another local
+model app.
+
+The model menu is each provider's own list, asked for again
+every six hours while the app is open. Test, beside a key in
+Settings, says whether the key works, at no cost.
 
 Chats keep projects, attachments, memory (with its own switch
 in Settings) and a local knowledge base. Type / in the box for

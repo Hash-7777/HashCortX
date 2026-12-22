@@ -73,8 +73,9 @@ npm run tauri build
   as any other. `npm run bench:coder -- --smoke` checks the
   loop itself in seconds, with no model.
   `npm run models` asks each provider whether the models listed in
-  `src/data/cloud-models.js` still exist — OpenRouter, SambaNova and NVIDIA
-  answer without a key, and the rest are checked when their key is in the
+  `src/data/cloud-models.js` still exist. It needs no key: OpenRouter,
+  SambaNova and NVIDIA answer without one, and the rest are read from the page
+  each publishes about its models, or from its list when its key is in the
   environment. Run it before a release: that list is other people's decisions
   and it goes stale on their schedule.
 - Expect review feedback. Drive-by PRs that ignore the architecture rules above will be closed.

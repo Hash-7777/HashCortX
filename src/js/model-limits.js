@@ -229,11 +229,17 @@
    * A request body, sized for its model. `shape` is how the body is laid out:
    * 'openai' (every provider speaking the OpenAI API), 'anthropic' or
    * 'gemini'. Sets the longest answer that fits, takes out parameters the
-   * model has refused, and returns the body.
+   * model has refused or its maker's guide says it refuses
+   * (js/model-profile.js), and returns the body.
    */
   function fitBody(shape, value, body, now = Date.now(), store = defaultStore()) {
     if (!body || typeof body !== 'object') return body;
     const info = infoOf(value, now, store);
+    const P = typeof window !== 'undefined' && window.HCModelProfile;
+    if (P && P.of(value).sampling.send === false) {
+      for (const p of ['temperature', 'top_p', 'top_k']) delete body[p];
+      if (body.generationConfig) delete body.generationConfig.temperature;
+    }
     const input = estimateTokens([body.messages, body.contents, body.system, body.systemInstruction, body.tools]);
     const max = room(value, input, now, store);
     // A question that leaves no room for an answer is sent without a limit,

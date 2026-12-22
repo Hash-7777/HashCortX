@@ -47,7 +47,7 @@
    * provider's line-up.
    */
   const SMALL_VARIANT =
-    /(^|[-_ ./:])(mini|flash|lite|instant|small|tiny|haiku|nano|micro)([-_ ./:]|$)/;
+    /(^|[-_ ./:])(mini|flash|lite|instant|small|tiny|haiku|nano|micro|luna)([-_ ./:]|$)/;
 
   /** Split `cloud:provider:model-id` — the model id may contain colons. */
   function parseCloudModel(val) {
@@ -140,8 +140,8 @@
     // token, bounded by a separator or the end of the name — `gpt-4o-mini`
     // matches, `gemini-2.5-pro` does not.
     if (SMALL_VARIANT.test(s)) return MODEL_TIER.small;
-    if (/gpt-4o|claude-4|gemini-2\.5-pro|kimi-k(?:1\.5|2(?:\.|-))|deepseek-v3|llama-4-maverick|405b|253b|235b|120b/i.test(s)) return MODEL_TIER.frontier;
-    if (/gpt-4|claude-3\.5|gemini-pro|qwen3-235|120b|70b|maverick|nemotron-ultra/i.test(s)) return MODEL_TIER.strong;
+    if (/gpt-(?:4o|[5-9])|claude-(?:4|opus|fable|mythos)|gemini-[\d.]+-(?:pro|carbon|neon)|kimi-k(?:1\.5|2(?:\.|-)|3)|deepseek-v[34]|glm-5|llama-4-maverick|405b|253b|235b|120b/i.test(s)) return MODEL_TIER.frontier;
+    if (/gpt-4|claude-3\.5|sonnet|gemini-(?:pro|helium|4-hydrogen)|mistral-large|qwen3-235|120b|70b|maverick|nemotron-ultra/i.test(s)) return MODEL_TIER.strong;
     if (/70b|llama-3\.3|qwen3-72|nemotron-70/i.test(s)) return MODEL_TIER.capable;
     if (/32b|40b|deepseek-r1-distill|qwen2\.5-32/i.test(s)) return MODEL_TIER.moderate;
     if (/8b|7b|3b/i.test(s)) return MODEL_TIER.small;
