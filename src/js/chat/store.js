@@ -1,7 +1,7 @@
 // ==============================================================
 // Where conversations are kept
 //
-// The conversations of Chats, HashCoder and 3D Forge were each one value
+// The conversations of Chats, HashGentic and 3D Forge were each one value
 // in localStorage, which holds a few megabytes for the whole app, the provider
 // keys included. Long conversations and the pictures in them fill it, and then
 // nothing more is kept.

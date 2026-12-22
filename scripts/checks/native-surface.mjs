@@ -28,12 +28,12 @@ const ALLOWED = new Map([
   ['platform/tauri/guard.js', 'the Permission Guard; writes the audit log'],
   ['platform/tauri/undo.js', 'saves and restores what a file held before a change — no model can call it, every path starts with the user clicking Undo, and a restore still goes through fs_write_file and the denylist'],
   ['platform/tauri/save.js', 'writes an export to the disk — no model can call it, every path starts with the user clicking Export and naming a file in the native dialog, and the write still passes the denylist in export_write_file'],
-  ['platform/tauri/hashcoder.js', 'the agent tools — every one gated by HC.guard.request first'],
+  ['platform/tauri/hashgentic.js', 'the agent tools — every one gated by HC.guard.request first'],
   ['platform/tauri/keychain.js', 'one-time migration out of the old Keychain'],
   ['platform/tauri/provider-bridge.js', 'sends a chat or model-list request for the three providers whose servers refuse a web page. It names a provider and a route; the address is a fixed row in src-tauri/src/commands/provider.rs, so no caller can aim it at a host, path or header of its own'],
-  ['platform/tauri/browser.js', 'HashCoder\'s link to the person\'s own Chrome, by command name: Settings connects Chrome and keeps the site list, and HashCoder\'s browser tool sends its steps. Every step is checked against the person\'s list in Rust (src-tauri/src/commands/browser) before it reaches Chrome'],
-  ['js/code/film.js', 'HashCoder\'s film tools: looking at a film is asked of the Permission Guard as a read, and making one or its music as a write, before anything native is called; a chapter of the guide is text kept in the app and touches no file. Every folder and sound is checked again in Rust against the open project (src-tauri/src/film/mod.rs)'],
-  ['js/code/tv.js', 'HashCoder\'s TV tool. What it may ask of a TV is a fixed list in src-tauri/src/tv, at an address of the home network only. The native side says which of it the person is asked about and does nothing until it is called again as approved, which this does only after the Permission Guard said yes'],
+  ['platform/tauri/browser.js', 'HashGentic\'s link to the person\'s own Chrome, by command name: Settings connects Chrome and keeps the site list, and HashGentic\'s browser tool sends its steps. Every step is checked against the person\'s list in Rust (src-tauri/src/commands/browser) before it reaches Chrome'],
+  ['js/code/film.js', 'HashGentic\'s film tools: looking at a film is asked of the Permission Guard as a read, and making one or its music as a write, before anything native is called; a chapter of the guide is text kept in the app and touches no file. Every folder and sound is checked again in Rust against the open project (src-tauri/src/film/mod.rs)'],
+  ['js/code/tv.js', 'HashGentic\'s TV tool. What it may ask of a TV is a fixed list in src-tauri/src/tv, at an address of the home network only. The native side says which of it the person is asked about and does nothing until it is called again as approved, which this does only after the Permission Guard said yes'],
   ['js/code/skills.js', 'the names and guides of the skills in the open project and in the person\'s own folder. src-tauri/src/commands/skills.rs reads those folders and nothing else, only text, and never writes'],
   ['main.js', 'window geometry and lifecycle at boot'],
   ['js/app.js', 'checking whether a host resolves off-device before a request is allowed to leave, and opening a hardcoded ecosystem link in the browser'],
@@ -126,8 +126,8 @@ console.log('\nThe agent tools are gated:');
   // question, which is what reading a PDF does: ask once, then either read the
   // bytes or read the text. What matters is that no method touches Rust
   // without having asked, and that is what this reads.
-  const hashcoder = readFileSync(join(srcDir, 'platform', 'tauri', 'hashcoder.js'), 'utf8');
-  const methods = [...hashcoder.matchAll(
+  const hashgentic = readFileSync(join(srcDir, 'platform', 'tauri', 'hashgentic.js'), 'utf8');
+  const methods = [...hashgentic.matchAll(
     /\n    (?:async )?([A-Za-z]\w*)\((?:[^)]*)\)\s*\{([\s\S]*?)\n    \},/g,
   )];
   check(`the tool methods are readable (${methods.length} found)`, methods.length > 5);
@@ -221,7 +221,7 @@ console.log('\nThe guard is shown the whole action, not half of it:');
   // A shell command's working directory is chosen by the model and decides
   // what every relative path in that command means. The dialog used to show
   // only the command, so approving `rm output.o` said nothing about which
-  // folder was about to lose a file. Loading the REAL hashcoder.js and
+  // folder was about to lose a file. Loading the REAL hashgentic.js and
   // recording what the guard is handed is the only way to check that.
   const asked = [];
   const sandbox = {
@@ -235,8 +235,8 @@ console.log('\nThe guard is shown the whole action, not half of it:');
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
-  vm.runInContext(readFileSync(join(srcDir, 'platform', 'tauri', 'hashcoder.js'), 'utf8'),
-    sandbox, { filename: 'hashcoder.js' });
+  vm.runInContext(readFileSync(join(srcDir, 'platform', 'tauri', 'hashgentic.js'), 'utf8'),
+    sandbox, { filename: 'hashgentic.js' });
 
   await sandbox.HC.code.shellRun('rm', ['output.o'], '/Users/x/other-project', 'cleaning up');
   const withCwd = asked.at(-1);
@@ -272,10 +272,10 @@ console.log('\nEvery tool Coder hands to chat is a tool chat has:');
   // which the model reads as a failure and works around. So a delegated tool
   // whose name drifts does not break loudly — the feature just stops being
   // available, which is this repo's oldest defect wearing a new hat.
-  const hashcoder = readFileSync(join(srcDir, 'platform', 'tauri', 'hashcoder.js'), 'utf8');
+  const hashgentic = readFileSync(join(srcDir, 'platform', 'tauri', 'hashgentic.js'), 'utf8');
   const app = readFileSync(join(srcDir, 'js', 'app.js'), 'utf8');
 
-  const delegated = [...hashcoder.matchAll(/viaChatTool\(\s*'([a-z_]+)'/g)].map((m) => m[1]);
+  const delegated = [...hashgentic.matchAll(/viaChatTool\(\s*'([a-z_]+)'/g)].map((m) => m[1]);
   check('Coder delegates at least one tool to chat', delegated.length > 0);
 
   const table = /const AGENT_TOOLS = \{([\s\S]*?)\n  \};/.exec(app)?.[1] || '';

@@ -1,6 +1,6 @@
 // ============================================================
 // The Coder's tools as a model is offered them, and where its commands run —
-// src/platform/tauri/hashcoder.js toolList. Run with: npm run check:code-tools
+// src/platform/tauri/hashgentic.js toolList. Run with: npm run check:code-tools
 // ============================================================
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +20,7 @@ const sandbox = { window: {}, console, JSON, Object, Array, String, Number, Math
 sandbox.HC = sandbox.window.HC = {};
 vm.createContext(sandbox);
 vm.runInContext(src('js', 'model-profile.js'), sandbox, { filename: 'model-profile.js' });
-vm.runInContext(src('platform', 'tauri', 'hashcoder.js'), sandbox, { filename: 'hashcoder.js' });
+vm.runInContext(src('platform', 'tauri', 'hashgentic.js'), sandbox, { filename: 'hashgentic.js' });
 const HC = sandbox.window.HC;
 const byNameOf = (tools, n) => tools.find((t) => t.function.name === n);
 
@@ -72,14 +72,14 @@ console.log('\nA small local model:');
   ok('a cloud model is never treated as small', /\/\^cloud:\/\.test\(model\) \? null/.test(mode) && /const size = HC\?\.code\?\.sizeOf\?\.\(info\?\.billions \?\? window\.HCCodeLight\?\.billionsInName\(model\)\) \|\| 'full', light = /.test(mode));
 }
 
-console.log('\nThe size of a model decides how HashCoder is set up for it:');
+console.log('\nThe size of a model decides how HashGentic is set up for it:');
 {
   const sizes = [[null, 'full'], [undefined, 'full'], [0, 'full'], [1.5, 'small'], [3.1, 'small'], [4.9, 'small'], [5, 'mid'], [7.6, 'mid'], [14.8, 'mid'], [15, 'full'], [32, 'full']];
   ok('under 5 billion small, under 15 mid-sized, larger or unknown given everything', sizes.every(([b, want]) => HC.code.sizeOf(b) === want),
     sizes.filter(([b, want]) => HC.code.sizeOf(b) !== want).map(([b]) => b).join());
   const list = HC.code.toolList();
   ok('a larger model is offered every tool and the full instructions', HC.code.toolsFor('full', list, '') === list && HC.code.promptFor('full', true) === HC.code.SYSTEM_PROMPT);
-  ok('...which mention long-term memory only while HashCoder may use it', !/remember_fact/.test(HC.code.promptFor('full')) && /remember_fact \/ recall_facts/.test(HC.code.promptFor('full', true)) && /REASONING:/.test(HC.code.promptFor('full')));
+  ok('...which mention long-term memory only while HashGentic may use it', !/remember_fact/.test(HC.code.promptFor('full')) && /remember_fact \/ recall_facts/.test(HC.code.promptFor('full', true)) && /REASONING:/.test(HC.code.promptFor('full')));
 }
 
 console.log('\nA change and its check in one call:');
@@ -208,7 +208,7 @@ console.log('\nWhat a search by file name tells the model:');
   ok('no number a model could read as no match', !JSON.stringify(found).includes('score'));
   const none = HC.code.namesFound([], 'getUsr');
   ok('nothing found: it says the search is by name, and which tool looks inside files', none.files.length === 0 && /No file is named like "getUsr"/.test(none.note) && /grep_code/.test(none.note));
-  ok('the tool uses it, and says so in its description', /HC\.code\.namesFound\(await HC\.invoke\('fs_fuzzy_find'/.test(src('platform', 'tauri', 'hashcoder.js'))
+  ok('the tool uses it, and says so in its description', /HC\.code\.namesFound\(await HC\.invoke\('fs_fuzzy_find'/.test(src('platform', 'tauri', 'hashgentic.js'))
     && /names only: to find text inside files, use grep_code/.test(HC.code.TOOL_DEFINITIONS.find((t) => t.name === 'fuzzy_find').description));
 }
 
@@ -221,7 +221,7 @@ console.log('\nWhat a search inside the files tells the model:');
     && /No line in these files contains "calculateTax", so nothing is known about it yet\. Search a shorter word from it, such as "tax" or "calculate", or list_dir the project, before you answer or change anything\./.test(none.note), none.note);
   ok('... or a different word, for a word with no parts', /Search a different word, or list_dir/.test(HC.code.linesFound([], 'tax').note));
   ok('an answer that is not a list is passed on as it is', HC.code.linesFound('error', 'x') === 'error');
-  ok('the tool uses it', /const raw = await HC\.invoke\('fs_grep', \{ dir, pattern, fileExt, skip \}\);/.test(src('platform', 'tauri', 'hashcoder.js')) && /return HC\.code\.linesFound\(raw, pattern\);/.test(src('platform', 'tauri', 'hashcoder.js')) && /return HC\.code\.linesFound\(all, pattern, true\);/.test(src('platform', 'tauri', 'hashcoder.js')));
+  ok('the tool uses it', /const raw = await HC\.invoke\('fs_grep', \{ dir, pattern, fileExt, skip \}\);/.test(src('platform', 'tauri', 'hashgentic.js')) && /return HC\.code\.linesFound\(raw, pattern\);/.test(src('platform', 'tauri', 'hashgentic.js')) && /return HC\.code\.linesFound\(all, pattern, true\);/.test(src('platform', 'tauri', 'hashgentic.js')));
 }
 
 console.log('\nWhich files named in an answer are not there:');
@@ -249,8 +249,8 @@ console.log('\nA path just outside the project:');
   HC.guard.isProtected = (action, target) => target === '/etc/hosts';
   ok('... and a place the app protects is named as that', (await HC.code.refused('read', '/etc/hosts')).message === 'Permission denied: read /etc/hosts. The app protects this place, and no permission opens it.');
   delete HC.guard.isProtected;
-  ok('a delete, a move, a command and a page refused say whose no it was too', (src('platform', 'tauri', 'hashcoder.js').match(/throw new Error\(`Permission denied: (?:delete|shell|move|move to|fetch) \$\{\w+\}\. \$\{HC\.code\.whyNo\('(?:delete|shell|write|fetch)', \w+\)\}`\)/g) || []).length === 5);
-  const tools = src('platform', 'tauri', 'hashcoder.js');
+  ok('a delete, a move, a command and a page refused say whose no it was too', (src('platform', 'tauri', 'hashgentic.js').match(/throw new Error\(`Permission denied: (?:delete|shell|move|move to|fetch) \$\{\w+\}\. \$\{HC\.code\.whyNo\('(?:delete|shell|write|fetch)', \w+\)\}`\)/g) || []).length === 5);
+  const tools = src('platform', 'tauri', 'hashgentic.js');
   ok('every read, write, listing and search refused says it', (tools.match(/if \(!ok\) throw await HC\.code\.refused\('(?:read|write|list|search)', (?:path|dir)\);/g) || []).length === 8 && !/throw new Error\(`Permission denied: (?:read|write|list|search) /.test(tools));
 }
 
@@ -261,7 +261,7 @@ console.log('\nA read of a path with no file:');
   ok('... in the words the native side uses too', /fuzzy_find/.test(HC.code.notThere(new Error('No such file or directory (os error 2)')).message));
   const other = new Error('Permission denied: read /p/a.js');
   ok('any other error is passed on as it is', HC.code.notThere(other) === other);
-  ok('read_file uses it', /HC\.code\.readFile\(p\.path, p\.start_line \?\? null, p\.end_line \?\? null\)\.then\(\(t\) => HC\.code\.withCodes\(t\), \(e\) => \{ throw HC\.code\.notThere\(e\); \}\)/.test(src('platform', 'tauri', 'hashcoder.js')));
+  ok('read_file uses it', /HC\.code\.readFile\(p\.path, p\.start_line \?\? null, p\.end_line \?\? null\)\.then\(\(t\) => HC\.code\.withCodes\(t\), \(e\) => \{ throw HC\.code\.notThere\(e\); \}\)/.test(src('platform', 'tauri', 'hashgentic.js')));
 }
 
 console.log('\nA packed file is not written as text:');
@@ -353,9 +353,9 @@ console.log('\nReal photographs of a site\'s subject:');
   box.fetch = async (url) => { asked.push(String(url)); return { ok: true, json: async () => ({ results: answer }) }; };
   vm.createContext(box);
   vm.runInContext(src('js', 'swarm', 'photos.js'), box, { filename: 'photos.js' });
-  vm.runInContext(src('platform', 'tauri', 'hashcoder.js'), box, { filename: 'hashcoder.js' });
+  vm.runInContext(src('platform', 'tauri', 'hashgentic.js'), box, { filename: 'hashgentic.js' });
   const tool = box.window.HC.code.TOOL_DEFINITIONS.find((t) => t.name === 'find_photos');
-  ok('HashCoder has a tool for them', !!tool && /Openverse/.test(tool.description) && /credit/.test(tool.description));
+  ok('HashGentic has a tool for them', !!tool && /Openverse/.test(tool.description) && /credit/.test(tool.description));
   ok('...that asks for the thing itself, never pictures taken with it', /naming the thing itself the page shows or sells: for a shop that sells drones, "quadcopter drone", not pictures taken with one/.test(tool.description));
   const photo = (n) => ({ url: `https://live.example.org/p${n}.jpg`, title: `Diamond ring ${n}`, creator: 'A. Maker', license: 'by', license_version: '2.0', width: 1600, height: 1000, foreign_landing_url: `https://example.org/photo/${n}` });
   answer = [photo(1), photo(2), photo(3)];
@@ -402,7 +402,7 @@ console.log('\nA web search asks first, for each service it would reach:');
   let tavilyAnswer = [{ title: 'Doc', snippet: 'text', url: 'https://example.org/d' }];
   box.window._H = { tavilyReady: () => keyed, tavilySearch: async () => { sent.push('tavily'); return tavilyAnswer; } };
   vm.createContext(box);
-  vm.runInContext(src('platform', 'tauri', 'hashcoder.js'), box, { filename: 'hashcoder.js' });
+  vm.runInContext(src('platform', 'tauri', 'hashgentic.js'), box, { filename: 'hashgentic.js' });
   const tool = box.window.HC.code.TOOL_DEFINITIONS.find((t) => t.name === 'web_search');
   const reset = () => { questions.length = 0; sent.length = 0; allow = true; };
 
@@ -444,13 +444,13 @@ console.log('\nA web search asks first, for each service it would reach:');
   ok('the page says whether a search key is set, so the question names the right service', /tavilyReady: \(\) => !!\(tavilyKeyEl\.value/.test(src('js', 'app.js')));
 }
 
-console.log('\nA site HashCoder builds is held to the bar the Swarm\'s are:');
+console.log('\nA site HashGentic builds is held to the bar the Swarm\'s are:');
 {
   const box = { window: {}, console, JSON, Object, Array, String, Number, Math, Promise, Error, Map, Set };
   box.HC = box.window.HC = {};
   vm.createContext(box);
   vm.runInContext(src('js', 'swarm', 'web-brief.js'), box, { filename: 'web-brief.js' });
-  vm.runInContext(src('platform', 'tauri', 'hashcoder.js'), box, { filename: 'hashcoder.js' });
+  vm.runInContext(src('platform', 'tauri', 'hashgentic.js'), box, { filename: 'hashgentic.js' });
   const W = box.window.HCSwarmWebBrief;
   const site = box.window.HC.code.siteBrief('make a website in this folder for a diamond store called luis diamond');
   ok('a request to build a site gets the bar', /^BUILDING THIS SITE/.test(site)
@@ -462,10 +462,10 @@ console.log('\nA site HashCoder builds is held to the bar the Swarm\'s are:');
   ok('a change to a site the project already has gets nothing', ['make the navbar css sticky', 'fix the html form so it submits', 'change the website\'s button colour to green', 'add a contact section to the landing page'].every((t) => H.siteBrief(t, { hasPage: true }) === ''));
   ok('...unless it asks for a new or rebuilt site', /^BUILDING THIS SITE/.test(H.siteBrief('redesign the website for the bakery', { hasPage: true })) && /^BUILDING THIS SITE/.test(H.siteBrief('build a new landing page for the app', { hasPage: true })) && /^BUILDING THIS SITE/.test(H.siteBrief('start over and make the portfolio from scratch', { hasPage: true })));
   ok('with no page yet, a request to make one gets the bar, a question about one does not', /^BUILDING THIS SITE/.test(H.siteBrief('create a portfolio website for a photographer', { hasPage: false })) && H.siteBrief('why does my css grid overflow?', { hasPage: false }) === '');
-  ok('whether a project has a page is read from its top folder, src and public, quietly', /for \(const dir of \[base, `\$\{base\}\$\{sep\}src`, `\$\{base\}\$\{sep\}public`\]\)/.test(src('platform', 'tauri', 'hashcoder.js')) && /HC\.code\.listQuietly\(dir\)/.test(src('platform', 'tauri', 'hashcoder.js')));
+  ok('whether a project has a page is read from its top folder, src and public, quietly', /for \(const dir of \[base, `\$\{base\}\$\{sep\}src`, `\$\{base\}\$\{sep\}public`\]\)/.test(src('platform', 'tauri', 'hashgentic.js')) && /HC\.code\.listQuietly\(dir\)/.test(src('platform', 'tauri', 'hashgentic.js')));
   ok('the Swarm\'s brief is built from the same lines', ['content', 'identity', 'logo', 'firstScreen', 'works', 'motion', 'scriptClasses'].every((k) => W.brief({ task: 'a landing page', siteFiles: [] }).includes(W.BAR[k])));
   const mode = src('modes', 'code', 'mode.js');
-  ok('HashCoder gives it with such a request, never to a small model',
+  ok('HashGentic gives it with such a request, never to a small model',
     /const site = size === 'small' \? '' : \(HC\?\.code\?\.siteBrief\?\.\(task, \{ hasPage: await HC\.code\.hasPage\?\.\(root\) \}\) \|\| ''\);/.test(mode) && /if \(site\) lines\.push\(String\(site\)\);/.test(src('js', 'code', 'context.js'))
     && /const context = window\.HCCodeTalk\?\.isSmallTalk\(task\) \? null : window\.HCCodeContext\?\.forRequest\(\{ site, activeFile: root && sharedState\.activeFile, facts:/.test(mode) && /\.\.\.\(context \? \{ context \} : \{\}\), \.\.\.\(site \? \{ site: true \} : \{\}\)/.test(mode));
 }
@@ -476,7 +476,7 @@ console.log('\nThe instructions stay the same from one request to the next:');
   const at = mode.indexOf('    function sysPrompt(extra) {');
   const sys = mode.slice(at, mode.indexOf('\n    }\n', at));
   ok('nothing that belongs to one request is in them', sys.length > 500 && !/memRecall|activeFile|siteBrief|Date\.now|new Date/.test(sys));
-  ok('the file open goes with the request, and remembered facts only while HashCoder may use memory', /activeFile: root && sharedState\.activeFile, facts: cdrPrefs\(\)\.memory !== true \? \[\] : \(\(\) => \{ try \{ return window\._H\?\.memRecall\?\.\(task, 4\)/.test(mode));
+  ok('the file open goes with the request, and remembered facts only while HashGentic may use memory', /activeFile: root && sharedState\.activeFile, facts: cdrPrefs\(\)\.memory !== true \? \[\] : \(\(\) => \{ try \{ return window\._H\?\.memRecall\?\.\(task, 4\)/.test(mode));
   ok('a site\'s tools, once offered in a conversation, stay offered', /conversationMsgs\.some\(\(m\) => m\.site\)/.test(mode));
   ok('every model call says the conversation will be sent again', /router\.turn\(\{[^}]*cache: true[^}]*\}\)/.test(mode) && (mode.match(/cache: true/g) || []).length === 1);
 }
@@ -496,7 +496,7 @@ console.log('\nAn edit that leaves the file as it was is not a change:');
   box.HC = box.window.HC = {};
   vm.createContext(box);
   vm.runInContext(src('js', 'code', 'patch.js'), box, { filename: 'patch.js' });
-  vm.runInContext(src('platform', 'tauri', 'hashcoder.js'), box, { filename: 'hashcoder.js' });
+  vm.runInContext(src('platform', 'tauri', 'hashgentic.js'), box, { filename: 'hashgentic.js' });
   const T = box.window.HC;
   let file = '<main>\n  <h1>Orchard Crumb</h1>\n</main>\n';
   let writes = 0, dropped = 0;
@@ -525,7 +525,7 @@ console.log('\ngrep_code reads a pattern written as a regular expression:');
   const box = { window: {}, console, TextEncoder };
   box.HC = box.window.HC = {};
   vm.createContext(box);
-  vm.runInContext(src('platform', 'tauri', 'hashcoder.js'), box, { filename: 'hashcoder.js' });
+  vm.runInContext(src('platform', 'tauri', 'hashgentic.js'), box, { filename: 'hashgentic.js' });
   const T = box.window.HC;
   const looks = T.code.looksLikePattern;
   ok('plain text stays plain text', !looks('useState') && !looks('foo.bar') && !looks('price ($)') && !looks('.modal-overlay {'));
@@ -564,7 +564,7 @@ console.log('\ngrep_code reads a pattern written as a regular expression:');
   const unread = await tool({ dir: '/p', pattern: '(unclosed|x' });
   ok('a pattern the search cannot read is searched as plain text, and an empty answer says so', unread && unread.matches && unread.matches.length === 0 && /contains "\(unclosed\|x", searched as plain text, since it is not a regular expression this search reads/.test(unread.note), JSON.stringify(unread));
   const rust = src('..', 'src-tauri', 'src', 'commands', 'fs.rs');
-  ok('...the words it is refused with are the ones the search uses', /pub const NOT_A_PATTERN: &str = "Not a pattern this search reads";/.test(rust) && src('platform', 'tauri', 'hashcoder.js').includes("includes('Not a pattern this search reads')"));
+  ok('...the words it is refused with are the ones the search uses', /pub const NOT_A_PATTERN: &str = "Not a pattern this search reads";/.test(rust) && src('platform', 'tauri', 'hashgentic.js').includes("includes('Not a pattern this search reads')"));
   ok('the search reads the pattern with the regex crate, ignoring case and within a size limit', /regex::RegexBuilder::new\(pattern\)\s*\.case_insensitive\(true\)\s*\.size_limit\(/.test(rust) && /regex: Option<bool>/.test(rust));
   ok('its description says a regular expression works', /regular expression/.test(T.code.TOOL_DEFINITIONS.find((t) => t.name === 'grep_code').parameters.pattern.description));
 }
@@ -611,7 +611,7 @@ console.log('\nWhat a Python run tells the model:');
   ok('a Python run that could not find a file is told the sandbox holds no project files, and what to do', /holds none of the project's files/.test(told.hint) && /read_file/.test(told.hint) && /shell_run/.test(told.hint) && told.stderr.includes('FileNotFoundError'));
   ok('...in words after a result that is not JSON', /holds none of the project's files/.test(HC.code.pythonHint('No such file or directory: x')));
   ok('...and a run that worked is passed on as it came', HC.code.pythonHint('{"stdout":"2\\n"}') === '{"stdout":"2\\n"}');
-  ok('the Python tool hands its result through it', /fn: async \(p\) => HC\.code\.pythonHint\(await viaChatTool\('execute_python'/.test(src('platform', 'tauri', 'hashcoder.js')));
+  ok('the Python tool hands its result through it', /fn: async \(p\) => HC\.code\.pythonHint\(await viaChatTool\('execute_python'/.test(src('platform', 'tauri', 'hashgentic.js')));
 }
 
 console.log('\nA photo address a file uses that the photo search never returned is named:');
@@ -628,12 +628,12 @@ console.log('\nA photo address a file uses that the photo search never returned 
   const back = JSON.parse(HC.code.withPhotoNote(JSON.stringify({ ok: true, path: '/w/script.js', bytes: 10 }), page));
   ok('the note goes in the write\'s own result, which is kept whole', back.ok === true && back.path === '/w/script.js' && /not one find_photos returned/.test(back.photos));
   ok('...beside an object result as well, and a clean write is passed on as it came', /find_photos/.test(HC.code.withPhotoNote({ ok: true }, page).photos) && HC.code.withPhotoNote('{"ok":true}', 'no addresses') === '{"ok":true}');
-  const tools = src('platform', 'tauri', 'hashcoder.js');
+  const tools = src('platform', 'tauri', 'hashgentic.js');
   ok('find_photos remembers what it returned, and write_file and patch_file check what they write', /list\.forEach\(\(x\) => HC\.code\.photosGiven\.add\(x\.url\)\);/.test(tools)
     && (tools.match(/return HC\.code\.withPhotoNote\(await HC\.code\.writeFile\(/g) || []).length === 2
     && /fn: async \(p\) => HC\.code\.withPhotoNote\(await HC\.code\.patchFile\(p\.path, p\.search, p\.replace, p\.reason, p\.edits, p\.all === true\), \[p\.replace, \.\.\.\(Array\.isArray\(p\.edits\)/.test(tools));
   HC.code.photosGiven.clear();
 }
 
-console.log(`\n${pass} passed, ${fail} failed  (src/platform/tauri/hashcoder.js toolList)`);
+console.log(`\n${pass} passed, ${fail} failed  (src/platform/tauri/hashgentic.js toolList)`);
 process.exit(fail ? 1 : 0);

@@ -1,5 +1,5 @@
 // ============================================================
-// Cloud models in the HashCoder benchmark — scripts/bench/coder/cloud.mjs.
+// Cloud models in the HashGentic benchmark — scripts/bench/coder/cloud.mjs.
 // The keys here are made up. Run with: npm run check:bench-cloud
 // ============================================================
 import { fileURLToPath, pathToFileURL } from 'node:url';

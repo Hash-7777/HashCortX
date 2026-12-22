@@ -48,7 +48,7 @@ If HashCortx is useful to you, a [star on GitHub](https://github.com/Hash-7777/H
 <tr><td width="28%" valign="top"><b>Readable to the last line</b></td><td valign="top">MIT. Vanilla JavaScript and Rust, no bundler, no minified app code.</td></tr>
 </table>
 
-> **Version 4.5.0, kept whole and kept private.** HashCoder keeps every conversation whole and never looks through your own folders unless you ask, a source in a reply opens the page it came from, and chat replies are formatted as they are written. [What is new](https://github.com/Hash-7777/HashCortX/releases/tag/v4.5.0).
+> **Version 4.5.0, kept whole and kept private.** HashGentic keeps every conversation whole and never looks through your own folders unless you ask, a source in a reply opens the page it came from, and chat replies are formatted as they are written. [What is new](https://github.com/Hash-7777/HashCortX/releases/tag/v4.5.0).
 
 ## See it run
 
@@ -75,7 +75,7 @@ The companion app: your music, your Mac's vital signs and its notices in the Mac
 
 <table>
 <tr><td width="28%" valign="top"><b>Chats</b></td><td valign="top">Every provider in one conversation, with projects, attachments, memory, a local knowledge base, a queue for messages sent while a model works, versions of every edited message and regenerated answer, and agents that show what they searched and read, with the source of each sentence marked</td></tr>
-<tr><td width="28%" valign="top"><b>HashCoder</b></td><td valign="top">A coding agent on your real project: file tree, diffs, terminal, Undo</td></tr>
+<tr><td width="28%" valign="top"><b>HashGentic</b></td><td valign="top">A coding agent on your real project: file tree, diffs, terminal, Undo</td></tr>
 <tr><td width="28%" valign="top"><b>Agent Swarm</b></td><td valign="top">Teams of agents on any mix of models, built on a canvas or designed from your task</td></tr>
 <tr><td width="28%" valign="top"><b>3D Forge</b></td><td valign="top">Describe a part, get a dimensioned solid in its own colours. STL, OBJ, 3MF and STEP, in millimetres</td></tr>
 <tr><td width="28%" valign="top"><b>ERP</b></td><td valign="top">Describe your business; its agent builds a working app with records, stages and books, exported as one HTML file. A shop gets a till with receipts and a day close, stock that follows every sale, return and delivery, and reports of its profit after costs and expenses. Tell its agent "sold two shirts to Mona, card" and it shows the sale before saving it</td></tr>
@@ -87,31 +87,33 @@ The companion app: your music, your Mac's vital signs and its notices in the Mac
 
 Plus **Agents**, nine built-in specialists and a builder for your own, **Split**, one prompt answered by two models side by side, and **Connections**: a business system you connect over MCP (Odoo, GitHub, Stripe and Supabase are ready-made), whose key never reaches a page or a model and whose every change asks you first. [How](docs/SECURITY.md#connected-systems).
 
-**Suggestions as you type**: in the message boxes of Chats, HashCoder, the ERP agent and the Agent Swarm, the rest of a phrase you used before in that box shows faint as you type, and in the first three, when a reply asks you something, a likely answer waits in the empty box. The arrow key takes it and nothing is sent by itself; what it learns stays on this computer. [How](docs/SECURITY.md#suggestions-as-you-type).
+**Suggestions as you type**: in the message boxes of Chats, HashGentic, the ERP agent and the Agent Swarm, the rest of a phrase you used before in that box shows faint as you type, and in the first three, when a reply asks you something, a likely answer waits in the empty box. The arrow key takes it and nothing is sent by itself; what it learns stays on this computer. [How](docs/SECURITY.md#suggestions-as-you-type).
 
-## HashCoder and its harness
+## HashGentic and its harness
+
+HashGentic is HashCortX's coding agent. Up to version 4.5 it was called HashCoder; your chats, settings and lessons are the same ones. [HashGentic for the terminal](https://github.com/Hash-7777/HashGentic-CLI) is a separate program.
 
 It works on your real files. Every edit is a diff with **Keep** and **Undo**, tests run in the built-in terminal, and screenshots, PDFs and files attach by paste or drop. Around the model sits a harness: what the model is shown, what it may do without asking, and what it has to prove before a run may end are decided by HashCortx, not by the model.
 
-<img src="docs/assets/release/3.0.0/harness.svg" alt="The HashCoder harness: it reads the project, plans ask by ask, edits under your permission mode, proves the change with your tests, takes a second look at larger changes, and sends itself back until the work is proven. Small models get light mode, mid-sized models focused tools, larger and cloud models the full harness." width="100%">
+<img src="docs/assets/release/3.0.0/harness.svg" alt="The HashGentic harness: it reads the project, plans ask by ask, edits under your permission mode, proves the change with your tests, takes a second look at larger changes, and sends itself back until the work is proven. Small models get light mode, mid-sized models focused tools, larger and cloud models the full harness." width="100%">
 
 **Every run is checked by the app, not by the model's word.** It **reads** the project, its notes for agents and its latest commits; **plans** your request ask by ask; **edits** as diffs you keep or undo, under your permission mode; **proves** the change by code alone, running your tests and reading a site the way a browser does, never by opening, serving or taking a picture of what it made (a film is the one thing it looks at); takes a second look at larger changes as a **reviewer**; and **sends itself back** for missed asks, leftovers and unsourced details, until the work is proven. Every model is given an outline of a larger project's folders as a conversation begins, and before a request's first step the files it needs are found and named to it: by the app's own search, and for a model of 5B and up by a reading-only search of its own, whose reads never join the run. A file is changed only once it has been read in the conversation and has not changed since, and a change to a name other files use waits until those files have been read. It is fitted to the model: under 5B, **light mode**, where the model writes whole files and HashCortx does the tool work and runs the tests; 5B to 15B, **focused tools** with the steps written out and a plan for longer requests; 15B and up, and cloud models, **the full harness**, with a map of your code, lessons per project and a reviewer for larger changes.
 
 - **Proves its work.** It runs your tests after a change, reads a website the way a browser would before calling it done, and sends itself back for what it left unfinished: a renamed name still written somewhere, files that do not load each other, the example your request gave.
-- **Fits the model.** Cloud models get a map of your code; smaller local models read one line per tool, and small ones get a light mode that writes whole files while HashCoder does the tool work.
+- **Fits the model.** Cloud models get a map of your code; smaller local models read one line per tool, and small ones get a light mode that writes whole files while HashGentic does the tool work.
 - **Does what you asked, and no more.** No features, files or fixes you did not ask for, and an answer of a few plain sentences: what changed, where, and what ran.
 - **Keeps what you did not ask to change.** An edit that drops a function, a section or a heading is sent back, and what you say to leave alone is left alone.
 - **Works in your repository.** Its own git tools read the status and the changes, commit when you ask, signed as your commits are, and make a branch, push or pull only after asking you each time, never forced.
 - **Offers a way on when it stops short.** A run that ends stuck, at its limit or with parts of a several-part request still open offers once more with a hint, or a fresh start on a stronger model you have, from your request and what it already did.
 - **Hands off part of a big task, if you switch it on.** New, and not yet proven on real runs, so it is off until you turn it on: a strong model can start sub-agents on the same model, and any model at full size can when your request asks for them, one that reads and reports or one that changes only the files it is given, and HashCortX checks each report before the model reads it.
 - **Keeps out of your own folders.** It does not list or search your home folder, Desktop, Documents or Downloads unless your request asks it to look there, and a folder it makes for your request becomes the project.
-- **Works in your own Chrome, if you connect it.** On sites you list in Settings, HashCoder reads pages through the HashCortX extension, and types or presses only after you allow that one step on a card in the conversation. A sign-in or a check that you are a person stops it and hands the tab back to you. [How](docs/SECURITY.md#hashcoder-in-your-own-chrome).
-- **Makes short films, when you ask for one.** HashCoder writes the film as a page in your project, looks at drawn frames to check its own work, writes original music for it, and hands you an MP4, a reel, a GIF or pictures, all made on your computer with no internet. It needs Chrome, Edge, Chromium or Brave, and FFmpeg for anything but a GIF or pictures. There is no voice. New, and tried so far on films written by hand, not yet on real runs. [How it is kept apart](docs/SECURITY.md#films-hashcoder-makes).
-- **Uses your TV, when you ask it to.** HashCoder finds the TVs on your home network and turns one down, opens an app, shows a message or turns it off, asking you first. Roku, LG and Samsung work as they are; Android TV and Apple TV need a small program of their own, which HashCortX does not install. New, and tried so far against stand-ins, not yet on a real TV. [What it can reach](docs/SECURITY.md#tvs-on-your-home-network).
-- **Follows your skills.** A skill is a folder with a `SKILL.md` that says how one kind of work is done, in the open format. Keep a project's in its `skills` folder and your own in `.agents/skills` in your home folder: HashCoder loads one when a task calls for it, or when you name it. A guide widens nothing it may do. [How](docs/SECURITY.md#skills-hashcoder-uses)
+- **Works in your own Chrome, if you connect it.** On sites you list in Settings, HashGentic reads pages through the HashCortX extension, and types or presses only after you allow that one step on a card in the conversation. A sign-in or a check that you are a person stops it and hands the tab back to you. [How](docs/SECURITY.md#hashgentic-in-your-own-chrome).
+- **Makes short films, when you ask for one.** HashGentic writes the film as a page in your project, looks at drawn frames to check its own work, writes original music for it, and hands you an MP4, a reel, a GIF or pictures, all made on your computer with no internet. It needs Chrome, Edge, Chromium or Brave, and FFmpeg for anything but a GIF or pictures. There is no voice. New, and tried so far on films written by hand, not yet on real runs. [How it is kept apart](docs/SECURITY.md#films-hashgentic-makes).
+- **Uses your TV, when you ask it to.** HashGentic finds the TVs on your home network and turns one down, opens an app, shows a message or turns it off, asking you first. Roku, LG and Samsung work as they are; Android TV and Apple TV need a small program of their own, which HashCortX does not install. New, and tried so far against stand-ins, not yet on a real TV. [What it can reach](docs/SECURITY.md#tvs-on-your-home-network).
+- **Follows your skills.** A skill is a folder with a `SKILL.md` that says how one kind of work is done, in the open format. Keep a project's in its `skills` folder and your own in `.agents/skills` in your home folder: HashGentic loads one when a task calls for it, or when you name it. A guide widens nothing it may do. [How](docs/SECURITY.md#skills-hashgentic-uses)
 - **Asks as much as you choose.** Plan only reads your project and answers with a plan, changing nothing; Manual asks before every change and is where it starts; Accept edits writes project files freely; Auto adds a fixed list of read, search and check commands.
 
-<img src="docs/assets/screenshots/coder.png" alt="HashCoder after a run on a scripted stand-in model: the request to make npm test pass, the run signal across its checking, reading, changing and checking phases, the answer, the edit to range.js with Keep and Undo, and the receipt saying npm test passed" width="100%">
+<img src="docs/assets/screenshots/coder.png" alt="HashGentic after a run on a scripted stand-in model: the request to make npm test pass, the run signal across its checking, reading, changing and checking phases, the answer, the edit to range.js with Keep and Undo, and the receipt saying npm test passed" width="100%">
 
 ## Your documents: a local knowledge base (RAG)
 
@@ -120,7 +122,7 @@ HashCortx answers from your own files without sending them anywhere to be indexe
 - **Add documents by attaching them.** With the knowledge base switched on (in Agents), a PDF or text file attached in chat is split into overlapping passages of about 1,200 characters and stored on this computer, in the app's own storage.
 - **Every passage is indexed twice:** by its keywords, and as a 384-number meaning vector made by `bge-small-en-v1.5` (MIT, BAAI). That search model is compiled into the app and runs in its Rust core through ONNX Runtime: nothing is downloaded and nothing is uploaded to index or search.
 - **Search by meaning and by exact words.** A question is ranked against both indexes and the two rankings are fused (reciprocal rank fusion), so "chief executive" finds a passage about the CEO, and an error code or a rare name is still found exactly. The best few passages are used, not whole documents.
-- **Where it is used.** Chat's agents look things up with a `search_knowledge` tool, and so does HashCoder on larger local and cloud models; both are told to cite the source they used. In chat, `/inject` adds the best passages to a message sent to a local model. The passages become part of the request to the model you chose, so with Ollama they never leave your machine.
+- **Where it is used.** Chat's agents look things up with a `search_knowledge` tool, and so does HashGentic on larger local and cloud models; both are told to cite the source they used. In chat, `/inject` adds the best passages to a message sent to a local model. The passages become part of the request to the model you chose, so with Ollama they never leave your machine.
 - **Works offline,** on the first launch, with no setup. The Windows build leaves the search model out so it starts on any 64-bit PC, and searches by keyword only.
 - **What else goes in.** Results of the agents' web, Wikipedia and PubMed searches and pages they read are also kept in it, labelled with where they came from.
 
@@ -145,7 +147,7 @@ Build a team on a canvas, start from a template, or describe the task and have o
 
 ## Security, stated plainly
 
-<img src="docs/assets/screenshots/permission.png" alt="HashCoder asking permission to run npm test in the project, with Deny, Allow for session and Allow once" width="100%">
+<img src="docs/assets/screenshots/permission.png" alt="HashGentic asking permission to run npm test in the project, with Deny, Allow for session and Allow once" width="100%">
 
 - **You approve what matters**, and every decision is written to `~/.hashcortx/audit.log`.
 - **A blocklist compiled into Rust** refuses keys, credentials and system folders, as files or inside commands.
@@ -200,7 +202,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --no-default-features     # and 
 Before a pull request, run what CI runs: every source check on Linux, the ones that could depend on the system (`npm run check:windows`) on Windows too, and the Rust tests on all three:
 
 ```bash
-npm run check                                     # 13,977 source checks, several at a time
+npm run check                                     # 13,981 source checks, several at a time
 cargo test --manifest-path src-tauri/Cargo.toml   # 363 Rust tests
 ```
 
@@ -225,7 +227,7 @@ More in the [Wiki](https://github.com/Hash-7777/HashCortX/wiki/FAQ).
 
 | Shortcut | Action |
 |---|---|
-| `Cmd/Ctrl + Shift + C` | Open or leave HashCoder |
+| `Cmd/Ctrl + Shift + C` | Open or leave HashGentic |
 | `Cmd/Ctrl + Shift + N` | New chat |
 | `Cmd/Ctrl + K` | Model picker |
 
@@ -234,7 +236,7 @@ More in the [Wiki](https://github.com/Hash-7777/HashCortX/wiki/FAQ).
 | Project | What it is | Licence |
 |---|---|---|
 | **HashCortx** *(you are here)* | The local-first AI workspace | MIT |
-| [**HashGentic**](https://github.com/Hash-7777/HashGentic-CLI) | The coding agent for your terminal, proven by your own tests | MIT |
+| [**HashGentic for the terminal**](https://github.com/Hash-7777/HashGentic-CLI) | The coding agent for your terminal, proven by your own tests | MIT |
 | [**HashCerebrum**](https://github.com/Hash-7777/HashCerebrum) | Medical research workbench with a 3D brain interface | AGPL-3.0 |
 | [**HashMeterAi**](https://github.com/Hash-7777/HashMeterAi) | An honest local meter for your AI usage | Apache-2.0 |
 | [**HashNotch**](https://github.com/Hash-7777/HashNotch) | Turns the MacBook notch into a live activity island | GPL-3.0 |

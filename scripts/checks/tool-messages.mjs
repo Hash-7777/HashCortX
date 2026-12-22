@@ -2,13 +2,13 @@
 // What a tool says when it will not do what it was asked — checks
 //
 // A model that is told only that a call failed makes the same call again,
-// or gives up. So every refusal and error a HashCoder tool sends back says,
+// or gives up. So every refusal and error a HashGentic tool sends back says,
 // in this order, what was wrong and what to send instead; and when the call
 // itself was the mistake (an argument missing or wrong), the call written
 // right, with the model's own values where they are known.
 //
 // This drives each of those paths in the real code (platform/tauri/
-// hashcoder.js, js/code/patch.js, calls.js, seen.js, plan.js, lessons.js),
+// hashgentic.js, js/code/patch.js, calls.js, seen.js, plan.js, lessons.js),
 // with stand-ins for the native side and the guard, and holds every answer
 // to that rule:
 //   · what was wrong: the answer opens with a statement of four words or more;
@@ -60,7 +60,7 @@ box.HC = {
 };
 vm.createContext(box);
 for (const f of [['js', 'text-safety.js'], ['js', 'secret-shapes.js'], ['js', 'fences.js'], ['js', 'code', 'search.js'], ['js', 'code', 'paths.js'], ['js', 'code', 'patch.js'],
-  ['js', 'code', 'codemap.js'], ['js', 'code', 'uses.js'], ['js', 'code', 'calls.js'], ['js', 'code', 'seen.js'], ['js', 'code', 'plan.js'], ['js', 'code', 'lessons.js'], ['js', 'code', 'git.js'], ['platform', 'tauri', 'hashcoder.js']]) {
+  ['js', 'code', 'codemap.js'], ['js', 'code', 'uses.js'], ['js', 'code', 'calls.js'], ['js', 'code', 'seen.js'], ['js', 'code', 'plan.js'], ['js', 'code', 'lessons.js'], ['js', 'code', 'git.js'], ['platform', 'tauri', 'hashgentic.js']]) {
   vm.runInContext(src(...f), box, { filename: f.at(-1) });
 }
 const code = box.HC.code;
@@ -141,5 +141,5 @@ for (const [kind, label, run, own] of cases) {
 }
 answer = true;
 
-console.log(`\n${pass} passed, ${fail} failed  (what HashCoder's tools say when they do not do what was asked)`);
+console.log(`\n${pass} passed, ${fail} failed  (what HashGentic's tools say when they do not do what was asked)`);
 process.exit(fail ? 1 : 0);

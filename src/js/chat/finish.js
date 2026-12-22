@@ -3,7 +3,7 @@
 //
 // On the shared loop (js/agent-loop.js) a run ends when the model answers
 // in words, unless a finishing check finds something to send it back for.
-// HashCoder's checks are about files, tests and sites. A chat agent changes
+// HashGentic's checks are about files, tests and sites. A chat agent changes
 // none of those, so its answer gets the three that fit a chat:
 //
 //   · the request's asks: a question of several parts whose answer leaves

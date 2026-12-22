@@ -4,7 +4,7 @@
 // Loads the REAL src/js/follow.js and holds that a list follows what is
 // written only while the reader is at its end, lets go the moment they
 // scroll up, follows again when they come back down, and always shows a
-// message just sent; that the HashCoder live line draws the words at a
+// message just sent; that the HashGentic live line draws the words at a
 // bounded rate; and that every place in the app that shows text as it
 // arrives scrolls through it, rather than moving the list to its end itself.
 //
@@ -139,7 +139,7 @@ console.log('\nEvery place that shows text as it arrives:');
   ok('the ERP agent follows through it, and shows what the person sent', /function scroll\(\) \{ window\.HCFollow\.keep\(\$\('sysAgentLog'\)\); \}/.test(erp) && /if \(role === 'user'\) window\.HCFollow\.toEnd\(log\); else scroll\(\);/.test(erp));
   const fin = src('modes', 'finance', 'mode.js');
   ok('Finance shows what the person sent, and follows the rest', /if \(isUser\) window\.HCFollow\.toEnd\(el\); else window\.HCFollow\.keep\(el\);/.test(fin));
-  for (const [where, file, list] of [['the HashCoder trace', ['modes', 'code', 'mode.js'], 'list'], ['the HashCoder terminal', ['modes', 'code', 'mode.js'], 'body'], ['the Agent Swarm trace', ['modes', 'agent-maker', 'mode.js'], 'list'], ['the Sandbox log', ['modes', 'sandbox', 'mode.js'], 'logEl'], ['the Finance trace', ['modes', 'finance', 'mode.js'], 'list'], ['the 3D Forge trace', ['modes', 'forge', 'mode.js'], 'host']]) {
+  for (const [where, file, list] of [['the HashGentic trace', ['modes', 'code', 'mode.js'], 'list'], ['the HashGentic terminal', ['modes', 'code', 'mode.js'], 'body'], ['the Agent Swarm trace', ['modes', 'agent-maker', 'mode.js'], 'list'], ['the Sandbox log', ['modes', 'sandbox', 'mode.js'], 'logEl'], ['the Finance trace', ['modes', 'finance', 'mode.js'], 'list'], ['the 3D Forge trace', ['modes', 'forge', 'mode.js'], 'host']]) {
     ok(`${where} follows through it`, new RegExp(`window\\.HCFollow\\.keep\\(${list}\\);`).test(src(...file)));
   }
 }

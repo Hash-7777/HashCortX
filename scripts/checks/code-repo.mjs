@@ -2,7 +2,7 @@
 // The repository picture — checks
 //
 // Loads the real src/js/code/repo.js (with src/js/code/context.js, which
-// reads it into the project's start) and holds what HashCoder learns of a
+// reads it into the project's start) and holds what HashGentic learns of a
 // git repository before a model reads anything: the branch, where it is
 // pushed and whether it is in step, the remote by host, owner and name with
 // any sign-in in its address dropped, the repository's hooks, its checks on

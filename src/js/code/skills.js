@@ -1,5 +1,5 @@
 // ==============================================================
-// Agent skills: guides HashCoder loads when a task calls for one
+// Agent skills: guides HashGentic loads when a task calls for one
 //
 // A skill is a folder with a SKILL.md: a name, what it is for, then how that
 // kind of work is done, with files of its own beside it. They are looked for
@@ -20,16 +20,16 @@
 // keep it. Either way characters no one can see are taken out, and a run that
 // has read one counts as having read from outside (js/code/outward.js).
 //
-// Settings, HashCoder, "Use skills": on until switched off.
+// Settings, HashGentic, "Use skills": on until switched off.
 //
-// Loaded after platform/tauri/hashcoder.js, before the Coder mode. Published
+// Loaded after platform/tauri/hashgentic.js, before the Coder mode. Published
 // as window.HCCodeSkills. Checked by scripts/checks/code-skills.mjs.
 // ==============================================================
 (function () {
   'use strict';
 
-  /** Where HashCoder's choices in Settings are kept (modes/code/mode.js cdrPrefs). */
-  const PREFS_KEY = 'hashcoder_prefs_v1';
+  /** Where HashGentic's choices in Settings are kept (modes/code/mode.js cdrPrefs). */
+  const PREFS_KEY = 'hashcoder_prefs_v1';   // the name it had up to 4.5, kept so what is saved is still found
   const storeOf = (s) => { if (s) return s; try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
   const prefsOf = (s) => { try { return JSON.parse(storeOf(s).getItem(PREFS_KEY) || '{}') || {}; } catch { return {}; } };
   /** Whether skills are used, and the choice kept. */
@@ -98,7 +98,7 @@
   async function use(a) {
     const name = String((a && a.name) || '').trim();
     if (!name) throw new Error('use_skill was not run: it needs name, one of the skills you were told of.');
-    if (!on()) throw new Error('Skills are switched off in Settings, under HashCoder. Carry on without them.');
+    if (!on()) throw new Error('Skills are switched off in Settings, under HashGentic. Carry on without them.');
     const p = await window.HC.invoke('skill_open', { name, file: a.file ? String(a.file) : null, line: Number(a.offset) > 1 ? Math.floor(Number(a.offset)) : null });
     return [`Skill ${p.name}, ${p.file}, ${p.own ? 'one of the person\'s own' : 'from this project'}. Its folder: ${p.folder}`,
       ...(p.beside && p.beside.length ? [`Beside the guide: ${p.beside.join(', ')}. Read one with use_skill and file, when the guide sends you to it. A script is run with shell_run, by its full path.`] : []),

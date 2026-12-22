@@ -1,5 +1,5 @@
 // ==============================================================
-// Files and pictures attached to a HashCoder request — checks
+// Files and pictures attached to a HashGentic request — checks
 //
 // Loads the REAL src/js/code/attach.js, with js/chat/context.js beside it,
 // and holds that each kind of file is read as what it is, that the request
@@ -7,7 +7,7 @@
 // the conversation shows the words and the names rather than the files, and
 // that a saved conversation leaves the pictures out. Then that the panel and
 // the Coder use it, and that chat does not take what is pasted or dropped
-// into HashCoder.
+// into HashGentic.
 //
 // Run with: npm run check:code-attach
 // ==============================================================
@@ -145,7 +145,7 @@ console.log('\nThe panel and the Coder use it:');
   const boot = src('boot.js');
   ok('it loads before the Coder, after the pieces it reads', boot.includes("'/js/code/attach.js'") && boot.indexOf("'/js/code/attach.js'") < boot.indexOf("'/js/app.js'"));
   const app = src('js', 'app.js');
-  ok('chat does not take a file dropped or a picture pasted while HashCoder is open',
+  ok('chat does not take a file dropped or a picture pasted while HashGentic is open',
     /const files = BUILTIN_BODY_MODE_CLASSES\.some\(\(c\) => document\.body\.classList\.contains\(c\)\) \? \[\] :/.test(app) && /"coder-mode"/.test(app.slice(app.indexOf('const BUILTIN_BODY_MODE_CLASSES'), app.indexOf('const BUILTIN_BODY_MODE_CLASSES') + 160)) && /const items = document\.body\.classList\.contains\("coder-mode"\) \? \[\] :/.test(app));
 }
 

@@ -14,7 +14,7 @@
 //     earlier conversation is kept in Sessions; it is not carried over,
 //     because a long history written by a weaker model is a poor start.
 //
-// Stronger is judged from the models in HashCoder's menu: on a cloud
+// Stronger is judged from the models in HashGentic's menu: on a cloud
 // service by the rating for sub-agents (js/model-profile.js) and then the
 // Swarm's reading of a model's name (js/swarm/model-strength.js); on this
 // computer by size alone. A run on a model on this computer, or on a project

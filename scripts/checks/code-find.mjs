@@ -1,7 +1,7 @@
 // ============================================================
 // The files a request needs, found before its first step —
 // src/js/code/find.js, the reads it is given in
-// src/platform/tauri/hashcoder.js, and where the Coder calls it.
+// src/platform/tauri/hashgentic.js, and where the Coder calls it.
 // Run with: npm run check:code-find
 // ============================================================
 import { readFileSync } from 'node:fs';
@@ -14,7 +14,7 @@ const src = (...p) => readFileSync(join(here, '..', '..', 'src', ...p), 'utf8');
 const sandbox = { window: {}, console, JSON, Object, Array, String, Number, Math, Promise, Error, Map, Set };
 sandbox.HC = sandbox.window.HC = {};
 vm.createContext(sandbox);
-for (const f of [['js', 'text-safety.js'], ['js', 'secret-shapes.js'], ['js', 'code', 'search.js'], ['js', 'code', 'talk.js'], ['js', 'code', 'paths.js'], ['js', 'code', 'patch.js'], ['js', 'code', 'codemap.js'], ['platform', 'tauri', 'hashcoder.js']]) vm.runInContext(src(...f), sandbox, { filename: f.at(-1) });
+for (const f of [['js', 'text-safety.js'], ['js', 'secret-shapes.js'], ['js', 'code', 'search.js'], ['js', 'code', 'talk.js'], ['js', 'code', 'paths.js'], ['js', 'code', 'patch.js'], ['js', 'code', 'codemap.js'], ['platform', 'tauri', 'hashgentic.js']]) vm.runInContext(src(...f), sandbox, { filename: f.at(-1) });
 vm.runInContext(process.argv[2] ? readFileSync(process.argv[2], 'utf8') : src('js', 'code', 'find.js'), sandbox, { filename: 'find.js' });
 const F = sandbox.window.HCCodeFind;
 const HC = sandbox.window.HC;
@@ -293,7 +293,7 @@ console.log('\nWhere the Coder calls it:');
     && mode.indexOf(line) < mode.indexOf('const finalText = await agentLoop(conversationMsgs, tools, contentEl'));
   ok('the finding run is the same model, stopped with the run', /ask: \(m, t\) => callWithRouter\(m, t, HC\.code\.temperatureFor\(sharedState\.size, window\._H\?\.selectedTemperature\?\.\(\), coderModel \|\| window\._H\?\.selectedModel\?\.\(\)\), signal, coderModel\)/.test(line) && /, signal \}\); \}/.test(line));
   ok('it is said as a step and in the trace', /verb: 'FIND', object: `files for this request, \$\{by\}`/.test(line) && /cdrTraceAdd\('Find'/.test(line));
-  const tools = src('platform', 'tauri', 'hashcoder.js');
+  const tools = src('platform', 'tauri', 'hashgentic.js');
   const reads = tools.slice(tools.indexOf('HC.code.namesQuietly = '), tools.indexOf('HC.code.notThere = '));
   ok('each read is checked with the guard\'s test that never asks, and none calls the one that does', (reads.match(/allowedWithoutAsking\(/g) || []).length >= 3 && !/HC\.guard\.request\(/.test(reads));
   const boot = src('boot.js');

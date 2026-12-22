@@ -15,7 +15,7 @@
 //
 // `host` is the element the panel is inserted into, and it is not decoration.
 // Finance and Sandbox sit inside #app and the full-screen workspaces inside
-// #mainApp. Those are different stacking and layout contexts. HashCoder is
+// #mainApp. Those are different stacking and layout contexts. HashGentic is
 // in #mainApp beside the others, so Settings, which it opens from its bar,
 // and the memory map Settings opens, are layered above it as they are above
 // every other workspace.

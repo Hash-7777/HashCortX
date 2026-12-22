@@ -18,7 +18,7 @@
 // setting is switched off for them, since a repository can make it start a
 // program. The repository's own hooks do run, outside the sandbox: the
 // question the person answered before this says so (platform/tauri/
-// hashcoder.js gitCommit, asked every time).
+// hashgentic.js gitCommit, asked every time).
 //
 // JS call: invoke("git_commit_signed", { paths, title, body, cancelKey })
 // -> { stage: "add" | "commit", output } with the output of the step that

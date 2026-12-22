@@ -3,9 +3,9 @@
 //
 // Long-term memory is facts about the person, saved from what they write and
 // sent with their requests, to cloud models too. Two switches govern it: the
-// one in Settings > Memory, for the whole app, and HashCoder's own, which is
+// one in Settings > Memory, for the whole app, and HashGentic's own, which is
 // off until it is turned on. These load the REAL src/core/memory/store.js and
-// platform/tauri/hashcoder.js and hold that, while a switch is off, nothing is
+// platform/tauri/hashgentic.js and hold that, while a switch is off, nothing is
 // saved from what is written, nothing remembered reaches a model, and the
 // facts already kept stay where the person can see them.
 //
@@ -64,16 +64,16 @@ console.log('\nEverything that hands memory to a model goes through it:');
   const panel = src('core', 'settings', 'panel.html');
   const pane = src('core', 'settings', 'memory-pane.js');
   ok('Settings > Memory has the switch, and it reads and writes the store\'s', /id="memOnToggle"/.test(panel) && /onToggle\.checked = memOn\(\);/.test(pane) && /setMemOn\(onToggle\.checked\)/.test(pane));
-  ok('the page says where memory goes: chats and agents, cloud models too, and HashCoder only by its own switch', /to local and cloud models alike\. HashCoder uses it only when its own switch is on\./.test(panel));
+  ok('the page says where memory goes: chats and agents, cloud models too, and HashGentic only by its own switch', /to local and cloud models alike\. HashGentic uses it only when its own switch is on\./.test(panel));
 }
 
-console.log('\nHashCoder\'s own switch, off until it is turned on:');
+console.log('\nHashGentic\'s own switch, off until it is turned on:');
 {
   const sandbox = { window: {}, console, setTimeout, clearTimeout };
   sandbox.HC = sandbox.window.HC = {};
   sandbox.window._H = { memAdd: () => ({ ok: true }), memRecall: () => [{ key: 'name', value: 'x', ts: 0 }] };
   vm.createContext(sandbox);
-  vm.runInContext(src('platform', 'tauri', 'hashcoder.js'), sandbox, { filename: 'hashcoder.js' });
+  vm.runInContext(src('platform', 'tauri', 'hashgentic.js'), sandbox, { filename: 'hashgentic.js' });
   const HC = sandbox.window.HC;
   const tool = (n) => HC.code.TOOL_DEFINITIONS.find((t) => t.name === n);
   ok('with it off, the tools refuse to save or recall', tool('remember_fact').fn({ key: 'a', value: 'b' }).ok === false && tool('recall_facts').fn({ query: '' }).ok === false);
@@ -83,7 +83,7 @@ console.log('\nHashCoder\'s own switch, off until it is turned on:');
   const mode = src('modes', 'code', 'mode.js');
   ok('a request saves nothing to memory and carries no remembered facts unless it is on', /if \(cdrPrefs\(\)\.memory === true\) \{ try \{ window\._H\?\.memAutoExtract\?\.\(task\); \} catch \{\} \}/.test(mode) && /facts: cdrPrefs\(\)\.memory !== true \? \[\] :/.test(mode));
   ok('the run knows the switch, and is not offered the memory tools without it', /HC\.code\.memoryOn = cdrPrefs\(\)\.memory === true;/.test(mode) && /\(HC\.code\.memoryOn \|\| !\/\^\(remember_fact\|recall_facts\)\$\/\.test\(t\.function\.name\)\)/.test(mode));
-  ok('the switch is in Settings under HashCoder, off by default, and changing it rewrites the instructions', /id="cdrSetMemory" class="check-box" \/>/.test(src('core', 'settings', 'panel.html')) && /memEl\.checked = prefs\.memory === true;/.test(mode) && /cdrSavePrefs\(\{ memory: memEl\.checked \}\); if \(conversationMsgs\[0\]\?\.role === 'system'\) conversationMsgs\[0\] = systemTurn\(\);/.test(mode));
+  ok('the switch is in Settings under HashGentic, off by default, and changing it rewrites the instructions', /id="cdrSetMemory" class="check-box" \/>/.test(src('core', 'settings', 'panel.html')) && /memEl\.checked = prefs\.memory === true;/.test(mode) && /cdrSavePrefs\(\{ memory: memEl\.checked \}\); if \(conversationMsgs\[0\]\?\.role === 'system'\) conversationMsgs\[0\] = systemTurn\(\);/.test(mode));
   ok('this check is part of npm run check', /npm run check:memory-switch/.test(readFileSync(join(here, '..', '..', 'package.json'), 'utf8')));
 }
 

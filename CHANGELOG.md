@@ -10,7 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- **HashCoder can make short films.** Ask for a launch film, a reel or an
+- **HashGentic can make short films.** Ask for a launch film, a reel or an
   animated GIF and it writes the film as a page in a folder of your project,
   looks at drawn frames and checks them for text that is cut off, too small
   or gone too soon, writes original music and sound effects, and makes the
@@ -18,55 +18,55 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Everything is drawn on your computer, in a hidden browser of its own with
   no internet. It uses the Chrome, Edge, Chromium or Brave you have, and
   FFmpeg for movies. No voice yet.
-- **HashCoder can use your TV.** Ask it to turn the TV down, open an app or
+- **HashGentic can use your TV.** Ask it to turn the TV down, open an app or
   turn it off, and it finds the TVs on your home network and does it, asking
   you first: once for a TV's keys and apps if you like, and every time for
   power and pairing. Roku, LG and Samsung TVs work as they are, once an LG
   or Samsung is paired on its own screen; Android TV and Apple TV need `adb`
   or `atvremote`. Only TVs and streamers are ever listed, never your other
   devices.
-- **Plan only.** A fourth choice in the menu beside HashCoder's message box.
+- **Plan only.** A fourth choice in the menu beside HashGentic's message box.
   It reads your project and answers with a plan: each step, the file it
   changes, how to check it, and what needs your decision. Nothing is changed
   and nothing is asked about changing it, whatever the model tries. When you
   like the plan, choose another mode and say go ahead.
-- **Skills.** HashCoder can follow a skill: a folder with a `SKILL.md` that
+- **Skills.** HashGentic can follow a skill: a folder with a `SKILL.md` that
   says how one kind of work is done, in the open format. A project's are
   read from its `skills` or `.agents/skills` folder, yours from
   `.agents/skills` in your home folder. It loads one when a task calls for
   it, or when you name it, with any size of model. A guide widens nothing:
   changes and commands ask as you chose. **Use skills** in Settings,
-  HashCoder, turns it off.
-- **A sandbox around HashCoder's commands on Linux.** With bubblewrap
+  HashGentic, turns it off.
+- **A sandbox around HashGentic's commands on Linux.** With bubblewrap
   installed, every command the agent runs is kept out of your keys,
   credentials, browser data, shell start-up files and the app's own data, as
   on macOS, and nothing it starts outlives it. A command can be allowed with
   no network, and in Auto the project's own tests run without asking, with
   the network closed. Without bubblewrap the question for a command says so,
   and what to install.
-- **HashCoder's commands are kept away from terminals held open by tmux**, on
+- **HashGentic's commands are kept away from terminals held open by tmux**, on
   macOS and Linux.
 
-- **Suggestions as you type.** In the message boxes of Chats, HashCoder,
+- **Suggestions as you type.** In the message boxes of Chats, HashGentic,
   the ERP agent and the Agent Swarm, the rest of a phrase you used before
   in that box shows faint as you type, with a drawn key after it. In
-  Chats, HashCoder and the ERP agent, when a reply asks you something, a
+  Chats, HashGentic and the ERP agent, when a reply asks you something, a
   likely answer waits in the empty box. The arrow key takes either; Enter
   in an empty box sends the answer as it is. An offer gets a plain yes with no model; a real choice asks the
   box's own model once, in one short request. What it learns stays on
   this computer. Settings, Typing switches it off, keeps paid cloud models
   out of it, and clears what it learned.
 
-- **Link HashCoder to your own Chrome.** Settings, HashCoder, Browser shows
+- **Link HashGentic to your own Chrome.** Settings, HashGentic, Browser shows
   the HashCortX extension's folder to add to Chrome, connects Chrome to the
-  app, and keeps the list of sites HashCoder may use, each with switches to
+  app, and keeps the list of sites HashGentic may use, each with switches to
   read its pages, type into its boxes and press its buttons. The list starts
   empty, a new site can only read, and typing and pressing ask you every
   time. The link runs on this computer only, with no network port, on
   macOS, Windows and Linux.
 
-- **HashCoder works in your own Chrome.** With Chrome linked and a site
-  listed, HashCoder can open its pages in its own tabs, read them, and type
+- **HashGentic works in your own Chrome.** With Chrome linked and a site
+  listed, HashGentic can open its pages in its own tabs, read them, and type
   or press there after you allow that one step on a card in the
   conversation, with Show the tab and Deny beside it. Each tab it works in
   is framed, with Stop on the page. A sign-in or a check that you are a
@@ -154,6 +154,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- **HashCoder is now called HashGentic.** The same coding agent in the same
+  place, under the name of its sister for the terminal, which stays a program
+  of its own. Your conversations, settings, permission choice and lessons are
+  kept as they are. A debug file it saves now begins with `hashgentic-debug`.
+  Versions up to 4.5 are described below by the name they had.
+
 - **`npm run check` runs several checks at a time.** Each check's output is
   still printed whole, in the same order, and any failure still fails the run.
   Every check now runs even after one fails, and the end of the run names each
@@ -166,7 +172,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **On Windows, a command no longer opens a console window of its own** while
   it runs.
 - **Conversations have room, and a save that fails is said at once.** The
-  conversations of Chats, HashCoder and 3D Forge were kept in storage of a
+  conversations of Chats, HashGentic and 3D Forge were kept in storage of a
   few megabytes shared with your provider keys, and a save it refused was
   dropped without a word, so new conversations could stop being kept. They
   are now kept in the app's larger database on this computer, moved across

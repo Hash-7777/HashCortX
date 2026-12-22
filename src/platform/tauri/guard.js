@@ -9,7 +9,7 @@
 //   allow-session → approved until the app closes
 //   deny          → remembered for the session
 //
-// Usage (from hashcoder.js or any agent):
+// Usage (from hashgentic.js or any agent):
 //   const ok = await HC.guard.request('write', '/home/user/project/auth.js', 'Adding JWT check');
 //   if (!ok) return; // user denied
 //   await HC.invoke('fs_write_file', { path, content });
@@ -470,9 +470,9 @@
   // and listing only (allowedWithoutAsking).
   const QUIET_ACTIONS = new Set(['read', 'list']);
 
-  // How much HashCoder may do without asking (js/code/permissions.js): Plan only, Manual,
+  // How much HashGentic may do without asking (js/code/permissions.js): Plan only, Manual,
   // Accept edits (the default, what AUTO_APPROVE_IN_ROOT is) or Auto. It
-  // applies while a HashCoder run is going and only then, so nothing else in
+  // applies while a HashGentic run is going and only then, so nothing else in
   // the app, and nothing the person does themselves, is held to it. Every
   // mode leaves what Rust refuses as it is.
   let _mode = null;
@@ -623,7 +623,7 @@
       return _projectRoot;
     },
 
-    /** The mode HashCoder runs in: 'plan', 'ask', 'edits' or 'auto'. */
+    /** The mode HashGentic runs in: 'plan', 'ask', 'edits' or 'auto'. */
     mode() {
       if (_mode === null) _mode = modes() ? modes().readMode() : 'edits';
       return _mode;
@@ -638,7 +638,7 @@
       return true;
     },
 
-    /** A HashCoder run begins or ends: what it has done is counted from here, and the mode applies while it lasts. */
+    /** A HashGentic run begins or ends: what it has done is counted from here, and the mode applies while it lasts. */
     beginRun({ model = null, facts = null } = {}) { _run = modes() ? modes().createRun() : null; _offline.clear(); _planned.clear(); _model = typeof model === 'function' ? model : null; _facts = typeof facts === 'function' ? facts : null; },
     endRun() { _run = null; _offline.clear(); _model = null; _facts = null; },
 

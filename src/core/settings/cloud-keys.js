@@ -1,7 +1,7 @@
 // ==============================================================
 // Settings — key-shaped text kept from cloud models
 //
-// The switch in Settings → HashCoder that says whether what looks like a key
+// The switch in Settings → HashGentic that says whether what looks like a key
 // in a tool result is kept from a model off this computer. The rule and the
 // setting are in js/secret-shapes.js; this only shows it and changes it.
 //

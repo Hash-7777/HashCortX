@@ -195,7 +195,7 @@ const LINE_BUDGET = {
   // chat holding a system's records is not sent to a model the system keeps
   // them from, in a turn or in Split. The rules, the protocol and the
   // connections are js/mcp/.
-  // 6542, down four: Settings gained a HashCoder section, and the seven
+  // 6542, down four: Settings gained a HashGentic section, and the seven
   // section buttons are wired in one line rather than one line each.
   // 6541, down one: an OpenAI-shaped reply, streamed or whole, is read by
   // js/stream/sse.js openAIReply.
@@ -210,7 +210,7 @@ const LINE_BUDGET = {
   // 6523, down one: the drawn close mark is defined once, before the chip that
   // uses it, and the error box and the agent chip draw it.
   // 6524, up one: the page says whether a search key is set (_H.tavilyReady),
-  // so HashCoder's web search can name the service the question is about.
+  // so HashGentic's web search can name the service the question is about.
   // 6507, down seventeen: Mermaid is set up and run by js/chat/diagrams.js,
   // which loads it the first time a conversation shows a diagram.
   // 6500, down seven: an agent's web search asks first, from
@@ -225,7 +225,7 @@ const LINE_BUDGET = {
   // of its own scroll listener.
   // 6488, up two: every model turn, cloud stream and picture is counted for
   // the title bar's line naming the model answering (js/model-now.js).
-  // 6489, up one: the agent's page reader also hands HashCoder the page as it
+  // 6489, up one: the agent's page reader also hands HashGentic the page as it
   // came, so its pictures, logo and contact details can be read
   // (js/page-facts.js).
   // 6490, up one: a message sent while a reply is written waits for it, and
@@ -236,7 +236,7 @@ const LINE_BUDGET = {
   // written waits with it and goes with it (js/queue.js).
   // 6465, up one: an edited message or a regenerated answer stays in its
   // chat as a version, the others kept (js/chat/versions.js).
-  // 6434, down 31: the chat's HashCoder branch, which no screen could reach,
+  // 6434, down 31: the chat's HashGentic branch, which no screen could reach,
   // is gone with the selection toolbar's Fix button and two bridge entries.
   // 6418, down 16: a PubMed search's papers are read in js/chat/papers.js.
   // 6417, down 1: Medical Lexi-Check's closing words are its notice, added by
@@ -749,7 +749,7 @@ const LINE_BUDGET = {
   // 2636, up four: Undo asks before putting a file back over edits made
   // since the agent's change, and a no leaves the button as it was.
   // 2603, down thirty-three: its two loops built the tool list from two
-  // identical copies of one function, now platform/tauri/hashcoder.js toolList.
+  // identical copies of one function, now platform/tauri/hashgentic.js toolList.
   // 2608, up five: a single run is offered the tools of a connected system its
   // request is about, runs them through the one approval gate, and does not
   // send a conversation that read records to a model that system keeps them
@@ -761,20 +761,20 @@ const LINE_BUDGET = {
   // being found once.
   // 2652, up ten: a small local model is given the tools a coding task needs
   // and a short set of steps, chosen by its size before each run; the tools
-  // and the steps are in platform/tauri/hashcoder.js.
+  // and the steps are in platform/tauri/hashgentic.js.
   // 2650, down two: the panel's rarely used controls moved to Settings, and a
   // new conversation redraws the panel's own empty screen instead of a copy.
   // 2653, up three: a request carries the files and pictures attached to it,
   // and a saved conversation leaves the pictures out; reading, packing and the
   // panel's attach button, paste and drop are js/code/attach.js.
-  // 2664, up eleven: HashCoder is wired once however often it is opened, and
+  // 2664, up eleven: HashGentic is wired once however often it is opened, and
   // a saved conversation is drawn as it ran, with its steps and without the
   // replies the agent was sent back from.
   // 2665, up one: Stop answers no to a question the run left waiting (guard.js).
   // 2651, down fourteen: the model's words as it works are drawn by
   // js/code/live.js, which replaced the waiting dots and the reasoning box.
   // 2653, up two: a request to build a site puts the bar the Swarm's sites
-  // are held to into HashCoder's instructions (hashcoder.js siteBrief).
+  // are held to into HashGentic's instructions (hashgentic.js siteBrief).
   // 2655, up two: changes left from a last session are one row a file,
   // kept or undone together (platform/tauri/undo.js byFile).
   // 2642, down thirteen: what belongs to one request leaves the instructions
@@ -803,7 +803,7 @@ const LINE_BUDGET = {
   // before it is called done (js/code/site.js).
   // 2553, down one: a run's steps are drawn, folded and settled by
   // js/code/steps.js, which the mode calls.
-  // 2545, down eight: the X that left HashCoder is gone, and with it the
+  // 2545, down eight: the X that left HashGentic is gone, and with it the
   // code that chose where to go.
   // 2546, up one: a request's asks go with it and to the checks before
   // finishing (js/code/asks.js), and what is left of its plan is said.
@@ -824,7 +824,7 @@ const LINE_BUDGET = {
   // rules the chat's agents use.
   // 2475, up ten: the details its pages state as fact are looked for in what
   // the run was told and read, and sent back once (js/code/facts.js).
-  // 2479, up four: how much HashCoder may do without asking is counted from
+  // 2479, up four: how much HashGentic may do without asking is counted from
   // the start of a run to its end, a refusal by the native side is counted,
   // and the menu that chooses it is mounted (js/code/permissions.js).
   // 2480, up one: where a model on this computer runs is read after each run,
@@ -843,7 +843,7 @@ const LINE_BUDGET = {
   // the comment on rebuilding the rows says it in fewer lines.
   // 2477, up one: an error that ends a run after it changed files says what
   // it made is kept (js/code/router.js keptNote).
-  // 2478, up one: the switch that lets HashCoder use long-term memory, off
+  // 2478, up one: the switch that lets HashGentic use long-term memory, off
   // until it is turned on, is wired.
   // 2489, up eleven: light mode for small models. The panel asks js/code/light.js
   // whether a run is in it, offers no tools then, shows the model its history
@@ -878,7 +878,7 @@ const LINE_BUDGET = {
   // 2469, down one: the words that close a stopped or failed run are made
   // by js/agent-shape.js endedBy.
   // 2353, down 116: the one-shot run the chat called and the tool blocks it
-  // drew after a chat render went, with the chat's HashCoder branch.
+  // drew after a chat render went, with the chat's HashGentic branch.
   // 2354, up one: an empty reply to a note is asked once more, the one line
   // that calls js/code/verify.js askAgainAfterNote.
   // 2355, up one: the files a request needs, found before its first step,

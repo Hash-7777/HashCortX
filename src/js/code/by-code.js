@@ -1,5 +1,5 @@
 // ==============================================================
-// HashCoder checks its work by code, never by looking at it
+// HashGentic checks its work by code, never by looking at it
 //
 // A run that has changed a site or an app proves it with the project's
 // tests, a build, a syntax or lint check, and the app's own reading of what
@@ -87,7 +87,7 @@
     return words;
   }
 
-  /** What the command would start, when it is one HashCoder does not run: 'picture', 'browser', 'open' or 'serve'; '' otherwise. */
+  /** What the command would start, when it is one HashGentic does not run: 'picture', 'browser', 'open' or 'serve'; '' otherwise. */
   function kindOf(program, args) {
     const words = startedOf(program, args);
     if (!words.length) return '';
@@ -125,7 +125,7 @@
   };
 
   /** How a run checks its work instead, said with every refusal. */
-  const INSTEAD = 'HashCoder checks work by code alone: run the project\'s test or build, check a file you changed with a syntax check ' +
+  const INSTEAD = 'HashGentic checks work by code alone: run the project\'s test or build, check a file you changed with a syntax check ' +
     '(command "node", args ["--check", its path], or command "python3", args ["-m", "py_compile", its path]), or read the files again. ' +
     'Nothing is opened, served or looked at on screen; the app reads a site you changed itself when the run finishes.';
 

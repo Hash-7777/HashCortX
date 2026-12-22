@@ -1,7 +1,7 @@
 // ==============================================================
 // A project's notes for agents, changed since last time — checks
 //
-// Loads the real src/js/code/notes-seen.js and holds when HashCoder says, in
+// Loads the real src/js/code/notes-seen.js and holds when HashGentic says, in
 // the first reply, that a project's notes for coding agents have changed
 // since it last read them: a fingerprint of what was read is kept per project
 // folder, never the text, and a change is said when there is a fingerprint
@@ -86,7 +86,7 @@ console.log('\nWhere it is shown:');
   ok('as a step of its own at the top of the reply, that opens to show the notes', /function notesChanged\(contentEl, seen\)/.test(steps) && /add\(contentEl, \{ verb: 'NOTES', object: window\.HCCodeNotesSeen\.lineFor\(seen\.name\), status: '', flat: true \}\)/.test(steps));
   ok('...the notes written as text, never as markup, their hidden characters as codes, held to a size', /pre\.textContent = coded\(body\);/.test(steps) && /const body = text\.length > NOTES_SHOWN \?/.test(steps));
   const mode = src('modes', 'code', 'mode.js');
-  ok('HashCoder compares the notes it read for the project with the last ones, as it reads them', /sharedState\.notesNew = await window\.HCCodeNotesSeen\?\.check\(localStorage, root, sharedState\.projectChecks\.notesName, sharedState\.projectChecks\.notesText\) \|\| null;/.test(mode));
+  ok('HashGentic compares the notes it read for the project with the last ones, as it reads them', /sharedState\.notesNew = await window\.HCCodeNotesSeen\?\.check\(localStorage, root, sharedState\.projectChecks\.notesName, sharedState\.projectChecks\.notesText\) \|\| null;/.test(mode));
   ok('...and shows the line in the reply it starts, once', /window\.HCCodeSteps\.notesChanged\?\.\(contentEl, sharedState\.notesNew\); sharedState\.notesNew = null;/.test(mode) && mode.indexOf('sharedState.notesNew = await') < mode.indexOf('window.HCCodeSteps.notesChanged'));
   const boot = src('boot.js');
   ok('it is loaded before the Coder', boot.indexOf("'/js/code/notes-seen.js'") > 0 && boot.indexOf("'/js/code/notes-seen.js'") < boot.indexOf("'/modes/boot.js'"));

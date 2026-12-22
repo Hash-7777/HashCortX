@@ -44,7 +44,7 @@ console.log('The request:');
   ok('...and the person\'s own choice wins over it, a time asked for outright over both', C.body({ model: 'm', messages: [], keepFor: '15m' }).keep_alive === '2m' && C.body({ model: 'm', messages: [], keepFor: '15m', keepAlive: 0 }).keep_alive === 0);
   delete sandbox.window.HCLocalKeep;
   const turn = src('js', 'app.js').slice(src('js', 'app.js').indexOf('async function agentTurnOllama'), src('js', 'app.js').indexOf('async function agentTurnOpenAI'));
-  ok('an agent\'s or HashCoder\'s step asks for fifteen minutes, so a pause between steps keeps what the model has read', /keepFor: "15m"/.test(turn));
+  ok('an agent\'s or HashGentic\'s step asks for fifteen minutes, so a pause between steps keeps what the model has read', /keepFor: "15m"/.test(turn));
   ok('thinking can be turned off for one request', C.body({ model: 'm', messages: [], think: false }).think === false);
   ok('an answer\'s length can be bounded', C.body({ model: 'm', messages: [], numPredict: 2048 }).options.num_predict === 2048 && !('num_predict' in C.body({ model: 'm', messages: [] }).options));
   const app = src('js', 'app.js');

@@ -125,7 +125,7 @@ console.log('Where the app wires it:');
   const app = src('js', 'app.js');
   ok('Chats offers an idea after a reply that was not stopped, failed or followed by a waiting message', /if \(!state\.streaming && !state\.abort\?\.signal\?\.aborted && !errorSlot\?\.childElementCount\) window\.HCPredict\?\.offer\("input", \{ reply: assistant\.content, message: seedText, model: modelEl\.value, ask: runModelTurn \}\)/.test(app));
   const coder = src('modes', 'code', 'mode.js');
-  ok('HashCoder offers one after a run that ended well with nothing waiting', /!outcome\.stopped && !outcome\.failed && !\(coderQueue\?\.items \|\| \[\]\)\.length\) window\.HCPredict\?\.offer\('cdrTaskInput'/.test(coder));
+  ok('HashGentic offers one after a run that ended well with nothing waiting', /!outcome\.stopped && !outcome\.failed && !\(coderQueue\?\.items \|\| \[\]\)\.length\) window\.HCPredict\?\.offer\('cdrTaskInput'/.test(coder));
   const erp = src('js', 'systems', 'agent-chat.js');
   ok('the ERP agent offers one, and never sends a connected system\'s answer to a model for it', /if \(!busy && !stopped && !\(queue\?\.items \|\| \[\]\)\.length\) offerNext\(\)/.test(erp) && /ask: answer\.from \? null : window\._H\?\.runModelTurn/.test(erp));
   ok('the ERP agent is told which model it uses', /model: \(\) => \$\("sysModelSelect"\)\?\.value \|\| \$\("model"\)\?\.value \|\| ""/.test(src('modes', 'systems', 'mode.js')));

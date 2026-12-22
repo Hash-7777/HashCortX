@@ -1,5 +1,5 @@
 // ============================================================
-// A site HashCoder changed, read the way a browser would —
+// A site HashGentic changed, read the way a browser would —
 // src/js/code/site.js, and where the Coder uses it.
 // Run with: npm run check:code-site
 // ============================================================
@@ -110,9 +110,9 @@ console.log('\nOnly what the run brought in:');
   ok('a page the run touched that had those problems already sends nothing back', same.length === 0, same.join(' | '));
 }
 
-console.log('\nHashCoder:');
+console.log('\nHashGentic:');
 {
-  const mode = (src('modes', 'code', 'mode.js') + '\n' + src('js', 'agent-loop.js'))   /* HashCoder: the mode and its loop */;
+  const mode = (src('modes', 'code', 'mode.js') + '\n' + src('js', 'agent-loop.js'))   /* HashGentic: the mode and its loop */;
   ok('reads a site each time the run would finish, while proving is switched on, only when the run changed one',
     /if \(!S \|\| !C \|\| !proof \|\| cdrPrefs\(\)\.prove === false \|\| !root \|\| !S\.worthChecking\(proof\.changed\)\) return null;/.test(mode));
   ok('keeps what each reading found, for the line under the answer, and sends the agent back once only',

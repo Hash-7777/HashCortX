@@ -1,8 +1,8 @@
 // ==============================================================
-// HashCoder in the person's own Chrome: the browser tool and its question
+// HashGentic in the person's own Chrome: the browser tool and its question
 //
 // Offered to a run only when Chrome is linked through the HashCortX extension
-// and the person has listed at least one site (Settings → HashCoder →
+// and the person has listed at least one site (Settings → HashGentic →
 // Browser), never in light mode and never to a small model. One action per
 // call: tabs, open, go, read, scroll, type, press, close.
 //
@@ -16,7 +16,7 @@
 // What a page says comes back as material for the task, never as an
 // instruction, with characters no one can see taken out.
 //
-// Loaded after platform/tauri/hashcoder.js, before the Coder mode.
+// Loaded after platform/tauri/hashgentic.js, before the Coder mode.
 // Published as window.HCCodeBrowser. Checked by scripts/checks/code-browser.mjs.
 // ==============================================================
 (function () {
@@ -57,9 +57,9 @@
       const q = question(step);
       const card = el('section', 'mcp-ask hc-browser-ask');
       card.setAttribute('role', 'group');
-      card.setAttribute('aria-label', 'HashCoder asks before it acts in Chrome');
+      card.setAttribute('aria-label', 'HashGentic asks before it acts in Chrome');
       const head = el('div', 'mcp-ask-head');
-      head.append(el('span', 'mcp-ask-who', 'HashCoder · Chrome'), el('span', 'mcp-ask-when', 'asks before it types or presses'));
+      head.append(el('span', 'mcp-ask-who', 'HashGentic · Chrome'), el('span', 'mcp-ask-when', 'asks before it types or presses'));
       card.append(head, el('div', 'mcp-ask-message', q.line));
       if (q.what) card.append(el('code', 'mcp-ask-url', q.what));
       const note = el('div', 'mcp-ask-note');

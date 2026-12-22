@@ -140,8 +140,8 @@
 
   // ── Each model's recommended temperature, by the person's choice ───────
   //
-  // HashCoder's temperature slider always holds a value, so a family's own
-  // value would never be used. Switched on in Settings → HashCoder, a model
+  // HashGentic's temperature slider always holds a value, so a family's own
+  // value would never be used. Switched on in Settings → HashGentic, a model
   // whose maker recommends one is sent it in place of the slider's; off to
   // begin with, so nothing changes until the person chooses.
 

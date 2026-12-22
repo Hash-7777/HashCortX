@@ -1,5 +1,5 @@
 // ==============================================================
-// Rewinding a HashCoder conversation — checks
+// Rewinding a HashGentic conversation — checks
 //
 // Loads the real src/js/code/rewind.js and holds what it says before a
 // rewind (the replies that go, the changes undone newest first, the

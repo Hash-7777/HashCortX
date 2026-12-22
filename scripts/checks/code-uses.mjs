@@ -71,7 +71,7 @@ console.log('\nWhat it will not answer:');
   ok('names as code writes them are', ['nightly_rate', 'getNightlyRate', '$el', 'Rooms.rate', 'Widget::draw', 'v2'].every((n) => U.isName(n)));
 }
 
-console.log('\nThe uses_of tool in HashCoder:');
+console.log('\nThe uses_of tool in HashGentic:');
 {
   const sb = { console, JSON, Object, Array, String, Number, Math, Promise, Error, Map, Set, RegExp };
   sb.window = sb;
@@ -81,7 +81,7 @@ console.log('\nThe uses_of tool in HashCoder:');
     invoke: async (cmd, a) => { if (cmd === 'fs_grep') { searched.push(a); return found; } return null; },
   };
   vm.createContext(sb);
-  for (const f of [['js', 'text-safety.js'], ['js', 'secret-shapes.js'], ['js', 'code', 'search.js'], ['js', 'code', 'paths.js'], ['js', 'code', 'patch.js'], ['js', 'code', 'codemap.js'], ['js', 'code', 'uses.js'], ['platform', 'tauri', 'hashcoder.js']]) vm.runInContext(src(...f), sb, { filename: f.at(-1) });
+  for (const f of [['js', 'text-safety.js'], ['js', 'secret-shapes.js'], ['js', 'code', 'search.js'], ['js', 'code', 'paths.js'], ['js', 'code', 'patch.js'], ['js', 'code', 'codemap.js'], ['js', 'code', 'uses.js'], ['platform', 'tauri', 'hashgentic.js']]) vm.runInContext(src(...f), sb, { filename: f.at(-1) });
   const code = sb.HC.code;
   const tool = code.TOOL_DEFINITIONS.find((t) => t.name === 'uses_of');
   ok('it is a tool that takes one name', !!tool && Object.keys(tool.parameters).join() === 'name' && /defined/.test(tool.description) && /every place/.test(tool.description));
@@ -98,7 +98,7 @@ console.log('\nThe uses_of tool in HashCoder:');
   ok('a mid-sized model is told of it in a few words, its name argument too', mid && mid.function.description === 'Where a name is defined and every place that uses it.' && /such as getNightlyRate/.test(mid.function.parameters.properties.name.description), JSON.stringify(mid && mid.function));
   ok('the run treats it as a read of the project', /uses_of: 'read'/.test(src('js', 'agent-policy.js')) && /LOCAL_READS = new Set\(\[[^\]]*'uses_of'/.test(src('js', 'code', 'calls.js')) && /OWN_TOOLS = new Set\(\[[^\]]*'uses_of'/.test(src('js', 'code', 'facts.js')));
   ok('and shows it as a Finding step naming who is looked for, with words while it reads the answer', /uses_of: 'FIND'/.test(src('js', 'code', 'steps.js')) && /if \(name === 'uses_of'\) return a\.name \? `who uses \$\{a\.name\}` : '';/.test(src('js', 'code', 'steps.js')) && /uses_of: \(\) => 'Going through who uses it'/.test(src('js', 'code', 'live.js')));
-  ok('the instructions name it where they say to read the files that use what is changed', /uses_of names them/.test(src('platform', 'tauri', 'hashcoder.js')));
+  ok('the instructions name it where they say to read the files that use what is changed', /uses_of names them/.test(src('platform', 'tauri', 'hashgentic.js')));
 }
 
 console.log(`\n${pass} passed, ${fail} failed  (src/js/code/uses.js)`);

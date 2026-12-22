@@ -96,7 +96,7 @@ console.log('Where the app wires it:');
   const app = src('js', 'app.js');
   ok('each conversation store saves through the conversation store, which tells it what became of each write', ['atelier_chats', 'atelier_code_chats', 'atelier_forge_chats'].every((k) => new RegExp(`HCChatStore\\.setItem\\("${k}", JSON\\.stringify\\(state\\.[a-zA-Z]+\\)\\)`).test(app)) && /kind = 'conversations'\) => \{ try \{ window\.HCSaveWatch && window\.HCSaveWatch\.note\(key, kind, why\)/.test(src('js', 'chat', 'store.js')));
   ok('and none of them writes past it', !/localStorage\.setItem\("atelier_(code_|forge_)?chats"/.test(app));
-  ok('the backup holds every conversation store', /HCSaveWatch\.backupFor\("conversations", \(\) => \(\{ name: `hashcortx-conversations-\$\{[^}]+\}\.json`, text: JSON\.stringify\(\{ app: "HashCortX", saved: [^,]+, chats: state\.chats, hashcoder: state\.codeChats, forge: state\.forgeChats \}\) \}\)\);/.test(app));
+  ok('the backup holds every conversation store', /HCSaveWatch\.backupFor\("conversations", \(\) => \(\{ name: `hashcortx-conversations-\$\{[^}]+\}\.json`, text: JSON\.stringify\(\{ app: "HashCortX", saved: [^,]+, chats: state\.chats, hashgentic: state\.codeChats, forge: state\.forgeChats \}\) \}\)\);/.test(app));
   const keys = src('platform', 'tauri', 'keychain.js');
   ok('the key store saves through it, as keys', /function lsSet\(k, v\) \{ if \(window\.HCSaveWatch\) \{ window\.HCSaveWatch\.put\(k, v, 'keys'\); return; \}/.test(keys));
   const boot = src('boot.js');

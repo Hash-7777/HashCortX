@@ -18,7 +18,7 @@
 //   • The files: every version, what it changed, and the files of the newest.
 //
 // Whatever is shaped like a key is replaced before it is written, by the same
-// rules as HashCoder's export (js/code/debug-export.js), and the file says how
+// rules as HashGentic's export (js/code/debug-export.js), and the file says how
 // many were. A file the agents wrote is otherwise kept as written.
 //
 // buildReport is pure. traceRows reads the trace panel, and exportReport

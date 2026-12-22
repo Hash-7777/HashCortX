@@ -2,7 +2,7 @@
 // What a command changed — checks
 //
 // Loads the real src/js/code/command-changes.js (with the permission rules
-// it asks) and holds how HashCoder tells what a command changed in the
+// it asks) and holds how HashGentic tells what a command changed in the
 // project: a quick record of the project's files is taken before and after
 // a command that is not a plain read (src-tauri/src/commands/fs.rs
 // fs_snapshot), and every file changed, added or removed between them is
@@ -58,7 +58,7 @@ console.log('\nWhat changed between the two records:');
 
 console.log('\nWired into the loop, the tools and the receipt:');
 {
-  const loop = src('js', 'agent-loop.js'), tools = src('platform', 'tauri', 'hashcoder.js'), view = src('js', 'run-view.js');
+  const loop = src('js', 'agent-loop.js'), tools = src('platform', 'tauri', 'hashgentic.js'), view = src('js', 'run-view.js');
   ok('the loop takes a record before and after a watched command, and adds what changed to its result', /const before = watch \? await HC\.code\.snapshot\(\)\.catch\(\(\) => null\) : null;/.test(loop) && /window\.HCCodeCommandChanges\.note\(d\)/.test(loop) && /commandChanged\.push\(/.test(loop));
   ok('...without counting them as the run\'s own changes, so a check that writes files does not undo its own proof', !/commandChanged[^\n]*proof\.edited/.test(loop));
   ok('the record is the native side\'s, of the open project', /HC\.code\.snapshot = \(\) => HC\.invoke\('fs_snapshot', \{ root: HC\.guard\.projectRoot\(\) \}\)/.test(tools));
@@ -75,7 +75,7 @@ console.log('\nThe folder a command made:');
   ok('none for a command that failed, made several, or was not mkdir', C.folderMade({ command: 'mkdir', args: ['/a/b/c'] }, bad) === '' && C.folderMade({ command: 'mkdir', args: ['/a/b/c', '/a/b/d'] }, ran) === '' && C.folderMade({ command: 'touch', args: ['/a/b/c'] }, ran) === '');
   ok('none for a top folder, a home folder itself, or a place spelled round about', C.folderMade({ command: 'mkdir', args: ['/home/sam'] }, ran) === '' && C.folderMade({ command: 'mkdir', args: ['/home/sam/Desktop/../x'] }, ran) === '' && C.folderMade({ command: 'mkdir', args: ['site'] }, ran) === '');
   const mode = src('modes', 'code', 'mode.js');
-  ok('HashCoder opens it only once the guard has taken it as the project', /openFolder: async \(p\) => \(\(await HC\?\.guard\?\.setProjectRoot\?\.\(p\)\) \? \(await openProject\(p\), true\) : false\)/.test(mode) && /const folder = typeof given === 'string' \? given : await pickFolder\(\);/.test(mode));
+  ok('HashGentic opens it only once the guard has taken it as the project', /openFolder: async \(p\) => \(\(await HC\?\.guard\?\.setProjectRoot\?\.\(p\)\) \? \(await openProject\(p\), true\) : false\)/.test(mode) && /const folder = typeof given === 'string' \? given : await pickFolder\(\);/.test(mode));
 }
 
 console.log(`\n${pass} passed, ${fail} failed  (src/js/code/command-changes.js)`);

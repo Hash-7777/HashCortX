@@ -1,5 +1,5 @@
 // ==============================================================
-// HashCoder's top bar — checks
+// HashGentic's top bar — checks
 //
 // A message in the bar's status is as long as the provider's own words, and the
 // bar is a row: the project, the status, the model picker, the buttons. The

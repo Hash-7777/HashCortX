@@ -1,7 +1,7 @@
 // ==============================================================
 // Looking something up for a model that cannot — checks
 //
-// Loads the REAL src/js/code/lookup.js and holds when HashCoder reads an
+// Loads the REAL src/js/code/lookup.js and holds when HashGentic reads an
 // address or searches for a model given no web tools, and what it searches
 // for; that a request to build a search box or an online shop is not a
 // lookup; that a model with the tools does its own; that light mode shows
@@ -78,7 +78,7 @@ console.log('\nLight mode shows the results as words:');
 
 console.log('\nThe loop:');
 {
-  const mode = (src('modes', 'code', 'mode.js') + '\n' + src('js', 'agent-loop.js'))   /* HashCoder: the mode and its loop */;
+  const mode = (src('modes', 'code', 'mode.js') + '\n' + src('js', 'agent-loop.js'))   /* HashGentic: the mode and its loop */;
   ok('the calls are made before the model\'s first turn, for a model with no web tools, not for a greeting', /if \(!bare && \(forced = window\.HCCodeLookup\?\.turnFor\(messages, window\.HCCodeVerify\.requestIn\(messages\), tools\) \|\| null\)\) ui\.trace\(/.test(mode)
     && mode.indexOf('window.HCCodeLookup?.turnFor') < mode.indexOf('for (;;) {', mode.indexOf('async function agentLoop')));
   ok('they go through the tools themselves, so the person is asked as for any fetch or search', /turn = forced \|\| await call\(/.test(mode) && /call: \(m, t, temp, s, live\) => callWithRouter\(m, t, temp, s, coderModel, live\)/.test(mode));

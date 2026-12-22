@@ -1,7 +1,7 @@
 // ==============================================================
-// HashCoder's browser tool — checks
+// HashGentic's browser tool — checks
 //
-// Loads the real src/platform/tauri/hashcoder.js and src/js/code/browser.js
+// Loads the real src/platform/tauri/hashgentic.js and src/js/code/browser.js
 // and holds: the tool as a model is offered it, that a run is offered it only
 // with Chrome linked, a site listed, a model big enough and light mode off;
 // that typing and pressing wait for the person's yes on a card in the
@@ -46,7 +46,7 @@ sandbox.HC = sandbox.window.HC = {};
 sandbox.window.document = doc;
 vm.createContext(sandbox);
 vm.runInContext(src('js', 'model-profile.js'), sandbox, { filename: 'model-profile.js' });
-vm.runInContext(src('platform', 'tauri', 'hashcoder.js'), sandbox, { filename: 'hashcoder.js' });
+vm.runInContext(src('platform', 'tauri', 'hashgentic.js'), sandbox, { filename: 'hashgentic.js' });
 vm.runInContext(src('js', 'text-safety.js'), sandbox, { filename: 'text-safety.js' });
 vm.runInContext(src('js', 'code', 'browser.js'), sandbox, { filename: 'browser.js' });
 const W = sandbox.window, HC = W.HC, B = W.HCCodeBrowser;
@@ -117,7 +117,7 @@ ok('a run is offered it only when it can work, and never in light mode', /const 
 ok('Stop tells Chrome and answers a waiting card', /window\.HCCodeBrowser\?\.stopped\(HC\?\.code\?\.shellCancelKey\)/.test(mode));
 ok('a run that ends lets Chrome take its frames off', /window\.HCCodeBrowser\?\.ended\(stopKey\)/.test(mode));
 const boot = src('boot.js');
-ok('loaded after the Coder\'s tools, before the Coder mode', boot.indexOf("'/platform/tauri/hashcoder.js'") < boot.indexOf("'/js/code/browser.js'") && boot.indexOf("'/js/code/browser.js'") < boot.indexOf("'/modes/boot.js'"));
+ok('loaded after the Coder\'s tools, before the Coder mode', boot.indexOf("'/platform/tauri/hashgentic.js'") < boot.indexOf("'/js/code/browser.js'") && boot.indexOf("'/js/code/browser.js'") < boot.indexOf("'/modes/boot.js'"));
 ok('each typing or pressing step allowed is kept in the audit log, by site and never by what was typed', /audit_log_append\("browser-allow-once"\.into\(\), action\.into\(\), format!\("\{site\} control \{\}", checked\["control"\]\)\)/.test(readFileSync(join(root, 'src-tauri', 'src', 'commands', 'browser', 'mod.rs'), 'utf8')));
 ok('it is part of npm run check', /npm run check:code-browser\b/.test(readFileSync(join(root, 'package.json'), 'utf8')));
 

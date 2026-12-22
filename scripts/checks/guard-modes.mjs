@@ -1,5 +1,5 @@
 // ==============================================================
-// How much HashCoder may do without asking — in the Permission Guard
+// How much HashGentic may do without asking — in the Permission Guard
 //
 // Loads the REAL src/platform/tauri/guard.js and the REAL
 // src/js/code/permissions.js into one Node VM, with a fake bar that answers
@@ -9,11 +9,11 @@
 //   asked    — the bar opened
 //   free     — allowed with no question
 //
-// The modes: Manual asks for every change; Accept edits (what HashCoder always
+// The modes: Manual asks for every change; Accept edits (what HashGentic always
 // was) lets files in the project be written; Auto also lets through a short
 // list of commands that only read the project or run its own checks, judged
 // on the program and its arguments, and where each place they name really
-// leads. None of it applies outside a HashCoder run, or relaxes what is
+// leads. None of it applies outside a HashGentic run, or relaxes what is
 // refused outright.
 //
 // Run with: npm run check:guard-modes
@@ -111,7 +111,7 @@ const endRun = () => { guard.endRun(); guard.setMode('edits'); };
 console.log('Outside a run, nothing is held to a mode:');
 {
   guard.setMode('ask');
-  await check('Manual does not stop a file being written when no HashCoder run is going', () => guard.request('write', `${R}/a.js`), FREE);
+  await check('Manual does not stop a file being written when no HashGentic run is going', () => guard.request('write', `${R}/a.js`), FREE);
   await check('a command still asks, as it always did', () => shell('ls'), ASKED);
   guard.setMode('edits');
   ok('with nothing chosen it is Manual, and a choice is taken', (() => { const first = makeWorld(guardSrc).guard.mode(); guard.setMode('edits'); return first === 'ask' && guard.mode() === 'edits'; })());
@@ -308,7 +308,7 @@ console.log('\nEach guard is what stops its mistake (remove it and the mistake h
         const marked = g.takeOffline(`npm test (in ${R})`); g.endRun(); return !marked;
       }],
     ['Auto applies only inside a run', "if (!once && action === 'shell' && _run && _mode === 'auto' && detail && modes()) {", "if (!once && action === 'shell' && _mode === 'auto' && detail && modes()) {",
-      'a command is let through unasked with no HashCoder run going', async (w) => {
+      'a command is let through unasked with no HashGentic run going', async (w) => {
         w.guard.setMode('auto');
         const n = w.state.bars;
         // With no run there is no record to count against, so the line removed is what stops Auto starting here at all.
@@ -374,8 +374,8 @@ console.log('\nThe choice itself:');
 console.log('\nWhere it is wired:');
 {
   const guardText = guardSrc;
-  const hash = source('platform', 'tauri', 'hashcoder.js');
-  const mode = source('modes', 'code', 'mode.js') + '\n' + source('js', 'agent-loop.js');   // HashCoder: the mode and its loop
+  const hash = source('platform', 'tauri', 'hashgentic.js');
+  const mode = source('modes', 'code', 'mode.js') + '\n' + source('js', 'agent-loop.js');   // HashGentic: the mode and its loop
   ok('a command is given to the guard as a program, its arguments and its folder, not only as a line', /request\('shell', shown, reason, \{ command, args, cwd, \.\.\.\(install \? \{ install: true, npm: install\.npm \} : \{\}\), \.\.\.\(destroys \? \{ destroys: true \} : \{\}\) \}\)/.test(hash));
   ok('a command let through as a check runs with the network closed, in both ways a command runs', /offline,? onChunk: channel/.test(hash) && /cancelKey: HC\.code\.shellCancelKey, offline \}/.test(hash));
   ok('the mode applies only while a run is going', /return _run \? _mode : 'edits'/.test(guardText));

@@ -1,5 +1,5 @@
 // ==============================================================
-// A message sent while HashCoder works: what it is
+// A message sent while HashGentic works: what it is
 //
 // A message the person sends while a run works is read at the run's next
 // step (js/queue.js takeNow). It can mean three things, and they want

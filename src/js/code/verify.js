@@ -421,7 +421,7 @@
       : `${APP_NOTE} you changed ${files} and no test has run since. Run \`${test}\` now${callFor(test)}. If it fails, read the failure and fix it. ` +
         'Then finish by saying which checks passed. If it cannot run here, say so and why.';
     // The test as a call the app can make itself: a small model told to run it
-    // said it had passed, and never ran it; HashCoder runs it for one.
+    // said it had passed, and never ran it; HashGentic runs it for one.
     const run = failed ? null : runOf(test);
     return { kind: 'prove', step: PROVE_STEP, message, ...(run ? { run } : {}) };
   }

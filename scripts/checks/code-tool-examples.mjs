@@ -1,11 +1,11 @@
 // ============================================================
-// One example call on three of HashCoder's tools: patch_file with more than
+// One example call on three of HashGentic's tools: patch_file with more than
 // one change, shell_run with the program and its arguments apart, grep_code
 // with a pattern of several names. Each must be a call its tool takes and
 // the app lets through, written with invented values, at the end of the
 // description, for every size of model but the smallest, and short.
 //
-// Loads the REAL src/platform/tauri/hashcoder.js, src/js/code/calls.js and
+// Loads the REAL src/platform/tauri/hashgentic.js, src/js/code/calls.js and
 // src/js/code/permissions.js. Run with: npm run check:code-tool-examples
 // ============================================================
 import { readFileSync } from 'node:fs';
@@ -26,7 +26,7 @@ const sandbox = { window: {}, console, JSON, Object, Array, String, Number, Math
 sandbox.window = sandbox;
 sandbox.HC = {};
 vm.createContext(sandbox);
-for (const f of [['js', 'model-profile.js'], ['js', 'secret-shapes.js'], ['js', 'code', 'calls.js'], ['js', 'code', 'permissions.js'], ['platform', 'tauri', 'hashcoder.js']]) {
+for (const f of [['js', 'model-profile.js'], ['js', 'secret-shapes.js'], ['js', 'code', 'calls.js'], ['js', 'code', 'permissions.js'], ['platform', 'tauri', 'hashgentic.js']]) {
   vm.runInContext(src(...f), sandbox, { filename: f.at(-1) });
 }
 const HC = sandbox.HC;
@@ -115,5 +115,5 @@ console.log('\nWhich models are sent it, and how:');
   ok('the tools the app holds are not changed in place', THREE.every((n) => !/\nExample/.test(HC.code.TOOL_DEFINITIONS.find((d) => d.name === n).description)));
 }
 
-console.log(`\n${pass} passed, ${fail} failed  (src/platform/tauri/hashcoder.js tool examples)`);
+console.log(`\n${pass} passed, ${fail} failed  (src/platform/tauri/hashgentic.js tool examples)`);
 process.exit(fail ? 1 : 0);

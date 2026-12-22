@@ -26,7 +26,7 @@
 // because a dialog is consent to save a file, not consent to overwrite a
 // private key.
 //
-// WHY THIS IS NOT IN hashcoder.js
+// WHY THIS IS NOT IN hashgentic.js
 // -------------------------------
 // Same reason as undo.js: everything in `HC.code` is a tool a model can call,
 // and `scripts/checks/native-surface.mjs` counts guard requests against native

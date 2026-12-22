@@ -71,7 +71,7 @@ console.log('\nWhat the model is told:');
   ok('an edit that leaves it balanced says nothing', B.introduced('text.js', before, before.replace('-', '_')) === '');
   ok('a file that did not balance before is left to the model', B.introduced('text.js', after, after + '\n') === '');
   ok('a new file is read on its own', /may not parse/.test(B.introduced('new.py', null, 'print((1)\n')) && !/balanced before/.test(B.introduced('new.py', null, 'print((1)\n')));
-  const tools = readFileSync(join(root, 'src', 'platform', 'tauri', 'hashcoder.js'), 'utf8');
+  const tools = readFileSync(join(root, 'src', 'platform', 'tauri', 'hashgentic.js'), 'utf8');
   ok('write_file and patch_file answer with it, beside the result', /const check = window\.HCCodeBalance\?\.introduced\(path\.split\(\/\[\\\\\/\]\/\)\.pop\(\) \|\| path, before, ends\.text\) \|\| '';/.test(tools) && /\.\.\.\(check \? \{ check \} : \{\}\)/.test(tools));
   ok('it is loaded before the mode', readFileSync(join(root, 'src', 'boot.js'), 'utf8').includes("'/js/code/balance.js'"));
 }

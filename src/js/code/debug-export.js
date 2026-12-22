@@ -1,5 +1,5 @@
 // ==============================================================
-// A HashCoder conversation, written out for finding what went wrong
+// A HashGentic conversation, written out for finding what went wrong
 //
 // The export a person keeps (js/code/export.js) holds what they saw: their
 // words and the agent's answers. A defect in a run is almost never in those.
@@ -9,7 +9,7 @@
 // markdown file that can be read from the top.
 //
 //   • The facts of the run: the app, the platform, the project, the model and
-//     how HashCoder was set up for it, the settings that change what it does.
+//     how HashGentic was set up for it, the settings that change what it does.
 //     They are the run's own, kept with the conversation as it ends, so an
 //     export made after the app was reopened, or from a session opened again,
 //     names the model that answered and not the one picked since.
@@ -158,7 +158,7 @@
     if (!list.length) body.push('The conversation is empty.', '');
 
     const head = [
-      '# HashCoder debug export',
+      '# HashGentic debug export',
       '',
       `- Exported: ${stamp}`,
       `- App: HashCortx${facts.version ? ` ${String(facts.version).replace(/^v/i, 'v')}` : ''}${facts.platform ? ` on ${facts.platform}` : ''}`,
@@ -183,12 +183,12 @@
   function debugFileName(projectName, when = new Date()) {
     const p = (n) => String(n).padStart(2, '0');
     const day = `${when.getFullYear()}-${p(when.getMonth() + 1)}-${p(when.getDate())}-${p(when.getHours())}${p(when.getMinutes())}`;
-    return `hashcoder-debug-${String(projectName || 'chat').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'chat'}-${day}.md`;
+    return `hashgentic-debug-${String(projectName || 'chat').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'chat'}-${day}.md`;
   }
 
   /**
    * What a run was, taken as it ends and kept with its conversation: the
-   * model that answered last and the one chosen, how HashCoder was set up for
+   * model that answered last and the one chosen, how HashGentic was set up for
    * it and the temperature it was really sent. `routing` is the run's
    * `{ selected, router }` (js/code/router.js).
    */
@@ -205,7 +205,7 @@
     };
   }
 
-  /** The reasons the HashCoder loop sends a run back before it finishes, each counted (src/modes/code/mode.js). */
+  /** The reasons the HashGentic loop sends a run back before it finishes, each counted (src/modes/code/mode.js). */
   const SENT_KINDS = ['make', 'plan', 'prove', 'review', 'asks', 'fresh', 'site', 'named', 'unseen', 'undone', 'facts', 'light', 'rename', 'wiring', 'example', 'stall', 'gone', 'claim', 'said', 'passed', 'cut', 'ahead', 'graded'];
   /** The calls that change a file or run a command, as js/code/verify.js proofLog records them. */
   const ACTS = ['write_file', 'patch_file', 'delete_file', 'move_file', 'shell_run'];

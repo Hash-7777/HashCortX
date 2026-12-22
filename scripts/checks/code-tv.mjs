@@ -1,7 +1,7 @@
 // ==============================================================
-// TVs HashCoder uses — checks
+// TVs HashGentic uses — checks
 //
-// Loads the real src/platform/tauri/guard.js, hashcoder.js and
+// Loads the real src/platform/tauri/guard.js, hashgentic.js and
 // src/js/code/tv.js and holds: that the tool is offered only to a
 // conversation about using a TV, never because a program about TV is being
 // written; that nothing but finding and reading happens before the person's
@@ -36,7 +36,7 @@ const sandbox = { window: {}, console, JSON, Object, Array, String, Number, Math
   document: { getElementById: (id) => part(id), createElement: () => part(`made-${Math.random()}`), addEventListener() {}, body: part('body') } };
 const HC = sandbox.HC = sandbox.window.HC = { isTauri: true, isWeb: false, invoke: async () => null };
 vm.createContext(sandbox);
-for (const file of [['js', 'text-safety.js'], ['platform', 'tauri', 'guard.js'], ['js', 'model-profile.js'], ['js', 'code', 'steps.js'], ['js', 'code', 'git.js'], ['js', 'code', 'outward.js'], ['platform', 'tauri', 'hashcoder.js']]) {
+for (const file of [['js', 'text-safety.js'], ['platform', 'tauri', 'guard.js'], ['js', 'model-profile.js'], ['js', 'code', 'steps.js'], ['js', 'code', 'git.js'], ['js', 'code', 'outward.js'], ['platform', 'tauri', 'hashgentic.js']]) {
   vm.runInContext(src(...file), sandbox, { filename: file.at(-1) });
 }
 vm.runInContext(process.argv[2] ? readFileSync(process.argv[2], 'utf8') : src('js', 'code', 'tv.js'), sandbox, { filename: 'tv.js' });
@@ -109,7 +109,7 @@ for (const [a, re] of wrong) ok(`refused, saying why: ${json(a)}`, re.test(await
 ok('a run that has read from a TV has read from outside', W.HCCodeOutward.FROM_OUTSIDE.has('tv'));
 ok('a step says what it did', W.HCCodeSteps.verbOf('tv') === 'TV' && W.HCCodeSteps.objectOf('tv', { action: 'key', value: 'mute' }) === 'key · mute');
 const boot = src('boot.js'), mode = src('modes', 'code', 'mode.js');
-ok('loaded after the Coder\'s tools, and every run\'s tools go through it', boot.indexOf("'/js/code/tv.js'") > boot.indexOf("'/platform/tauri/hashcoder.js'") && /\.filter\(window\.HCCodeTv\?\.only\(conversationMsgs\) \|\| \(\(\) => true\)\)\.filter\(/.test(mode));
+ok('loaded after the Coder\'s tools, and every run\'s tools go through it', boot.indexOf("'/js/code/tv.js'") > boot.indexOf("'/platform/tauri/hashgentic.js'") && /\.filter\(window\.HCCodeTv\?\.only\(conversationMsgs\) \|\| \(\(\) => true\)\)\.filter\(/.test(mode));
 
 console.log(`\n${pass} passed, ${fail} failed  (src/js/code/tv.js)`);
 process.exit(fail ? 1 : 0);

@@ -1,5 +1,5 @@
 // ==============================================================
-// HashCoder in the person's own Chrome
+// HashGentic in the person's own Chrome
 //
 // How the HashCortX extension reaches the running app, with no network port:
 //
@@ -10,8 +10,8 @@
 // Only the extension with the fixed id may start the helper: Chrome holds
 // that through the helper file (install.rs), and the helper checks it again.
 // The app answers four messages: hello (the site list, for the extension's
-// own checks), poll (wait for HashCoder's next step), result (what a step
-// did) and stop (Stop pressed in Chrome). HashCoder's steps are checked
+// own checks), poll (wait for HashGentic's next step), result (what a step
+// did) and stop (Stop pressed in Chrome). HashGentic's steps are checked
 // against the person's site list before they leave (steps.rs, sites.rs),
 // and what comes back is held to its shape and sizes before the run sees it.
 //
@@ -189,7 +189,7 @@ pub fn browser_site_check(site: String) -> Result<String, String> {
     sites::normalise_site(&site)
 }
 
-/// One HashCoder step in Chrome: checked against the list, carried out, and its answer cleaned.
+/// One HashGentic step in Chrome: checked against the list, carried out, and its answer cleaned.
 #[tauri::command]
 pub async fn browser_act(app: tauri::AppHandle, run: String, step: Value) -> Result<Value, String> {
     super::off_main(move || {

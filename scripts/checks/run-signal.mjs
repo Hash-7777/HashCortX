@@ -1,5 +1,5 @@
 // ==============================================================
-// The run signal: one line for a HashCoder run — checks
+// The run signal: one line for a HashGentic run — checks
 //
 // Loads the real src/js/run-signal.js and holds the line's arithmetic: each
 // phase a wave of its own shape, its width from how long it took (the

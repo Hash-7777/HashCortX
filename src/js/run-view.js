@@ -1,5 +1,5 @@
 // ==============================================================
-// The run view: a HashCoder run's steps grouped into phases
+// The run view: a HashGentic run's steps grouped into phases
 //
 // A run of forty steps read as forty lines of the same weight, and the shape
 // of the work, finding its way, reading, changing, checking, was lost in
@@ -378,7 +378,7 @@
         go.disabled = input.disabled = true;
         const said = offer.querySelector('.cdr-receipt-text');
         try {
-          const made = JSON.parse(await window.HC.code.gitCommit({ title: input.value }));   // the same checks and the same question as the tool (platform/tauri/hashcoder.js)
+          const made = JSON.parse(await window.HC.code.gitCommit({ title: input.value }));   // the same checks and the same question as the tool (platform/tauri/hashgentic.js)
           offer.className = 'cdr-receipt-row is-good';
           said.textContent = `Committed${made.committed ? ` ${made.committed}` : ''}${made.branch ? ` on ${made.branch}` : ''}.`;
           offer.querySelector('.cdr-receipt-ctl').hidden = true;

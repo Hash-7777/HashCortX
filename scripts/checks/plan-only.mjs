@@ -1,9 +1,9 @@
 // ==============================================================
 // Plan only — checks
 //
-// Loads the real tools (src/platform/tauri/hashcoder.js with the film, TV and
+// Loads the real tools (src/platform/tauri/hashgentic.js with the film, TV and
 // Chrome tools) and the real src/js/code/plan-only.js, and holds: that every
-// tool HashCoder has is either left out, refused, or known to only read, so a
+// tool HashGentic has is either left out, refused, or known to only read, so a
 // tool added later cannot be missed; that a tool which both reads and acts may
 // only read; that nothing is different when another choice is in force; and
 // that what the model and the person are told fits a run that changes nothing.
@@ -28,7 +28,7 @@ function ok(label, cond, detail = '') {
 const sandbox = { window: {}, console, JSON, Object, Array, String, Number, Math, Promise, Error, Map, Set, URL, setTimeout, clearTimeout };
 const HC = sandbox.HC = sandbox.window.HC = { isTauri: true, invoke: async () => null };
 vm.createContext(sandbox);
-for (const file of [['js', 'text-safety.js'], ['js', 'model-profile.js'], ['js', 'agent-policy.js'], ['js', 'code', 'context.js'], ['js', 'code', 'delegate.js'], ['js', 'code', 'git.js'], ['platform', 'tauri', 'hashcoder.js'], ['js', 'code', 'browser.js'], ['js', 'code', 'film.js'], ['js', 'code', 'tv.js'], ['js', 'code', 'skills.js']]) {
+for (const file of [['js', 'text-safety.js'], ['js', 'model-profile.js'], ['js', 'agent-policy.js'], ['js', 'code', 'context.js'], ['js', 'code', 'delegate.js'], ['js', 'code', 'git.js'], ['platform', 'tauri', 'hashgentic.js'], ['js', 'code', 'browser.js'], ['js', 'code', 'film.js'], ['js', 'code', 'tv.js'], ['js', 'code', 'skills.js']]) {
   vm.runInContext(src(...file), sandbox, { filename: file.at(-1) });
 }
 let mode = 'plan';
@@ -37,11 +37,11 @@ vm.runInContext(process.argv[2] ? readFileSync(process.argv[2], 'utf8') : src('j
 const W = sandbox.window, P = W.HCCodePlanOnly, tools = HC.code.TOOL_DEFINITIONS;
 
 console.log('\nWhat it leaves out and refuses:');
-/** Tools that only read, or go through the guard for anything else they do. One added to HashCoder is judged here before it passes. */
+/** Tools that only read, or go through the guard for anything else they do. One added to HashGentic is judged here before it passes. */
 const READING = new Set(['read_file', 'list_dir', 'view_image', 'search_knowledge', 'fetch_url', 'current_datetime', 'calculate', 'fuzzy_find', 'grep_code', 'uses_of', 'shell_run', 'git_status', 'git_diff', 'git_log',
   'env_names', 'find_photos', 'placeholder_images', 'web_search', 'recall_facts', 'film_guide', 'use_skill']);
 const unknown = tools.map((t) => t.name).filter((n) => !P.CHANGES.has(n) && !P.READS[n] && !READING.has(n) && n !== 'update_plan');
-ok('every tool HashCoder has is known to read, to change, or to do both', tools.length > 30 && unknown.length === 0, unknown.join());
+ok('every tool HashGentic has is known to read, to change, or to do both', tools.length > 30 && unknown.length === 0, unknown.join());
 ok('...and none is both', [...READING].every((n) => !P.CHANGES.has(n) && !P.READS[n]));
 const list = HC.code.toolList(), offered = list.filter(P.only(true)).map((t) => t.function.name);
 ok('none that changes something is offered, nor the checklist of work', ['write_file', 'patch_file', 'delete_file', 'move_file', 'git_commit', 'git_branch', 'git_push', 'git_pull', 'execute_python', 'film_render', 'film_score', 'save_lesson', 'remember_fact', 'update_plan'].every((n) => !offered.includes(n)));

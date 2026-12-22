@@ -1,8 +1,8 @@
 // ==============================================================
-// HashCoder's git tools — checks
+// HashGentic's git tools — checks
 //
 // Loads the real src/js/code/git.js, src/js/code/permissions.js and
-// src/platform/tauri/hashcoder.js and holds the git tools to their table:
+// src/platform/tauri/hashgentic.js and holds the git tools to their table:
 // each call becomes one fixed program and its arguments, anything the table
 // does not know is refused with the call written right, every line built is
 // one Auto lets through, a diff or log never starts a program a repository
@@ -30,7 +30,7 @@ const sandbox = { console, JSON, Object, Array, String, Number, Math, Promise, E
 sandbox.window = sandbox;
 sandbox.HC = {};
 vm.createContext(sandbox);
-for (const f of [['js', 'model-profile.js'], ['js', 'secret-shapes.js'], ['js', 'code', 'permissions.js'], ['js', 'code', 'git.js'], ['platform', 'tauri', 'hashcoder.js']]) {
+for (const f of [['js', 'model-profile.js'], ['js', 'secret-shapes.js'], ['js', 'code', 'permissions.js'], ['js', 'code', 'git.js'], ['platform', 'tauri', 'hashgentic.js']]) {
   vm.runInContext(src(...f), sandbox, { filename: f.at(-1) });
 }
 const G = sandbox.HCCodeGit || { argv: () => ({}) };
@@ -202,7 +202,7 @@ console.log('\nThe git tools are offered only to a conversation that asks for gi
   ok('a note the app added is not the person asking', names('full', [{ role: 'system', content: 'x' }, { role: 'user', content: 'Make a page' }, { role: 'user', content: 'commit it', note: true }]) === '');
   ok('words that only look like it are not: a pushed button, a branch of a tree in a story', !G.asked(conv('When the button is pushed, show a tree with a branch')) && G.asked(conv('push this to the repo')));
   const mode = src('modes', 'code', 'mode.js');
-  ok('HashCoder hands its conversation to the choice', /const own = HC\.code\.toolsFor\(sharedState\.size, buildTools\(\), conversationMsgs\.some\(\(m\) => m\.site\), conversationMsgs\)/.test(mode));
+  ok('HashGentic hands its conversation to the choice', /const own = HC\.code\.toolsFor\(sharedState\.size, buildTools\(\), conversationMsgs\.some\(\(m\) => m\.site\), conversationMsgs\)/.test(mode));
 }
 
 console.log('\nSending a branch to the code host, and bringing one back:');
@@ -251,7 +251,7 @@ console.log('\nA pull request\'s description, from the run\'s own record:');
   ok('what was asked, each ask and whether the answer confirmed it, the files, and what ran', body === '## What was asked\n- Keep the total in pence\n- add a test (not confirmed in the answer)\n\n## What changed\n- src/cart.js (edited)\n\n## What was run\n- npm test: passed', body);
   ok('...and when no check passed after the last change, it says so', /## Not checked\n- No check passed after the last change\./.test(G.pullRequestBody({ ...ledger, ran: [{ command: 'npm test', passed: false, afterLastChange: true }] })) && /- Nothing was run\./.test(G.pullRequestBody({ ...ledger, ran: [] })));
   ok('nothing to say: nothing', G.pullRequestBody({}) === '' && G.pullRequestBody(null) === '');
-  ok('git_push hands it back with what it sent, and the full instructions say to use it', /pullRequestBody: body/.test(src('platform', 'tauri', 'hashcoder.js')) && /its body the pullRequestBody git_push gave/.test(code.SYSTEM_PROMPT) && /HC\.code\.runMessages = \(\) => messages;/.test(src('js', 'agent-loop.js')));
+  ok('git_push hands it back with what it sent, and the full instructions say to use it', /pullRequestBody: body/.test(src('platform', 'tauri', 'hashgentic.js')) && /its body the pullRequestBody git_push gave/.test(code.SYSTEM_PROMPT) && /HC\.code\.runMessages = \(\) => messages;/.test(src('js', 'agent-loop.js')));
 }
 
 console.log('\nA commit title drafted for a small model\'s changes:');

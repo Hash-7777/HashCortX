@@ -119,11 +119,11 @@ console.log('\nBefore a change is made:');
 
 console.log('\nWhere it is used:');
 {
-  const mode = (src('modes', 'code', 'mode.js') + '\n' + src('js', 'agent-loop.js'))   /* HashCoder: the mode and its loop */;
+  const mode = (src('modes', 'code', 'mode.js') + '\n' + src('js', 'agent-loop.js'))   /* HashGentic: the mode and its loop */;
   ok('every call the run makes is answered by it, after the app\'s own answers and before it is made, for the project\'s own tools only',
     /\|\| \(!window\.HCMcp\?\.systemOf\?\.\(call\.name\) && await window\.HCCodeSeen\?\.before\(call, messages, \{ root: sharedState\.projectRoot, whole: sharedState\.codeMap\?\.root === sharedState\.projectRoot \? sharedState\.codeMap\.whole : '', current: HC\.code\.readWholeQuietly, uses: HC\.code\.linesQuietly \}\)\) \|\| null;/.test(mode)
     && /const raw = early \? early\.result :/.test(mode) && /if \(!early\) asked\.after\(call, resultStr, ok\);/.test(mode));
-  const tools = src('platform', 'tauri', 'hashcoder.js');
+  const tools = src('platform', 'tauri', 'hashgentic.js');
   ok('a read and a write keep what the file held, a whole read or a window alike', (tools.match(/window\.HCCodeSeen\?\.stamp\(path, /g) || []).length === 3 && /window\.HCCodeSeen\?\.stamp\(path, ends\.text\)/.test(tools));
   ok('the full and mid-sized instructions say to read what uses a changed name', /read those files too and change them where they need it/.test(tools) && /before you change it, and the files that use what you change/.test(tools));
   const boot = src('boot.js');

@@ -1,5 +1,5 @@
 // ==============================================================
-// How much HashCoder may do without asking
+// How much HashGentic may do without asking
 //
 // Four modes, chosen by the person, beside the box a request is written in:
 //
@@ -435,7 +435,7 @@
       get tainted() { return { checks: s.checks, git: s.git }; },
       /** Why Auto should ask now, or ''. */
       paused() {
-        if (s.blocks >= BLOCKS_BEFORE_ASKING_ALL) return 'HashCoder has tried a protected place more than once in this run, so it asks about everything for the rest of it';
+        if (s.blocks >= BLOCKS_BEFORE_ASKING_ALL) return 'HashGentic has tried a protected place more than once in this run, so it asks about everything for the rest of it';
         if (s.streak >= STREAK_BEFORE_ASKING) return `${s.streak} commands have run without asking, so this one asks`;
         return '';
       },
@@ -561,7 +561,7 @@
 
   // ── A command that throws work away ──────────────────────────────────
   //
-  // Undo puts back a file HashCoder's own tools changed. It cannot put back
+  // Undo puts back a file HashGentic's own tools changed. It cannot put back
   // what a command throws away: changes git discards, a branch or stash
   // dropped, history overwritten on a remote, a folder or many files
   // removed, a database reset. Such a command is asked about every time.

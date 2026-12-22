@@ -1,5 +1,5 @@
 // ==============================================================
-// Where a HashCoder run goes when its model will not answer — checks
+// Where a HashGentic run goes when its model will not answer — checks
 //
 // Loads the REAL src/js/code/router.js with the real rules beside it
 // (js/model-routes.js, js/chat/failover.js) and runs it against scripted
@@ -272,9 +272,9 @@ console.log('\nThe message when no model could answer:');
 
 console.log('\nThe Coder is wired to it:');
 {
-  const modeSrc = (readFileSync(join(here, '..', '..', 'src', 'modes', 'code', 'mode.js'), 'utf8') + '\n' + readFileSync(join(here, '..', '..', 'src', 'js', 'agent-loop.js'), 'utf8'))   /* HashCoder: the mode and its loop */;
+  const modeSrc = (readFileSync(join(here, '..', '..', 'src', 'modes', 'code', 'mode.js'), 'utf8') + '\n' + readFileSync(join(here, '..', '..', 'src', 'js', 'agent-loop.js'), 'utf8'))   /* HashGentic: the mode and its loop */;
   ok('an error that ends a run says which files it had changed are kept, unless the person stopped it', /ui\.error\(e, signal\?\.aborted \? '' : window\.HCCodeRouter\.keptNote\(proof \? proof\.changed\.map\(baseName\) : \[\]\)\);/.test(modeSrc) && /error: \(e, kept\) => \{/.test(modeSrc) && /\$\{kept \? `<br><br>\$\{esc\(kept\)\}` : ''\}/.test(modeSrc));
-  const mode = (src('modes', 'code', 'mode.js') + '\n' + src('js', 'agent-loop.js'))   /* HashCoder: the mode and its loop */;
+  const mode = (src('modes', 'code', 'mode.js') + '\n' + src('js', 'agent-loop.js'))   /* HashGentic: the mode and its loop */;
   ok('the run is routed by the shared routing, with the model chosen first', /window\.HCCodeRouter\.create\(\{/.test(mode) && /failover: window\.HCChatFailover, routes: window\.HCModelRoutes/.test(mode));
   ok('the panel keeps no list of providers or chain of its own', !/ROUTER_FALLBACKS|buildRouterChain|sortChainByQuality|_routerStreaks|withFallbacks/.test(mode));
   ok('each run starts again from the model chosen', /routing = null;[^\n]*\/\/ each run starts again from the model chosen/.test(mode));

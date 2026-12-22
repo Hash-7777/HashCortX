@@ -1,7 +1,7 @@
 // ==============================================================
 // What agents are told about text a tool returns — checks
 //
-// Loads the REAL src/platform/tauri/hashcoder.js and reads the places an
+// Loads the REAL src/platform/tauri/hashgentic.js and reads the places an
 // agent that uses tools is given HC.code.TOOL_TEXT_RULE: the Coder's prompt,
 // chat's tool loop and its pre-fetch fallback, and each Agent Swarm agent with
 // tools. The rule is guidance to the model, not a filter; what it must
@@ -37,7 +37,7 @@ const sandbox = { console };
 sandbox.window = sandbox;
 sandbox.HC = {};
 vm.createContext(sandbox);
-vm.runInContext(src('platform', 'tauri', 'hashcoder.js'), sandbox, { filename: 'hashcoder.js' });
+vm.runInContext(src('platform', 'tauri', 'hashgentic.js'), sandbox, { filename: 'hashgentic.js' });
 const rule = sandbox.HC.code.TOOL_TEXT_RULE || '';
 
 console.log('The rule says what it has to:');

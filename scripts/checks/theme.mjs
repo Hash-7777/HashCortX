@@ -195,12 +195,12 @@ const BUDGET = {
   // tokens, so its own tints of one fixed blue are gone.
   'css/modals.css': 37,
   // 30, down from 46: the terminal look the chat took on in coding mode went.
-  // HashCoder hides the chat whenever it is open, so none of it could be seen.
+  // HashGentic hides the chat whenever it is open, so none of it could be seen.
   'css/modes.css': 30,
   'css/main.css': 26,
   // 0: a chat agent's thinking view is drawn on the shared tokens only.
   'css/chat-view.css': 0,
-  // 0, down from 26: the HashCoder panel was redrawn on the shared tokens,
+  // 0, down from 26: the HashGentic panel was redrawn on the shared tokens,
   // so it follows the theme rather than carrying a palette of its own.
   'modes/code/mode.css': 0,
   'modes/agent-maker/mode.css': 9,

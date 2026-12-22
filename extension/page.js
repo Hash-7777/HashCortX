@@ -1,18 +1,18 @@
 // ==============================================================
-// HashCortX extension: what runs inside a page HashCoder works on
+// HashCortX extension: what runs inside a page HashGentic works on
 //
 // Put into a tab, after sites.js, only by the extension's own background script, and only
-// into a tab HashCoder opened on a site the person listed. It does four
+// into a tab HashGentic opened on a site the person listed. It does four
 // things and nothing else:
 //
 //   read()            the page's text from where the screen is, and its
-//                     boxes, buttons and links, numbered for HashCoder
+//                     boxes, buttons and links, numbered for HashGentic
 //   type(n, text)     types into box n of the last reading
 //   press(n)          presses control n of the last reading
 //   show / hide       the green frame, the card in the corner with Stop,
-//                     and HashCoder's own cursor
+//                     and HashGentic's own cursor
 //
-// What it holds to, whatever HashCoder asks:
+// What it holds to, whatever HashGentic asks:
 //   · it never types into a password, card, security-code or one-time-code
 //     box, and never chooses a file;
 //   · a page asking someone to sign in, or to prove they are a person, stops
@@ -148,7 +148,7 @@
       title: tidy(document.title, 300),
       text: parts.join('').slice(0, MAX_TEXT),
       controls: list,
-      ...(stopped ? { stopped, error: stopped === 'sign-in' ? 'This page asks someone to sign in. HashCoder does not sign in: the person signs in themselves, then asks again.' : 'This page checks that a person is there. HashCoder never answers that check: the person does it themselves, then asks again.' } : {}),
+      ...(stopped ? { stopped, error: stopped === 'sign-in' ? 'This page asks someone to sign in. HashGentic does not sign in: the person signs in themselves, then asks again.' : 'This page checks that a person is there. HashGentic never answers that check: the person does it themselves, then asks again.' } : {}),
     };
   }
 
@@ -171,7 +171,7 @@
     if (stopped) return { ok: false, stopped, error: 'This page stopped the work; see the last reading.' };
     const el = control(n);
     if (kindOf(el) !== 'box') throw Error('That control is not a box to type into.');
-    if (secretBox(el)) throw Error('HashCoder never types into a password, card or code box. The person fills that in themselves.');
+    if (secretBox(el)) throw Error('HashGentic never types into a password, card or code box. The person fills that in themselves.');
     if (el.disabled || el.readOnly) throw Error('That box cannot be typed into now.');
     await reach(el);
     el.focus();
@@ -195,9 +195,9 @@
     const kind = kindOf(el);
     if (!kind || kind === 'box') throw Error('That control is not one to press. Use type for a box.');
     if (el.disabled) throw Error('That control cannot be pressed now.');
-    if (el instanceof HTMLInputElement && el.type === 'file') throw Error('HashCoder never chooses a file.');
+    if (el instanceof HTMLInputElement && el.type === 'file') throw Error('HashGentic never chooses a file.');
     const link = el.closest('a[href]');
-    if (link && !globalThis.__hashcortxSites.allows(link.href, 'read', sites)) throw Error('That link goes to a site that is not on the list. The person can add the site in HashCortX, in Settings, HashCoder, under Browser.');
+    if (link && !globalThis.__hashcortxSites.allows(link.href, 'read', sites)) throw Error('That link goes to a site that is not on the list. The person can add the site in HashCortX, in Settings, HashGentic, under Browser.');
     await reach(el);
     el.click();
     return { ok: true, pressed: true };
@@ -242,12 +242,12 @@
 
   function show(step, onStop) {
     if (!ui) {
-      const host = document.createElement('hashcortx-hashcoder');
+      const host = document.createElement('hashcortx-hashgentic');
       const root = host.attachShadow({ mode: 'closed' });
       root.innerHTML = `<style>${CSS}</style><div class="frame"></div>
-        <div class="card" role="status" aria-live="polite"><div class="head">HashCoder<span class="sub"></span></div><div class="run"></div>
+        <div class="card" role="status" aria-live="polite"><div class="head">HashGentic<span class="sub"></span></div><div class="run"></div>
         <div class="body"></div><div class="foot"><button type="button">${MARK}Stop</button></div></div>
-        <div class="cursor">${ARROW}<span>HashCoder</span></div>`;
+        <div class="cursor">${ARROW}<span>HashGentic</span></div>`;
       const stop = root.querySelector('button');
       stop.addEventListener('click', (e) => { if (e.isTrusted) onStop(); });
       (document.body || document.documentElement).appendChild(host);

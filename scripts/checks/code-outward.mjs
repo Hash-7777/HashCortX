@@ -101,9 +101,9 @@ console.log('\nWhere it is switched:');
 {
   const panel = src('core', 'settings', 'panel.html'), app = src('js', 'app.js'), mode = src('modes', 'code', 'mode.js');
   const pane = (() => { try { return src('core', 'settings', 'private-project.js'); } catch { return ''; } })();
-  ok('Settings, HashCoder has the switch, off to begin with, and says which project it is for', /<input type="checkbox" id="cdrSetPrivate" class="check-box" \/>/.test(panel) && /Treat the open project as private/.test(panel) && /id="cdrSetPrivateWhere"/.test(panel));
-  ok('...set from the project open each time the HashCoder settings are shown', /hashcoder: \{ tab: \$\("stab-hashcoder"\), pane: \$\("hashcoderPane"\), title: "HashCoder", onShow: \(\) => \{ window\.HCPrivateProjectPane\?\.refresh\(\);[^}]*\} \}/.test(app) && /HC\?\.guard\?\.projectRoot\?\.\(\)/.test(pane) && /O\(\)\.setPrivate\(root, box\.checked\)/.test(pane));
-  ok('a HashCoder run reads it into what its conversation holds', /facts: \(\) => window\.HCCodeOutward\?\.facts\(conversationMsgs, \{ root: sharedState\.projectRoot, isSecret: window\.HCSecretShapes\?\.isSecretFile, privateProject: window\.HCCodeOutward\?\.isPrivate\?\.\(sharedState\.projectRoot\) \}\)/.test(mode));
+  ok('Settings, HashGentic has the switch, off to begin with, and says which project it is for', /<input type="checkbox" id="cdrSetPrivate" class="check-box" \/>/.test(panel) && /Treat the open project as private/.test(panel) && /id="cdrSetPrivateWhere"/.test(panel));
+  ok('...set from the project open each time the HashGentic settings are shown', /hashgentic: \{ tab: \$\("stab-hashgentic"\), pane: \$\("hashgenticPane"\), title: "HashGentic", onShow: \(\) => \{ window\.HCPrivateProjectPane\?\.refresh\(\);[^}]*\} \}/.test(app) && /HC\?\.guard\?\.projectRoot\?\.\(\)/.test(pane) && /O\(\)\.setPrivate\(root, box\.checked\)/.test(pane));
+  ok('a HashGentic run reads it into what its conversation holds', /facts: \(\) => window\.HCCodeOutward\?\.facts\(conversationMsgs, \{ root: sharedState\.projectRoot, isSecret: window\.HCSecretShapes\?\.isSecretFile, privateProject: window\.HCCodeOutward\?\.isPrivate\?\.\(sharedState\.projectRoot\) \}\)/.test(mode));
   ok('...loaded with the other settings panes', src('boot.js').indexOf("'/core/settings/private-project.js'") > src('boot.js').indexOf("'/js/code/outward.js'"));
 }
 

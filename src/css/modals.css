@@ -613,7 +613,7 @@
     font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
     color: var(--gold-deep);
   }
-  /* Settings → HashCoder → Browser (core/settings/browser-pane.js). */
+  /* Settings → HashGentic → Browser (core/settings/browser-pane.js). */
   .browser-state { margin-top: 6px; }
   .browser-note { color: var(--text-dim); }
   .browser-sites-title { margin-top: 10px; font-size: 12px; font-weight: 600; color: var(--text); }

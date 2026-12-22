@@ -105,7 +105,7 @@ console.log('\nThe shared dialogs open above every mode:');
     return Number((/z-index:\s*(\d+)/.exec(block) || [])[1]);
   };
   const settingsHost = (/\{\s*file:\s*'\/core\/settings\/panel\.html',\s*host:\s*'([^']+)'/.exec(boot) || [])[1];
-  check('Settings opens above every mode, HashCoder included', !onPage.length || settingsHost === 'body',
+  check('Settings opens above every mode, HashGentic included', !onPage.length || settingsHost === 'body',
     `Settings go into ${settingsHost}, beneath ${onPage.map((m) => m.id).join(', ')}, which open them`);
   const dialog = zOf('css/modals.css', '.terminal-alert-overlay');
   for (const { id } of onPage) {
@@ -121,16 +121,16 @@ console.log('\nA mode opened again is not wired again:');
 {
   const code = read('modes/code/mode.js');
   const mount = code.slice(code.indexOf('    function mount() {'), code.indexOf('    function remount() {'));
-  check('HashCoder wires its panel once, however often it is opened',
+  check('HashGentic wires its panel once, however often it is opened',
     /if \(setUp\) \{[^}]*return; \}\s*setUp = true;\s*wireDom\(\);/.test(mount) && (mount.match(/wireDom\(\)/g) || []).length === 1);
 }
 
-// The chat once took on a look of its own in coding mode. HashCoder covers the
+// The chat once took on a look of its own in coding mode. HashGentic covers the
 // chat and hides it, so a rule for the chat in that mode is one nobody sees.
-console.log('\nThe chat is out of sight while HashCoder is open:');
+console.log('\nThe chat is out of sight while HashGentic is open:');
 {
   const code = read('modes/code/mode.js');
-  check('HashCoder hides the chat and gives it no class of its own',
+  check('HashGentic hides the chat and gives it no class of its own',
     /bodyClass:\s*"coder-mode",\s*appClass:\s*null/.test(code) && /body\.coder-mode #app \{ display: none; \}/.test(read('modes/code/mode.css')));
   check('opening a mode takes the last one\'s classes off the chat first', /destroyRegisteredModes\(tab\);\s*clearModeClasses\(\);/.test(read('js/app.js')));
   const styled = stylesheets(srcDir).filter((f) => /\.app\.code-mode\b/.test(read(f)));
@@ -292,19 +292,19 @@ console.log('\nShared files naming a mode go down, never up:');
   check('a Sandbox agent nobody picked a model for runs on the boss\'s model, and follows the boss when it changes', /const workerModel = \(agent\.chosen && agent\.modelValue\) \|\| currentModel;/.test(sandbox) && /getElementById\("sbxModelSelect"\)\?\.addEventListener\("change", sbxFollowBoss\)/.test(sandbox) && /sbxActiveAgents\.forEach\(\(a\) => \{ if \(!a\.chosen\) a\.modelValue = boss; \}\)/.test(sandbox));
   check('... and one picked by hand keeps its model', /sbxActiveAgents\[i\]\.modelValue = sel\.value; sbxActiveAgents\[i\]\.chosen = true;/.test(sandbox));
   const coder = read('modes/code/mode.js');
-  check('HashCoder lists its file panel and its symbols without ever asking', /const entries = await HC\.code\.listQuietly\(dir\);/.test(coder) && /for \(const f of \(await HC\.code\.listQuietly\(root\)\) \|\| \[\]\)/.test(coder) && !/HC\.code\.listDir\(/.test(coder));
+  check('HashGentic lists its file panel and its symbols without ever asking', /const entries = await HC\.code\.listQuietly\(dir\);/.test(coder) && /for \(const f of \(await HC\.code\.listQuietly\(root\)\) \|\| \[\]\)/.test(coder) && !/HC\.code\.listDir\(/.test(coder));
   check('... and a last project whose folder cannot be opened again is closed at launch, not listed', /Promise\.resolve\(HC\?\.guard\?\.setProjectRoot\?\.\(state\.projectRoot\)\)\.then\(\(set\) => \(set \|\| !HC\?\.isTauri \? renderExplorerTree\(state\.projectRoot\) : projectGone\(state\.projectRoot\)\)\)/.test(coder) && /function projectGone\(root\) \{ clearFilesPanel\(\);/.test(coder));
   {
     const fresh = coder.slice(coder.indexOf('function clearChat()'), coder.indexOf('function exportChat()'));
     check('New chat saves the empty conversation with the project still in it, so the next launch opens the project', /saveCoderState\(\);/.test(fresh) && !/localStorage\.removeItem\(STATE_KEY\)/.test(coder) && /projectRoot: sharedState\.projectRoot,/.test(coder));
     const picker = coder.slice(coder.indexOf('function populateModelPicker()'), coder.indexOf('function autoResize('));
-    check('HashCoder\'s model menu copies the main menu\'s own rows, so a model in a group is listed once', /\[\.\.\.src\.children\]\.forEach\(node => \{/.test(picker) && !/querySelectorAll\('optgroup, option'\)/.test(picker));
+    check('HashGentic\'s model menu copies the main menu\'s own rows, so a model in a group is listed once', /\[\.\.\.src\.children\]\.forEach\(node => \{/.test(picker) && !/querySelectorAll\('optgroup, option'\)/.test(picker));
     check('... keeps the model picked there across a restart, while the menu offers it', /const wanted = coderModel \|\| cdrPrefs\(\)\.model \|\| null; coderModel = wanted && \[\.\.\.dest\.options\]\.some\(\(o\) => o\.value === wanted\) \? wanted : null;/.test(picker) && /coderModel = modelPicker\.value \|\| null; cdrSavePrefs\(\{ model: coderModel \|\| '' \}\);/.test(coder));
   }
   check('the start screen says each part loaded, not that it is ready', /'model routing · loaded'/.test(main) && /'interface core · loaded'/.test(main) && /'agents · loaded'/.test(main) && !/routing · ready|core · ready|runtime ready/.test(main));
 }
 
-console.log('\nHashCoder says what happened, in full:');
+console.log('\nHashGentic says what happened, in full:');
 {
   const coder = read('modes/code/mode.js');
   check('closing a project says the project was closed, and a vanished one at launch is not reported as closed by the person', /setStatus\('Project closed', 'ok'\);/.test(coder) && /Open a project to start\.<\/div>`; setStatus\('Ready', ''\); \}/.test(coder) && !/Files cleared/.test(coder));
@@ -319,7 +319,7 @@ console.log('\nWords that fit any computer, not only a Mac:');
   const app = read('js/app.js');
   check('the connection settings and the local preset say this computer, not this Mac', !/Your Mac|My Mac/.test(settings) && /This computer \(127\.0\.0\.1\)/.test(settings) && /label: "Local \(this computer\)"/.test(app) && !/this Mac\)/.test(app));
   const windowsHelp = settings.match(/<details class="set-more" id="cdrWindowsSpeed">[\s\S]*?<\/details>/)?.[0] || '';
-  check('HashCoder\'s settings say how to make builds and tests faster on Windows, as the person\'s own choice the app never makes for them',
+  check('HashGentic\'s settings say how to make builds and tests faster on Windows, as the person\'s own choice the app never makes for them',
     /<summary>On Windows: faster installs, builds and tests<\/summary>/.test(windowsHelp)
     && /virus scanner/.test(windowsHelp) && /developer drive/.test(windowsHelp) && /Excluding the project folder from the scanner/.test(windowsHelp)
     && /your choice to make, in Windows' own settings/.test(windowsHelp) && /HashCortX never changes it for you/.test(windowsHelp)
@@ -327,6 +327,20 @@ console.log('\nWords that fit any computer, not only a Mac:');
   const forgeHelp = read('modes/forge/panel.html').match(/<div class="frg-help">[^\n]*/)?.[0] || '';
   check('Forge\'s help names Ctrl off a Mac', /<b data-key="Ctrl\+Z">&#8984;Z<\/b> undo/.test(forgeHelp) && /<b data-key="Ctrl\+Y">/.test(forgeHelp)
     && /document\.querySelectorAll\("\.frg-help \[data-key\]"\)\.forEach\(\(b\) => \{ b\.textContent = b\.dataset\.key; \}\)/.test(read('modes/forge/mode.js')));
+}
+
+console.log('\nThe coding agent\'s name, HashGentic (HashCoder up to 4.5):');
+{
+  // What is saved under the earlier name is found by that name, so these stay as they are.
+  const KEPT = ['hashcoder_prefs_v1', 'hashcoder_lessons_v1', 'again|hashgentic|hashcoder|everyone'];
+  const root = join(here, '..', '..');
+  const left = ['src', 'extension', join('src-tauri', 'src')].flatMap((d) => readdirSync(join(root, d), { recursive: true })
+    .filter((f) => /\.(?:js|mjs|css|html|json|rs)$/.test(f) && !/(?:^|[\\/])(?:vendor|wheels)[\\/]/.test(f))
+    .filter((f) => /hashcoder|Hash<b>Coder/i.test(KEPT.reduce((t, k) => t.split(k).join(''), readFileSync(join(root, d, f), 'utf8')))).map((f) => join(d, f)));
+  check('nothing the app ships still says the earlier one', left.length === 0, left.slice(0, 5).join(', '));
+  check('settings, lessons, chats and the permission choice are still looked for where they were saved',
+    /CDR_PREFS_KEY = 'hashcoder_prefs_v1'/.test(read('modes/code/mode.js')) && /PREFS_KEY = 'hashcoder_prefs_v1'/.test(read('js/code/skills.js')) && /KEY = 'hashcoder_lessons_v1'/.test(read('js/code/lessons.js'))
+    && /DB_NAME = 'hashcortx_coder'/.test(read('js/code/store.js')) && /'hc-coder-sessions'/.test(read('js/code/store.js')) && /KEY = 'hc_coder_permission_mode'/.test(read('js/code/permissions.js')));
 }
 
 console.log(`\n${pass} passed, ${fail} failed  (mode contract)`);

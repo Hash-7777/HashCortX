@@ -1,5 +1,5 @@
 // ==============================================================
-// HashCoder's git tools: fixed calls, never a shell line
+// HashGentic's git tools: fixed calls, never a shell line
 //
 // A model that reaches git through the general command tool writes whatever
 // line it likes, and the guard can only judge that line. These tools take
@@ -28,7 +28,7 @@
   const plainPath = (p) => typeof p === 'string' && p.trim() && !/[\u0000-\u001f]/.test(p) && !p.trim().startsWith('-') && p.length <= 400;
   const branchLike = (b) => typeof b === 'string' && /^[A-Za-z0-9._\/-]{1,80}$/.test(b) && !b.includes('..') && !b.startsWith('-') && !b.startsWith('/') && !b.endsWith('/');
 
-  /** The arguments each tool takes; what each one does is said in its definition (platform/tauri/hashcoder.js). */
+  /** The arguments each tool takes; what each one does is said in its definition (platform/tauri/hashgentic.js). */
   const ARGS = { git_status: [], git_diff: ['path', 'staged', 'base'], git_log: ['n', 'path'] };
 
   const refuse = (tool, why, call) => ({ error: `${tool} was not run: ${why}. Call it as ${JSON.stringify(call)}.` });
@@ -312,7 +312,7 @@
   // repository, commit or push. The git tools are offered only to a
   // conversation in which the person has asked for git work, and a command
   // that changes a repository is refused in one where they have not
-  // (platform/tauri/hashcoder.js): a step nobody asked for costs the person
+  // (platform/tauri/hashgentic.js): a step nobody asked for costs the person
   // time and tokens, and some of them cannot be taken back.
 
   /** Words a person uses when they ask for git work. */

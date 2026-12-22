@@ -144,7 +144,7 @@ console.log('\nSettings says how to make Ollama faster:');
     && /<code id="lmFastWin">setx OLLAMA_FLASH_ATTENTION 1\nsetx OLLAMA_KV_CACHE_TYPE q8_0<\/code>/.test(pane) && /data-lm-copy="lmFastMac"/.test(pane) && /data-lm-copy="lmFastWin"/.test(pane));
   ok('...one command a line, as they are copied', /\.lm-cmd\.lm-cmd-lines code \{ white-space: pre; \}/.test(src('css', 'modals.css')) && (pane.match(/class="lm-cmd lm-cmd-lines"/g) || []).length === 2);
   ok('...and says plainly they are Ollama\'s to switch on, and when a Mac forgets them', /HashCortx cannot switch\s+them on for you/.test(pane) && /They last until the Mac restarts\./.test(pane));
-  ok('the lifetime setting says what a HashCoder run asks for when it is left to Ollama', /Left to Ollama, a HashCoder run or an agent keeps it 15 minutes between steps\./.test(panel));
+  ok('the lifetime setting says what a HashGentic run asks for when it is left to Ollama', /Left to Ollama, a HashGentic run or an agent keeps it 15 minutes between steps\./.test(panel));
 }
 
 console.log(`\n${pass} passed, ${fail} failed  (src/js/local-keep.js)`);

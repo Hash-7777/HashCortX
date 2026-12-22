@@ -76,7 +76,7 @@ console.log('\nWhat comes back:');
 
 console.log('\nWhere it is used:');
 {
-  const tools = src('platform', 'tauri', 'hashcoder.js');
+  const tools = src('platform', 'tauri', 'hashgentic.js');
   ok('shell_run reads a line through it only after the line is refused as one program, and runs only the first program',
     /const pipe = words \? null : window\.HCCodePipe\?\.split\(line, \{ windows \}\);/.test(tools) && /if \(head\) return window\.HCCodePipe\.apply\(await HC\.code\.shellRun\(head\[0\], \[\.\.\.head\.slice\(1\), \.\.\.given\], cwd, reason\), pipe\);/.test(tools));
   ok('it is loaded before the Coder mode', /'\/js\/code\/digest\.js',\n\s+'\/js\/code\/pipe\.js',/.test(src('boot.js')));

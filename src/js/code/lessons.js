@@ -1,5 +1,5 @@
 // ==============================================================
-// Lessons HashCoder keeps about a project, when the person switches it on
+// Lessons HashGentic keeps about a project, when the person switches it on
 //
 // An agent starts every conversation knowing nothing it learnt in the last
 // one: how this project is tested, the command that works here, the trap
@@ -31,7 +31,7 @@
 (function () {
   'use strict';
 
-  const KEY = 'hashcoder_lessons_v1';
+  const KEY = 'hashcoder_lessons_v1';   // the name it had up to 4.5, kept so what is saved is still found
   const PER_PROJECT = 12;
   const MAX_CHARS = 200;
   const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/;

@@ -1,7 +1,7 @@
 // ==============================================================
 // patch_file — checks
 //
-// Loads the REAL src/js/code/patch.js, then the REAL hashcoder.js beside it,
+// Loads the REAL src/js/code/patch.js, then the REAL hashgentic.js beside it,
 // and drives patch_file the way the agent does, reading what would be written
 // to the disk.
 //
@@ -119,7 +119,7 @@ console.log('\nText that is only the chat\'s markers is not written:');
   ok('a file that mentions them among other text is written, as a parser of them is', P.onlyMarkers('// reads <tool_call> tags\nconst open = "<tool_call>";\n') === '' && P.onlyMarkers('def f():\n    return "<|im_end|>"\n') === '');
   ok('ordinary text, and an empty file, are left to the other checks', P.onlyMarkers('<div>hi</div>') === '' && P.onlyMarkers('') === '' && P.onlyMarkers('  \n') === '');
   ok('every write goes through it, patch_file\'s included, before anything is written',
-    /const broken = window\.HCCodePatch\?\.onlyMarkers\(String\(content\)\) \|\| window\.HCCodePatch\?\.breaks\(path, before, String\(content\)\)/.test(src('platform', 'tauri', 'hashcoder.js')));
+    /const broken = window\.HCCodePatch\?\.onlyMarkers\(String\(content\)\) \|\| window\.HCCodePatch\?\.breaks\(path, before, String\(content\)\)/.test(src('platform', 'tauri', 'hashgentic.js')));
 }
 
 console.log('\nA JSON file an edit would break is not written:');
@@ -233,7 +233,7 @@ console.log('\nOnly UTF-8 text, or UTF-16 that starts with its mark, is patched:
 
 console.log('\npatch_file writes back the whole file:');
 {
-  // The real hashcoder.js, with the native side stood in for.
+  // The real hashgentic.js, with the native side stood in for.
   const disk = new Map();
   const writes = [];
   const sealed = [];
@@ -261,7 +261,7 @@ console.log('\npatch_file writes back the whole file:');
     },
   };
   sandbox.HC = HC;
-  vm.runInContext(src('platform', 'tauri', 'hashcoder.js'), sandbox, { filename: 'hashcoder.js' });
+  vm.runInContext(src('platform', 'tauri', 'hashgentic.js'), sandbox, { filename: 'hashgentic.js' });
   const code = sandbox.HC.code;
 
   // Past the read_file limit. A change near the start was found in the
@@ -346,7 +346,7 @@ console.log('\npatch_file writes back the whole file:');
   await one('a {}', 'b {}', '/p/other.css');
   const many = JSON.parse(await code.patchFile('/p/row.html', '<e>5</e>', '<e>E</e>', '', [{ search: '<a>A</a>', replace: '<a>a</a>' }]));
   ok('another file, or a patch of several edits, starts the count again', sandbox.HC.code.patchRow.n === 0 && !many.hint && !(await one('<a>a</a>', '<a>1</a>')).hint && !(await one('<b>B</b>', '<b>2</b>')).hint);
-  ok('HashCoder starts the count again for each request', /HC\.code\.request = task; HC\.code\.patchRow = null; \}/.test(src('modes', 'code', 'mode.js')));
+  ok('HashGentic starts the count again for each request', /HC\.code\.request = task; HC\.code\.patchRow = null; \}/.test(src('modes', 'code', 'mode.js')));
   // Every change given in edits, with or without the top repeated.
   const E = (search, replace, all, more) => { try { return P.editsOf(search, replace, all, more); } catch (e) { return String(e.message); } };
   ok('a change at the top and the rest in edits are all made, in order', JSON.stringify(E('a', 'b', false, [{ search: 'c', replace: 'd' }]).map((x) => x.search + '>' + x.replace)) === '["a>b","c>d"]');

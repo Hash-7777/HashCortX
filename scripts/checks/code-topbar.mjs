@@ -1,6 +1,6 @@
 // ============================================================
-// HashCoder's top bar — src/modes/code/panel.html, and the keys and
-// buttons that leave HashCoder. Run with: npm run check:code-topbar
+// HashGentic's top bar — src/modes/code/panel.html, and the keys and
+// buttons that leave HashGentic. Run with: npm run check:code-topbar
 // ============================================================
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -19,10 +19,10 @@ const panel = src('modes', 'code', 'panel.html');
 const mode = src('modes', 'code', 'mode.js');
 const app = src('js', 'app.js');
 
-console.log('Leaving HashCoder:');
+console.log('Leaving HashGentic:');
 ok('the bar has no X: it read as closing the conversation', !/id="cdrBackBtn"/.test(panel) && !/cdrBackBtn|function goBack/.test(mode));
 ok('the app\'s own exit button still leaves every mode', /\$\("hcSafeExitModeBtn"\)\?\.addEventListener\("click"/.test(app) && /id="hcSafeExitModeBtn"/.test(src('index.html')));
-ok('the shortcut goes back to the tab HashCoder was opened from, by the name that tab is kept under',
+ok('the shortcut goes back to the tab HashGentic was opened from, by the name that tab is kept under',
   /if \(state\.tab !== tab\) state\[`_pre\$\{tab\}Tab`\] = state\.tab;/.test(app) && /if \(isCodeMode\(\)\) setTab\(state\._precodeTab \|\| 'chats'\);/.test(app) && !/_preCoderTab/.test(app + mode));
 
 console.log('\nStarting over:');
@@ -41,7 +41,7 @@ ok('the button says Sessions in words, beside New chat, and the panel it opens i
 ok('...and the old clock-only button is gone from the code that wires it', /\$\('cdrSessionsBtn'\)/.test(mode) && !/cdrHistoryBtn/.test(mode));
 ok('a launch keeps the last conversation in Sessions and starts a new one, with the project still open',
   /function restoreCoderState\(\) \{[\s\S]*?syncProjectLabel\(\);[\s\S]*?conversationMsgs = state\.chatHistory; saveCurrentSession\(\); conversationMsgs = \[\];[^\n]*saveCoderState\(\); \}/.test(mode) && !/conversationMsgs = state\.chatHistory;\s+renderConversation\(\)/.test(mode));
-ok('going out of HashCoder and back in does not restore anything: the second mount returns before it', /if \(setUp\) \{ syncTerminalPrompt\(\); updateCoderStatus\(\); return; \}/.test(mode) && mode.indexOf('if (setUp) {') < mode.indexOf('.then(restoreCoderState);'));
+ok('going out of HashGentic and back in does not restore anything: the second mount returns before it', /if \(setUp\) \{ syncTerminalPrompt\(\); updateCoderStatus\(\); return; \}/.test(mode) && mode.indexOf('if (setUp) {') < mode.indexOf('.then(restoreCoderState);'));
 ok('the sessions button is quiet until it is the open one, like New chat in the same bar', /\.cdr-sessions-btn \{ border-color: transparent; \}/.test(css) && /\.cdr-sessions-btn\[aria-expanded="true"\]/.test(css));
 
 console.log('\nThe tools: a drawn mark and its word each, in one group:');
@@ -52,5 +52,5 @@ for (const [id, word] of [['cdrDebugBtn', 'Debug'], ['cdrTerminalBtn', 'Terminal
 ok('the debug report is drawn as a bug, not the download arrow it shared with saving a file', /id="cdrDebugBtn"[^>]*>\s*<svg[^>]*><path d="M9\.5 6\.6a2\.5 2\.5 0 0 1 5 0"\/><rect x="7\.5" y="7\.5" width="9" height="12" rx="4\.5"\/>/.test(group) && !/M12 4v10M8 10\.5l4 4 4-4/.test(group));
 ok('on a narrow window the words fold away and the marks stay', /@media \(max-width: 1240px\) \{\s*\.cdr-tool-word \{ display: none; \}/.test(css));
 
-console.log(`\n${pass} passed, ${fail} failed  (HashCoder's top bar)`);
+console.log(`\n${pass} passed, ${fail} failed  (HashGentic's top bar)`);
 process.exit(fail ? 1 : 0);

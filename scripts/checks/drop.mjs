@@ -90,7 +90,7 @@ console.log('\nWhere files can be dropped:');
   ok('chat takes a drop only while no other workspace is open', /const files = BUILTIN_BODY_MODE_CLASSES\.some\(\(c\) => document\.body\.classList\.contains\(c\)\) \? \[\] : Array\.from\(e\.dataTransfer\.files\);/.test(app));
   ok('Finance takes files dropped on its conversation, as its picker does', /window\.HCDrop\?\.zone\(wrap\.querySelector\("\.fin-chat"\), handleFinanceFiles\);/.test(src('modes', 'finance', 'mode.js')));
   ok('3D Forge imports a model dropped on the studio, and only a model', /window\.HCDrop\?\.zone\(\$\("forge-mode-wrap"\), \(files\) => importForgeAsset\(files\[0\]\), \{ accept: \(f\) => \/\\\.\(\?:stl\|obj\|3mf\|step\|stp\|glb\|gltf\)\$\/i\.test\(f\.name\) \}\);/.test(src('modes', 'forge', 'mode.js')));
-  ok('HashCoder takes its own, pictures, PDFs and text', /panel\.addEventListener\('drop'/.test(src('js', 'code', 'attach.js')) && /e\.stopPropagation\(\);\n\s*panel\.classList\.remove\('cdr-dropping'\);/.test(src('js', 'code', 'attach.js')));
+  ok('HashGentic takes its own, pictures, PDFs and text', /panel\.addEventListener\('drop'/.test(src('js', 'code', 'attach.js')) && /e\.stopPropagation\(\);\n\s*panel\.classList\.remove\('cdr-dropping'\);/.test(src('js', 'code', 'attach.js')));
   ok('the mark is drawn', /\.hc-dropping \{ outline: 2px dashed var\(--accent\);/.test(src('css', 'composer.css')));
   ok('it loads before the app and every mode', src('boot.js').indexOf("'/js/drop.js'") > 0 && src('boot.js').indexOf("'/js/drop.js'") < src('boot.js').indexOf("'/js/app.js'"));
   ok('this check is part of npm run check', /npm run check:drop\b/.test(readFileSync(join(root, 'package.json'), 'utf8')));

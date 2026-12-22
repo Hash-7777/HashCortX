@@ -365,7 +365,7 @@
   /**
    * The map as the model reads it, or '' when nothing is defined. `drop` is
    * asked about each name and each path, and whatever it answers true for
-   * is left out: HashCoder passes the test for keys and email addresses
+   * is left out: HashGentic passes the test for keys and email addresses
    * (js/code/lessons.js looksPrivate). Files that do not fit the budget are
    * counted, not named.
    */

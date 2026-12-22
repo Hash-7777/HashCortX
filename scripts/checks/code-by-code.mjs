@@ -1,5 +1,5 @@
 // ============================================================
-// HashCoder checks its work by code, never by looking at it —
+// HashGentic checks its work by code, never by looking at it —
 // src/js/code/by-code.js, and where shell_run asks it.
 // Run with: npm run check:code-by-code
 // ============================================================
@@ -49,7 +49,7 @@ console.log('\nWhat is said, and where it is asked:');
   ok('a command that checks by code is not refused', B.refusal('npm', ['test']) === '' && B.refusal('node', ['--check', 'a.js']) === '');
   ok('launchers are taken off down to what they start', B.startedOf('npx', ['-y', 'playwright', 'test']).join(' ') === 'playwright test' && B.startedOf('cmd', ['/d', '/c', 'start', 'a.html']).join(' ') === 'start a.html');
   ok('no program is started and nothing is read or written by the module', !/\binvoke\(|HC\.invoke|fetch\(|XMLHttpRequest|require\(|import\(|localStorage/.test(src('js', 'code', 'by-code.js')));
-  const tools = src('platform', 'tauri', 'hashcoder.js');
+  const tools = src('platform', 'tauri', 'hashgentic.js');
   const run = tools.slice(tools.indexOf('async shellRun('), tools.indexOf("HC.guard.request('shell'"));
   ok('shell_run asks it before the guard, so no question is put for a command that will not run', /HCCodeByCode\?\.refusal\(command/.test(run) && /if \(looks\) throw new Error\(looks\)/.test(run));
   ok('every model size is told to check by code and never look at the result',

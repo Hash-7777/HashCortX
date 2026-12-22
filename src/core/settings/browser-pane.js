@@ -1,8 +1,8 @@
 // ==============================================================
-// Settings — HashCoder in your own Chrome
+// Settings — HashGentic in your own Chrome
 //
-// The Browser part of Settings → HashCoder: adding the HashCortX extension to
-// Chrome, connecting Chrome to this app, and the list of sites HashCoder may
+// The Browser part of Settings → HashGentic: adding the HashCortX extension to
+// Chrome, connecting Chrome to this app, and the list of sites HashGentic may
 // use, each with its three switches. The list starts empty. Typing and
 // pressing are still asked about each time; a switch says only that the
 // question may be put on that site.
@@ -41,7 +41,7 @@
     if (!s.chrome) return 'Chrome was not found for this account. Open Chrome once, then come back.';
     if (!s.connected) return 'Not connected. Press Connect Chrome.';
     if (!s.linked) return 'Connected. Waiting for the extension: open Chrome with the HashCortX extension added.';
-    return 'Linked. HashCoder can use Chrome on the sites below.';
+    return 'Linked. HashGentic can use Chrome on the sites below.';
   }
 
   async function storeSites(next) {
@@ -85,7 +85,7 @@
     if (!host) return;
     last = s;
     host.replaceChildren();
-    host.append(el('div', 'field-note', 'Let HashCoder use your own Chrome on sites you list. It reads their pages; before it types into a box or presses a button it asks you, each time. A page asking you to sign in, or to prove you are a person, stops it and hands the tab back to you.'));
+    host.append(el('div', 'field-note', 'Let HashGentic use your own Chrome on sites you list. It reads their pages; before it types into a box or presses a button it asks you, each time. A page asking you to sign in, or to prove you are a person, stops it and hands the tab back to you.'));
 
     const steps = el('div', 'host-row');
     steps.append(
@@ -102,7 +102,7 @@
     host.append(el('div', 'field-note browser-state', stateText(s)));
     if (note) host.append(el('div', 'field-note browser-note', note));
 
-    host.append(el('div', 'browser-sites-title', 'Sites HashCoder may use'));
+    host.append(el('div', 'browser-sites-title', 'Sites HashGentic may use'));
     if (!sites.length) host.append(el('div', 'field-note', 'None yet. Add a site, such as shop.example, or a development server with its port, such as dev.example:5173.'));
     sites.forEach((site, i) => host.append(siteRow(site, i)));
 

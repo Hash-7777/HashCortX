@@ -1,5 +1,5 @@
 // ==============================================================
-// How much HashCoder may do without asking — checks
+// How much HashGentic may do without asking — checks
 //
 // Loads the REAL src/js/code/permissions.js and holds, from both sides, what
 // Auto may let through and what it may not. The first side is short and is
@@ -194,7 +194,7 @@ console.log('\nPowerShell is started with no profile and nothing to wait for:');
   ok('-NoProfile and -NonInteractive go first, for powershell and pwsh, named with or without .exe', q('powershell', ['-Command', 'Get-Process']) === '["-NoProfile","-NonInteractive","-Command","Get-Process"]' && q('pwsh.exe', ['-c', 'Get-Date']) === '["-NoProfile","-NonInteractive","-c","Get-Date"]' && q('PowerShell', ['-File', 'build.ps1']) === '["-NoProfile","-NonInteractive","-File","build.ps1"]');
   ok('...never twice, whether written in full or short', q('pwsh', ['-NoProfile', '-c', 'x']) === '["-NonInteractive","-NoProfile","-c","x"]' && q('powershell', ['-nop', '-noni', '-Command', 'x']) === '["-nop","-noni","-Command","x"]');
   ok('...and any other program is left exactly as it was', q('node', ['-e', '1']) === '["-e","1"]' && q('cmd', ['/c', 'dir']) === '["/c","dir"]');
-  const tools = readFileSync(join(here, '..', '..', 'src', 'platform', 'tauri', 'hashcoder.js'), 'utf8');
+  const tools = readFileSync(join(here, '..', '..', 'src', 'platform', 'tauri', 'hashgentic.js'), 'utf8');
   ok('...added before anything is asked, so the question shows them', /args = window\.HCCodePermissions\?\.quietPowerShell\?\.\(command, args\) \|\| args;/.test(tools) && tools.indexOf('quietPowerShell?.(command, args)') < tools.indexOf('const looks = window.HCCodeByCode?.refusal('));
 }
 
@@ -281,7 +281,7 @@ console.log('\nThe decision, with where each place really leads:');
 console.log('\nThe menu beside the box:');
 {
   const made = [];
-  const select = { dataset: {}, value: '', title: '', children: [], getAttribute: (k) => (k === 'aria-label' ? 'What HashCoder may do without asking' : ''), appendChild(o) { this.children.push(o); }, listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } };
+  const select = { dataset: {}, value: '', title: '', children: [], getAttribute: (k) => (k === 'aria-label' ? 'What HashGentic may do without asking' : ''), appendChild(o) { this.children.push(o); }, listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } };
   const b = { window: {}, document: { createElement: () => { const o = { value: '', textContent: '' }; made.push(o); return o; } }, JSON, Math, Number, String, Array, Object, Map, Set, RegExp, Error };
   vm.createContext(b);
   vm.runInContext(src('js', 'secret-shapes.js'), b);
@@ -293,9 +293,9 @@ console.log('\nThe menu beside the box:');
   const guard = { mode: () => mode, setMode: (m) => { mode = m; return true; }, notify: (text, kind) => told.push([text, kind]) };
   ok('it mounts on a menu', Bar.mount(select, guard) === true);
   ok('with the four modes, in their words', select.children.map((o) => o.textContent).join() === 'Plan only,Manual,Accept edits,Auto' && select.children.map((o) => o.value).join() === 'plan,ask,edits,auto');
-  ok('showing the one in force, and what it means', select.value === 'edits' && /Accept edits\b|What HashCoder may do without asking: Changes files/.test(select.title), select.title);
+  ok('showing the one in force, and what it means', select.value === 'edits' && /Accept edits\b|What HashGentic may do without asking: Changes files/.test(select.title), select.title);
   select.value = 'auto'; select.listeners.change();
-  ok('choosing one tells the guard and says what it means', mode === 'auto' && /What HashCoder may do without asking: Also runs commands/.test(select.title));
+  ok('choosing one tells the guard and says what it means', mode === 'auto' && /What HashGentic may do without asking: Also runs commands/.test(select.title));
   ok('and Auto says so once more in the notice bar', told.length === 1 && /only read the project or run its own tests/.test(told[0][0]) && told[0][1] === 'info');
   select.value = 'ask'; select.listeners.change();
   ok('the others say nothing more', mode === 'ask' && told.length === 1);
@@ -309,7 +309,7 @@ console.log('\nWhere it is wired:');
   const css = src('modes', 'code', 'mode.css');
   const mode = src('modes', 'code', 'mode.js');
   const boot = src('boot.js');
-  ok('the menu is in the row of buttons beside the box, before Attach', /id="cdrPermMode"[^>]*><\/select>\s*<button type="button" class="cdr-icon-btn" id="cdrAttachBtn"/.test(panel) && /aria-label="What HashCoder may do without asking"/.test(panel));
+  ok('the menu is in the row of buttons beside the box, before Attach', /id="cdrPermMode"[^>]*><\/select>\s*<button type="button" class="cdr-icon-btn" id="cdrAttachBtn"/.test(panel) && /aria-label="What HashGentic may do without asking"/.test(panel));
   ok('it is a menu of its own, quiet until hovered, drawn from the theme\'s colours', /\.cdr-perm \{[^}]*background: transparent; color: var\(--cdr-text-dim\)/.test(css) && /\.cdr-perm:hover \{[^}]*var\(--surface-raised\)/.test(css) && /\.cdr-perm:focus-visible/.test(css));
   ok('the Coder mounts it', /window\.HCCodePermissionBar\?\.mount\(\$\('cdrPermMode'\), HC\.guard\);/.test(mode));
   ok('both modules load before the Coder, the menu after what it reads from', boot.indexOf("'/js/code/permissions.js'") > 0 && boot.indexOf("'/js/code/permissions.js'") < boot.indexOf("'/js/code/permission-bar.js'") && boot.indexOf("'/js/code/permission-bar.js'") < boot.indexOf("'/modes/boot.js'"));

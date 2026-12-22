@@ -14,7 +14,7 @@
 //
 // Pure: takes the search's matches, returns the answer as text. The search
 // itself is the app's own, inside the project and never asking
-// (platform/tauri/hashcoder.js linesQuietly).
+// (platform/tauri/hashgentic.js linesQuietly).
 //
 // Published as window.HCCodeUses. Checked by scripts/checks/code-uses.mjs.
 // ==============================================================

@@ -1,5 +1,5 @@
 // ==============================================================
-// The preview: what a HashCoder run will do, shown before it starts
+// The preview: what a HashGentic run will do, shown before it starts
 //
 // A big request started at once, and the first the person saw of what it
 // would touch was the first change. Now, for a request of three asks or
@@ -17,7 +17,7 @@
 // drawn (js/run-view.js), the asks are said there and not twice, so the
 // card becomes the brief.
 //
-// Settings, HashCoder, "Show me the plan first": Never, Big tasks (the
+// Settings, HashGentic, "Show me the plan first": Never, Big tasks (the
 // default), Always.
 //
 // preview, wanted, questions, line and prefOf are pure; before, onStep and
@@ -170,7 +170,7 @@
     if (phase === 'changing' || phase === 'end') fold(card, true);
   }
 
-  /** The setting under HashCoder: a select of the three choices, kept by `save`. */
+  /** The setting under HashGentic: a select of the three choices, kept by `save`. */
   function wire(select, value, save) {
     if (!select) return;
     select.value = prefOf(value);

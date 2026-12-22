@@ -1,24 +1,24 @@
 // ==============================================================
-// HashCortX extension: HashCoder's hands in the person's own Chrome
+// HashCortX extension: HashGentic's hands in the person's own Chrome
 //
 // A lasting link to the HashCortX app on this computer (Chrome's native
 // messaging; no network) waits for one step at a time, carries it out in
-// HashCoder's own tabs, and answers:
+// HashGentic's own tabs, and answers:
 //
-//   tabs          HashCoder's tabs, numbered 1 to 4
+//   tabs          HashGentic's tabs, numbered 1 to 4
 //   open, go      a page on a listed site, in a new tab or in tab n
 //   read          the text from where the screen is, and its controls, numbered
 //   scroll        one screen down or up, then read
 //   type, press   control n of the last reading, after the person said yes
-//   close         one of HashCoder's tabs
+//   close         one of HashGentic's tabs
 //   show          a tab brought to the front, for the person to look at
 //
 // Held here, and again in the app: only sites on the person's list, typing
 // and pressing only where their switch is on, a short pause between pages,
 // a sign-in or a check that a person is there stops the step and is never
-// got round, and every tab HashCoder works in is in a tab group named
-// HashCoder and carries the frame, the card with Stop and the cursor.
-// HashCoder never touches a tab it did not open.
+// got round, and every tab HashGentic works in is in a tab group named
+// HashGentic and carries the frame, the card with Stop and the cursor.
+// HashGentic never touches a tab it did not open.
 // ==============================================================
 
 import './sites.js';
@@ -32,7 +32,7 @@ const LOAD_WAIT = 20_000;
 let port = null;
 let req = 0;
 const answers = new Map();
-const tabs = new Map();   // HashCoder's number -> Chrome's tab id
+const tabs = new Map();   // HashGentic's number -> Chrome's tab id
 let groupId = null;
 let sites = [];
 let lastPage = 0;
@@ -68,7 +68,7 @@ function unlink() {
   chrome.alarms.create('link', { delayInMinutes: 1 });
 }
 
-/** Opens the lasting link and waits for HashCoder's steps until the app goes away. */
+/** Opens the lasting link and waits for HashGentic's steps until the app goes away. */
 function link() {
   if (port) return;
   try { port = chrome.runtime.connectNative(HOST); } catch { port = null; offline = true; unlink(); return; }
@@ -105,7 +105,7 @@ chrome.runtime.onStartup.addListener(link);
 chrome.runtime.onInstalled.addListener(link);
 link();
 
-// ── HashCoder's tabs ────────────────────────────────────────────────────
+// ── HashGentic's tabs ────────────────────────────────────────────────────
 
 chrome.tabs.onRemoved.addListener((id) => {
   for (const [n, t] of tabs) if (t === id) tabs.delete(n);
@@ -118,7 +118,7 @@ function freeNumber() {
 
 async function tabOf(n) {
   const id = tabs.get(Number(n));
-  if (!id) throw Error(`There is no HashCoder tab ${n}. Use tabs to see them, or open a page.`);
+  if (!id) throw Error(`There is no HashGentic tab ${n}. Use tabs to see them, or open a page.`);
   try { return await chrome.tabs.get(id); } catch { tabs.delete(Number(n)); throw Error(`Tab ${n} was closed.`); }
 }
 
@@ -133,7 +133,7 @@ async function check(url, need) {
   if (!S.allows(url, need, sites)) {
     const host = S.hostOf(url);
     if (!host) throw Error('Only plain http and https web pages are used.');
-    throw Error(need === 'read' ? `${host} is not on the list of sites HashCoder may use.` : `HashCoder may not ${need} on ${host}: that switch is off in HashCortX.`);
+    throw Error(need === 'read' ? `${host} is not on the list of sites HashGentic may use.` : `HashGentic may not ${need} on ${host}: that switch is off in HashCortX.`);
   }
   if (!(await granted(url))) throw Error(`Chrome has not let the HashCortX extension into ${S.hostOf(url)} yet. The person opens the extension in Chrome and presses Allow beside it.`);
 }
@@ -162,11 +162,11 @@ async function intoGroup(id) {
       await chrome.tabs.group({ groupId, tabIds: [id] });
     } else {
       groupId = await chrome.tabs.group({ tabIds: [id] });
-      await chrome.tabGroups.update(groupId, { title: 'HashCoder', color: 'green' });
+      await chrome.tabGroups.update(groupId, { title: 'HashGentic', color: 'green' });
     }
   } catch {
     groupId = await chrome.tabs.group({ tabIds: [id] });
-    await chrome.tabGroups.update(groupId, { title: 'HashCoder', color: 'green' });
+    await chrome.tabGroups.update(groupId, { title: 'HashGentic', color: 'green' });
   }
 }
 
@@ -186,13 +186,13 @@ const describe = {
   press: (s) => `Pressing control ${s.control}`,
 };
 
-/** The frame, the card and the cursor on the tab, with what HashCoder is doing. */
+/** The frame, the card and the cursor on the tab, with what HashGentic is doing. */
 async function mark(tab, text) {
   lastText = text;
   await inPage(tab, (step) => globalThis.__hashcortxPage.show(step, () => chrome.runtime.sendMessage({ type: 'stop' })), [{ count, text }]);
 }
 
-/** HashCoder's work is over: the frames and cards leave its tabs; the tabs stay. */
+/** HashGentic's work is over: the frames and cards leave its tabs; the tabs stay. */
 async function finish() {
   count = 0;
   lastText = '';
@@ -223,7 +223,7 @@ async function run(step) {
     case 'open': {
       await check(step.url, 'read');
       const n = freeNumber();
-      if (!n) throw Error(`HashCoder keeps at most ${MAX_TABS} tabs. Close one first.`);
+      if (!n) throw Error(`HashGentic keeps at most ${MAX_TABS} tabs. Close one first.`);
       await pace();
       const tab = await chrome.tabs.create({ url: step.url, active: true });
       tabs.set(n, tab.id);
@@ -292,7 +292,7 @@ async function run(step) {
 // ── The popup, and Stop pressed on a page ───────────────────────────────
 
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
-  // Only the extension's own pages and the reader it put into HashCoder's tabs.
+  // Only the extension's own pages and the reader it put into HashGentic's tabs.
   if (sender.id !== chrome.runtime.id) return false;
   if (m?.type === 'stop') {
     if (sender.tab && ![...tabs.values()].includes(sender.tab.id)) return false;

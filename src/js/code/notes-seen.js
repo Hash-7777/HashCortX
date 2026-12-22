@@ -1,11 +1,11 @@
 // ==============================================================
 // A project's notes for agents, changed since last time
 //
-// HashCoder gives the model a project's notes for coding agents (AGENTS.md,
+// HashGentic gives the model a project's notes for coding agents (AGENTS.md,
 // js/code/context.js) when a conversation begins, and a model follows them
 // for how to build, test and write code there. They are a file in the
 // project, so they can change without the person changing them: a pull, a
-// branch, a copy from somewhere else. When they are not what HashCoder read
+// branch, a copy from somewhere else. When they are not what HashGentic read
 // the last time it opened the project, the first reply says so, and opens to
 // show them.
 //

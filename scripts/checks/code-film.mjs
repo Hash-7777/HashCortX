@@ -1,7 +1,7 @@
 // ==============================================================
-// Films HashCoder makes — checks
+// Films HashGentic makes — checks
 //
-// Loads the real src/platform/tauri/hashcoder.js and src/js/code/film.js and
+// Loads the real src/platform/tauri/hashgentic.js and src/js/code/film.js and
 // holds: that the film tools are offered only to a conversation in which a
 // film was asked for, and only to a model at full size; that a call is read
 // into exactly what the native side takes, and a wrong one is refused saying
@@ -33,7 +33,7 @@ const whyNot = async (fn) => { try { await fn(); return ''; } catch (e) { return
 const sandbox = { window: {}, console, JSON, Object, Array, String, Number, Math, Promise, Error, Map, Set, URL };
 sandbox.HC = sandbox.window.HC = {};
 vm.createContext(sandbox);
-for (const file of [['js', 'model-profile.js'], ['js', 'code', 'paths.js'], ['js', 'code', 'steps.js'], ['js', 'code', 'live.js'], ['js', 'code', 'git.js'], ['platform', 'tauri', 'hashcoder.js'], ['js', 'code', 'site.js']]) {
+for (const file of [['js', 'model-profile.js'], ['js', 'code', 'paths.js'], ['js', 'code', 'steps.js'], ['js', 'code', 'live.js'], ['js', 'code', 'git.js'], ['platform', 'tauri', 'hashgentic.js'], ['js', 'code', 'site.js']]) {
   vm.runInContext(src(...file), sandbox, { filename: file.at(-1) });
 }
 vm.runInContext(process.argv[2] ? readFileSync(process.argv[2], 'utf8') : src('js', 'code', 'film.js'), sandbox, { filename: 'film.js' });
@@ -153,7 +153,7 @@ ok('the page a film begins from is known as one, a site\'s page is not', F.isFil
   ok('a film alone is not read as a site, and a site beside it still is', (await W.HCCodeSite.gather(['/p/film/index.html'], '/p', io)).size === 0 && (await W.HCCodeSite.gather(['/p/site/index.html'], '/p', io)).size === 1);
 }
 const boot = src('boot.js'), mode = src('modes', 'code', 'mode.js');
-ok('loaded after the Coder\'s tools and before the modes', boot.indexOf("'/js/code/film.js'") > boot.indexOf("'/platform/tauri/hashcoder.js'") && boot.indexOf("'/js/code/film.js'") < boot.indexOf("'/mode"));
+ok('loaded after the Coder\'s tools and before the modes', boot.indexOf("'/js/code/film.js'") > boot.indexOf("'/platform/tauri/hashgentic.js'") && boot.indexOf("'/js/code/film.js'") < boot.indexOf("'/mode"));
 ok('every run\'s tools go through it', /\.filter\(window\.HCCodeFilm\?\.only\(sharedState\.size, conversationMsgs\) \|\| \(\(\) => true\)\)\.filter\(/.test(mode));
 
 console.log(`\n${pass} passed, ${fail} failed  (src/js/code/film.js)`);

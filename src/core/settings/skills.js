@@ -1,7 +1,7 @@
 // ==============================================================
-// Settings — whether HashCoder uses skills, and which there are
+// Settings — whether HashGentic uses skills, and which there are
 //
-// The switch in Settings → HashCoder for the guides HashCoder loads when a
+// The switch in Settings → HashGentic for the guides HashGentic loads when a
 // task calls for one, and the names of the ones found now, in the open
 // project and in the person's own folder. How they are found and used is in
 // js/code/skills.js; this only shows the switch and changes it.

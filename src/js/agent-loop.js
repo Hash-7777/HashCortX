@@ -1,5 +1,5 @@
 // ==============================================================
-// The HashCoder agent loop
+// The HashGentic agent loop
 //
 // One run of the coding agent, from a request to its answer: ask the model,
 // run the tools it calls (reads together, changes one at a time, in order),
@@ -36,8 +36,8 @@
 
   async function run(o) {
     let { tools } = o;
-    // The run's own state: HashCoder's (HC.code) unless the caller hands in its own (`o.scope`), as the chat's agents do. Within a
-    // run, HC is the app with that state in place of HashCoder's, so a run elsewhere never reads HashCoder's request, plan or
+    // The run's own state: HashGentic's (HC.code) unless the caller hands in its own (`o.scope`), as the chat's agents do. Within a
+    // run, HC is the app with that state in place of HashGentic's, so a run elsewhere never reads HashGentic's request, plan or
     // checklist, nor writes over them, and finds its tools in its own TOOL_DEFINITIONS; the guard and undo are the app's.
     const HC = o.scope ? Object.assign(Object.create(window.HC || null), { code: o.scope }) : window.HC;
     const { messages, label, signal, ui, temperature, state: sharedState, prefs: cdrPrefs, call, compress: compressHistory, queue, conversation, opened: attachPendingImages, baseName, toolObject, checks } = o;
@@ -63,7 +63,7 @@
       if (!(HC?.code?.gitAsked && (sharedState.size === 'small' || sharedState.light) && repo && repo.isRepo && made.length && window.HCCodeGit?.draftTitle)) return null;
       return { title: window.HCCodeGit.draftTitle({ request: HC.code.firstRequest, files: made, style: repo.style }) };
     };
-    if (HC?.code) { HC.code.runChanges = () => changes; HC.code.runMessages = () => messages; HC.code.runRepo = () => (sharedState.projectChecks?.root === sharedState.projectRoot ? sharedState.projectChecks?.repo || null : null); }   // what git_commit commits, and the repository it is in (platform/tauri/hashcoder.js)
+    if (HC?.code) { HC.code.runChanges = () => changes; HC.code.runMessages = () => messages; HC.code.runRepo = () => (sharedState.projectChecks?.root === sharedState.projectRoot ? sharedState.projectChecks?.repo || null : null); }   // what git_commit commits, and the repository it is in (platform/tauri/hashgentic.js)
     const looks = checks({ proof, sent, changes, messages, signal, ui }), finish = looks.finish;   // the finishing checks, built by the mode from what this run keeps
     let stalledIterations = 0, loopNote = '';   // loopNote: the same file changed again and again (js/agent-policy.js editLoop)
     const edited = new Map(), asked = window.HCCodeCalls.memory(), schemaOf = (name) => (tools || []).find((t) => (t.function ? t.function.name : t.name) === name);   // asked: what this run's calls gave back (js/code/calls.js)
@@ -118,7 +118,7 @@
       ui.trace('Sub-agent', `${args.title}: ${out.steps} steps${out.removed ? `, ${out.removed} claim${out.removed === 1 ? '' : 's'} removed` : ''}${out.stopped ? `, stopped at its ${out.stopped === 'time' ? 'time' : 'step'} limit` : ''}`, 'ok');
       return out.text;
     }
-    if (HC?.code) HC.code.delegate = delegating ? subAgent : null;   // what the delegate tool calls (platform/tauri/hashcoder.js)
+    if (HC?.code) HC.code.delegate = delegating ? subAgent : null;   // what the delegate tool calls (platform/tauri/hashgentic.js)
 
     // A model that cannot hold the job is not started on it: what is sent at the start (instructions, tools, the conversation),
     // with room to read files and answer, within its window and its allowance a minute (js/model-limits.js jobFit). A model on
@@ -204,7 +204,7 @@
         const checked = proof ? proof.checks.length : 0;   // checks before this turn's calls
 
         // A change and the command that checks it, asked for in one call: write_file or patch_file with
-        // then_run, offered to a larger model only (platform/tauri/hashcoder.js). The change is made as its
+        // then_run, offered to a larger model only (platform/tauri/hashgentic.js). The change is made as its
         // own call; only if it was made, the command runs as its own shell_run, through the same guard,
         // record and screen as any command, so it is asked about or not by the same rules. One result
         // answers the call, holding both.

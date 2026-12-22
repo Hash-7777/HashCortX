@@ -2,8 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Shown by macOS the first time HashCoder looks for a TV (src/tv), and only then. -->
+	<!-- Shown by macOS the first time HashGentic looks for a TV (src/tv), and only then. -->
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>HashCortX looks for a TV on your home network when you ask HashCoder to use one.</string>
+	<string>HashCortX looks for a TV on your home network when you ask HashGentic to use one.</string>
 </dict>
 </plist>

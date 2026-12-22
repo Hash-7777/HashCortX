@@ -1,7 +1,7 @@
 // ==============================================================
 // Settings — sub-agents
 //
-// The switch in Settings → HashCoder that lets a model rated strong start
+// The switch in Settings → HashGentic that lets a model rated strong start
 // sub-agents. Off to begin with: they are not yet proven on real runs. The
 // setting and the rules are in js/code/delegate.js; this only shows the
 // switch and changes it.

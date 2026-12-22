@@ -1,7 +1,7 @@
 // ==============================================================
-// The order of HashCoder's finishing checks, read from its source
+// The order of HashGentic's finishing checks, read from its source
 //
-// When the agent would finish, HashCoder runs its finishing checks one after
+// When the agent would finish, HashGentic runs its finishing checks one after
 // another, and the first with something to say sends the run back. They are
 // one list, `const finish = [...]` in src/modes/code/mode.js, each entry
 // `{ id, words, run }`: `words` when it is asked only of an answer in words.

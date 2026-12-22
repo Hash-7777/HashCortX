@@ -1,5 +1,5 @@
 // ==============================================================
-// The HashCoder agent loop — checks
+// The HashGentic agent loop — checks
 //
 // Loads the real src/js/agent-loop.js with the real modules it reads (the
 // step policy, the record of changes and checks, the call memory, places,
@@ -353,7 +353,7 @@ console.log('\nWhere it sits:');
   const loopSrc = src('js', 'agent-loop.js');
   ok('the loop names no screen helper and no part of the mode', !/document\.|appendThinking|appendStep|appendToolBlock|appendTextToBubble|cdrTraceAdd|setStatus|scrollMessages|terminalLog|addChangeEntry|callWithRouter|coderModel|coderQueue|conversationMsgs|activeContentEl|\bcontentEl\b/.test(loopSrc));
   const mode = src('modes', 'code', 'mode.js');
-  ok('HashCoder runs it, handing in what it shows and what it needs', /return window\.HCAgentLoop\.run\(\{ messages, tools, label, signal, ui, temperature, state: sharedState, prefs: cdrPrefs, call: /.test(mode) && !/async function runLoop/.test(mode));
+  ok('HashGentic runs it, handing in what it shows and what it needs', /return window\.HCAgentLoop\.run\(\{ messages, tools, label, signal, ui, temperature, state: sharedState, prefs: cdrPrefs, call: /.test(mode) && !/async function runLoop/.test(mode));
   const boot = src('boot.js');
   ok('it is loaded before the modes', boot.indexOf("'/js/agent-loop.js'") > 0 && boot.indexOf("'/js/agent-loop.js'") < boot.indexOf("'/modes/boot.js'"));
   ok('it is part of npm run check', /npm run check:agent-loop\b/.test(readFileSync(join(here, '..', '..', 'package.json'), 'utf8')));
@@ -361,7 +361,7 @@ console.log('\nWhere it sits:');
 
 console.log('\nA run with a state of its own, as the chat\'s agents hand in (o.scope):');
 {
-  const coder = { request: 'HashCoder\'s own request', asks: ['a', 'b', 'c'], plan: { steps: [{ text: 'HashCoder step', state: 'todo' }] }, said: 'HashCoder said', TOOL_DEFINITIONS: [{ name: 'web_search', fn: async () => 'HashCoder tool ran' }] };
+  const coder = { request: 'HashGentic\'s own request', asks: ['a', 'b', 'c'], plan: { steps: [{ text: 'HashGentic step', state: 'todo' }] }, said: 'HashGentic said', TOOL_DEFINITIONS: [{ name: 'web_search', fn: async () => 'HashGentic tool ran' }] };
   const before = JSON.stringify(coder, (k, v) => (typeof v === 'function' ? 'fn' : v));
   let blocked = 0;
   sandbox.HC = { code: coder, guard: { noteBlocked: () => { blocked++; } }, undo: { lastFor: () => null } };
@@ -376,18 +376,18 @@ console.log('\nA run with a state of its own, as the chat\'s agents hand in (o.s
     call: async () => { n++; return n === 1 ? turnOf(callOf('web_search', { query: 'opening hours' }), callOf('fetch_url', { url: 'https://site.example/' })) : words('It opens at nine.'); },
     compress: (m) => m, queue: () => queue, conversation: () => messages, opened: () => {}, baseName: (p) => String(p), toolObject: (name) => name,
     checks: () => ({ finish: [], left: () => ({ unconfirmed: null, gone: null }), wrap: async () => null }) });
-  ok('its tools are found in its own state, not HashCoder\'s', json(ran) === '["opening hours"]' && result === 'It opens at nine.', json({ ran, result }));
-  ok('HashCoder\'s request, checklist, plan, last words and tools are left exactly as they were', JSON.stringify(coder, (k, v) => (typeof v === 'function' ? 'fn' : v)) === before);
+  ok('its tools are found in its own state, not HashGentic\'s', json(ran) === '["opening hours"]' && result === 'It opens at nine.', json({ ran, result }));
+  ok('HashGentic\'s request, checklist, plan, last words and tools are left exactly as they were', JSON.stringify(coder, (k, v) => (typeof v === 'function' ? 'fn' : v)) === before);
   ok('a message sent while it works joins its own request', /Find the opening hours\.\n\nAnd on Sundays\?/.test(scope.request) && !/Sundays/.test(coder.request), scope.request);
   ok('what it said as it finished, and its record, are kept in its own state', scope.said === 'It opens at nine.' && typeof scope.runMessages === 'function' && scope.runMessages() === messages && coder.runMessages === undefined);
   ok('the app\'s guard is still the one told of a refused place', blocked === 1, String(blocked));
   ok('the global app is the same object after the run', sandbox.HC.code === coder);
-  // Plan only is HashCoder's choice: a chat agent with a tool of the same name is not held to it.
+  // Plan only is HashGentic's choice: a chat agent with a tool of the same name is not held to it.
   sandbox.HC.guard.mode = () => 'plan'; n = 0; const made = [];
   await loop.run({ scope: { request: 'Work it out.', asks: [], plan: null, TOOL_DEFINITIONS: [{ name: 'execute_python', fn: async () => { made.push('ran'); return '42'; } }] }, messages: [{ role: 'system', content: 'x' }, { role: 'user', content: 'Work it out.' }], tools: [{ type: 'function', function: { name: 'execute_python', parameters: { type: 'object', properties: {} } } }], label: '', signal: undefined, ui: screen().ui, temperature: 0.2,
     state: { size: 'full', local: false, light: false, projectRoot: null, projectChecks: null, codeMap: null }, prefs: () => ({ prove: false }), call: async () => { n++; return n === 1 ? turnOf(callOf('execute_python', { code: '6*7' })) : words('42.'); },
     compress: (m) => m, queue: () => null, conversation: () => [], opened: () => {}, baseName: (p) => String(p), toolObject: (name) => name, checks: () => ({ finish: [], left: () => ({}), wrap: async () => null }) });
-  ok('Plan only, HashCoder\'s own choice, does not reach a chat agent', json(made) === '["ran"]', json(made));
+  ok('Plan only, HashGentic\'s own choice, does not reach a chat agent', json(made) === '["ran"]', json(made));
 }
 
 console.log('\nA model that cannot hold the job is not started on it (js/model-limits.js jobFit):');
