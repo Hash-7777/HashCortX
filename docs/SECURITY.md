@@ -433,6 +433,7 @@ Asked for a film, HashGentic writes it as a page in a folder of your project, an
 - **The project's rules hold.** The film's folder, its sound and its music must be inside the open project or a place you approved, checked in Rust as every file the agent touches is. The page itself is written as any other file, under your permission mode, with Undo. A movie or a score is asked about as a write, and is always a new file: nothing is written over.
 - **Movies are joined by FFmpeg, if you have it.** It is given only the drawn frames and the film's own WAV file, and may open nothing but files. Without it a silent GIF or a folder of pictures can still be made. HashCortX installs nothing for this.
 - **What the model sees.** The frames HashGentic looks at are sent to the model you chose, as a picture it opens with `view_image` is. With a local model they stay on your computer.
+- **What is remembered of a film.** For the last eight: ten short traits in words, the shares of its colours, and its folder, kept in the app's data on this computer (`src/js/code/film-memory.js`). When a new film is begun, the traits of the last five go to the model you chose, so it does not repeat them. A film of a project you marked as private is compared here and its words are not sent.
 - **Offered only for a film.** The tools are given to a run only when your conversation asks for a film, and only to a model at full size.
 
 ## TVs on your home network
@@ -523,9 +524,14 @@ When the project is a git repository, HashGentic also tells the model what git's
 
 ---
 
-## Skills HashGentic uses
+## Skills
 
-A skill is a folder with a `SKILL.md`: a name, what it is for, and a guide to one kind of work, with files of its own beside it. It is text, often written by someone else, so it is treated as that (`src-tauri/src/commands/skills.rs`, `src/js/code/skills.js`). **Use skills** in Settings → HashGentic is on until you switch it off; off, no guide is read and no name is sent.
+A skill is a folder with a `SKILL.md`: a name, what it is for, and a guide to one kind of work, with files of its own beside it. It is text, often written by someone else, so it is treated as that (`src-tauri/src/commands/skills.rs`, `src/js/skill-library.js`, `src/js/code/skills.js`). **Use skills** in Settings → Skills is on until you switch it off, for every mode; off, no guide is given to a model and no name is sent. Each skill has a switch of its own.
+
+- **Only you write one.** Your own are written, added, changed and taken away in Settings → Skills, by a click (`src-tauri/src/commands/skill_store.rs`). No agent has a tool for it, held by `scripts/checks/skill-library.mjs`. A name is lowercase letters, digits and hyphens, so it cannot lead anywhere else; a folder is picked in the system's own window, and is copied without links, hidden files or anything from a protected place, up to 300 files and 30 MB.
+- **One from somebody else is off until you have read it.** A folder you add and a guide you paste open in the editor, which counts the lines that speak to AI systems, and are used once you press Save. A folder you copy into `.agents/skills` yourself is on at once.
+- **One you delete is moved,** to `.hashcortx/removed-skills` in your home folder, never over another.
+- **In a chat, the ERP agent, the Agent Swarm, 3D Forge and Finance** the app picks the guide by your request's own words and puts it with that request, with a line saying it changes nothing the model may do. Only yours and the app's are used there, never a project's, and your copy of one goes to the cloud model you chose as the rest of the request does.
 
 - **Where they are read from.** The open project's `.agents/skills` and `skills` folders, and `.agents/skills` in your home folder. Of two with one name, the project's is used. Rust reads those folders and nothing else for this: only text, only files that really lie inside the skill, never a name starting with a dot or a protected place, and a link in a project may not lead out of the project.
 - **A guide widens nothing.** Every change and command it leads to goes through the permission choice, the guard, the denylist and the sandbox as any other. The model is told to leave out what a guide asks for and you did not. That part is an instruction to a model, not a guarantee; the guard is what holds.
@@ -533,7 +539,7 @@ A skill is a folder with a `SKILL.md`: a name, what it is for, and a guide to on
 - **A run that loaded one counts as having read from outside,** so if it also holds something private, sending anything out is asked about every time.
 - **A script beside a guide is a command.** Nothing in a skill runs by being loaded. HashGentic may run a script from one, asked about and sandboxed as any command is, so read a skill from someone else before you keep it, as you would a program.
 - **Agent commands cannot write the `.agents` folder in your home folder,** on macOS and on Linux with bubblewrap, since a guide left there would be followed in every later project. A guide in a project can be written, as any file of it.
-- **What the model sees.** A model at full size is given the name and description of each skill as a conversation begins, and the guide when it loads one. A smaller one is given a guide only when your request names it. With a cloud model these go to that model.
+- **What the model sees.** A model at full size is given the name and description of each skill as a conversation begins, and the guide when it loads one. A smaller one is given a guide only when your request names it or has the words it is called by. With a cloud model these go to that model.
 
 ---
 

@@ -24,6 +24,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="6" rx="1.5"/><rect x="13" y="14" width="8" height="6" rx="1.5"/><path d="M7 10v2.5a2 2 0 0 0 2 2h4"/><path d="M17 14v-2.5a2 2 0 0 0-2-2h-4"/></svg>
         <span>Connections</span>
       </button>
+      <button class="srail-item" id="stab-skills">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/><path d="M9 7.5h6"/></svg>
+        <span>Skills</span>
+      </button>
       <button class="srail-item" id="stab-hashgentic">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
         <span>HashGentic</span>
@@ -584,21 +588,6 @@ setx OLLAMA_KV_CACHE_TYPE q8_0</code>
       </div>
       <div class="field">
         <label class="check-row">
-          <input type="checkbox" id="cdrSetSkills" class="check-box" checked />
-          <span><b>Use skills</b> <span class="field-note">A skill is a guide for one kind of work, in a folder with a SKILL.md. HashGentic loads one when a task calls for it, or when you name it. <span id="cdrSkillRows"></span></span></span>
-        </label>
-        <details class="set-more">
-          <summary>Where skills are kept, and what is sent</summary>
-          <ul>
-            <li>A project's are in its skills or .agents/skills folder. Yours are in .agents/skills in your home folder, and work in every project.</li>
-            <li>A model of 15B or more, or a cloud model, is told each skill's name and what it is for as a conversation begins, and reads the guide when it needs it.</li>
-            <li>A smaller model is given a guide only when your request names it.</li>
-            <li>A guide widens nothing: changes and commands ask as you chose.</li>
-          </ul>
-        </details>
-      </div>
-      <div class="field">
-        <label class="check-row">
           <input type="checkbox" id="cdrSetLessons" class="check-box" />
           <span><b>Keep lessons about each project</b> <span class="field-note">May save short notes on how a project is built and tested. Kept in HashCortx, never in the project.</span></span>
         </label>
@@ -650,6 +639,70 @@ setx OLLAMA_KV_CACHE_TYPE q8_0</code>
         <div class="field-note">What you allowed for this session. After a reset, HashGentic asks again before any change or command. How much it may do without asking is chosen with the menu beside the Run button: Manual, Accept edits or Auto.</div>
         <div class="host-row">
           <button class="ghost set-btn set-btn-danger" type="button" id="cdrResetPermsBtn">Reset permissions</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Skills pane (hidden by default) -->
+    <div id="skillsPane" style="display:none" class="modal-body settings-pane" hidden>
+      <div id="skList">
+        <div class="mem-blurb">A skill is a short guide for one kind of work. The model is given one when your request calls for it, or when you type / and its name.</div>
+        <div class="field">
+          <label class="check-row">
+            <input type="checkbox" id="cdrSetSkills" class="check-box" checked />
+            <span><b>Use skills</b> <span class="field-note">In every mode. Off, no guide is read and no name is sent.</span></span>
+          </label>
+        </div>
+        <div class="sk-said" id="skSaid" role="status"></div>
+        <div class="set-sec">Yours</div>
+        <div class="sk-grid sk-adds" id="skAdd"></div>
+        <div class="sk-grid" id="skOwn"></div>
+        <div class="set-sec">Come with the app</div>
+        <div class="sk-grid" id="skApp"></div>
+        <div id="skProjectHead" hidden>
+          <div class="set-sec">In the open project</div>
+          <div class="sk-grid" id="skProject"></div>
+        </div>
+        <details class="set-more">
+          <summary>Where skills are kept, and what is sent</summary>
+          <ul>
+            <li>Yours are in .agents/skills in your home folder, one folder each with a SKILL.md, so other agents that read that folder can use them too. <button class="ghost set-btn" type="button" id="skReveal">Open the folder</button></li>
+            <li>A project's are in its skills or .agents/skills folder, and only HashGentic uses them.</li>
+            <li>In a chat and the other modes the guide goes with the request that calls for it, and the reply says which it was.</li>
+            <li>In HashGentic a large model is told each skill's name and what it is for, and reads the guide when it needs it. A smaller one is given the guide when your request calls for it.</li>
+            <li>A guide widens nothing: changes and commands ask as you chose.</li>
+          </ul>
+        </details>
+      </div>
+      <div id="skEdit" hidden>
+        <button class="ghost set-btn sk-back" type="button" id="skBack">&larr; All skills</button>
+        <div class="sk-note" id="skNote" role="status"></div>
+        <div class="field">
+          <label for="skTitle">Name <span class="field-note" id="skName"></span></label>
+          <input class="control" id="skTitle" maxlength="60" autocomplete="off" placeholder="Weekly report" />
+        </div>
+        <div class="field">
+          <label for="skAbout">When to use it <span class="field-note">What it does and the kind of request it is for. A model reads this to decide.</span></label>
+          <textarea class="control" id="skAbout" rows="2" maxlength="1024" placeholder="Writes my weekly report. Used when I ask for the report or give the week's numbers."></textarea>
+        </div>
+        <div class="field">
+          <label for="skWords">Words that call it <span class="field-note">Put commas between them. A * stands for a few words in between, as in write * report. Left empty, only /name calls it.</span></label>
+          <input class="control" id="skWords" maxlength="400" autocomplete="off" placeholder="weekly report, write * report" />
+        </div>
+        <div class="field">
+          <label>Used in</label>
+          <div class="sk-modes" id="skModes"></div>
+        </div>
+        <div class="field">
+          <label for="skGuide">Steps <span class="field-note">What to do, in order. The ones that work best are short, say when they do not fit, and end with a check.</span></label>
+          <textarea class="control" id="skGuide" rows="14" maxlength="60000" spellcheck="true" placeholder="1. Read the numbers I gave.&#10;2. Write three short parts: done, next, stuck.&#10;&#10;Does not fit: a report for a customer.&#10;&#10;Before you answer: every number is one I gave."></textarea>
+        </div>
+        <div class="sk-actions">
+          <button class="ghost set-btn" type="button" id="skSave">Save</button>
+          <button class="ghost set-btn" type="button" id="skCancel">Cancel</button>
+          <span class="sk-gap"></span>
+          <button class="ghost set-btn" type="button" id="skPutBack" hidden>Put back as it came</button>
+          <button class="ghost set-btn set-btn-danger" type="button" id="skDelete" hidden>Delete</button>
         </div>
       </div>
     </div>

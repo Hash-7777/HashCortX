@@ -3257,7 +3257,7 @@ ${window.HCForgeSubject.subjectRule(brief?.objects)}
   handle of another material. A part that is a hole ("op": "subtract") needs none.
 - Style target: ${prefs.style}. Detail target: ${prefs.detail}. Output target: ${prefs.output}.
 - For 3D print, keep parts visibly connected and avoid tiny fragile details. For GLB, keep parts
-  separate and named with clean pivots.`;
+  separate and named with clean pivots.${window.HCSkills?.after("forge", prompt, model) || ""}`;
     // What the object is, settled in its own call first. Empty when nothing
     // could be settled, and then this call decides it all, as it always did.
     const about = window.HCForgeSubject.briefLines(brief);

@@ -168,6 +168,7 @@ const IMPORTANT_BUDGET = {
   // 77, and modes.css and main.css below down with it: rules for elements
   // that no longer exist were removed, !important and all.
   'css/modals.css': 77,
+  'css/skills.css': 0,
   // 8, down from 14: the coding-mode chat look went, which HashGentic hid.
   'css/modes.css': 8,
   'modes/sandbox/mode.css': 14,

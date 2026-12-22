@@ -3,13 +3,15 @@
 //
 // A skill is a folder with a SKILL.md: a name, what it is for, then how that
 // kind of work is done, with files of its own beside it. They are looked for
-// in the open project and in the person's own folder (commands/skills.rs).
+// in the open project and in the person's own folder (commands/skills.rs), and
+// a few come with the app (js/skill-library.js, which also keeps which are
+// switched off and which part of the app each is for).
 //
 //   a model at full size   is told each name and what it is for as the
 //                          conversation begins, and loads a guide, or a file
 //                          beside one, with use_skill;
-//   a smaller model        is told nothing until the request names a skill.
-//                          Then the app reads the guide and puts it with the
+//   a smaller model        is told nothing until the request names a skill,
+//                          or has the words it is called by. Then the app reads the guide and puts it with the
 //                          request, so there is no tool to learn.
 //
 // A skill is written by others. It is text a model follows for how to do the
@@ -20,7 +22,7 @@
 // keep it. Either way characters no one can see are taken out, and a run that
 // has read one counts as having read from outside (js/code/outward.js).
 //
-// Settings, HashGentic, "Use skills": on until switched off.
+// Settings, Skills, "Use skills": on until switched off, for every mode.
 //
 // Loaded after platform/tauri/hashgentic.js, before the Coder mode. Published
 // as window.HCCodeSkills. Checked by scripts/checks/code-skills.mjs.
@@ -41,10 +43,24 @@
   /** Characters of a guide put with a request, by the size of the model. */
   const GIVEN = { small: 4000, mid: 8000 };
 
-  /** The skills there are, `{ name, about, own }`: none when switched off, or where they cannot be read. */
+  /** The skills HashGentic may use, `{ name, about, own }`: none when switched off, or where they cannot be read. */
   async function found() {
     if (!on() || !window.HC?.isTauri) return [];
-    try { const list = await window.HC.invoke('skills_find'); return Array.isArray(list) ? list : []; } catch { return []; }
+    try { const list = await window.HC.invoke('skills_find'); return usable(Array.isArray(list) ? list : []); } catch { return []; }
+  }
+  /** The ones switched on and for HashGentic, then the app's own that none of them stands in for. */
+  function usable(list) {
+    const L = window.HCSkills;
+    if (!L) return list;
+    const mine = list.filter((s) => L.isOn(s.name) && (!s.own || L.modesOf(s.modes).includes('code')));
+    return [...mine, ...L.builtIn().filter((b) => b.on && b.modes.includes('code') && !list.some((s) => s.name.toLowerCase() === b.name)).map((b) => ({ name: b.name, about: b.about, words: b.words, own: false, app: true }))];
+  }
+  /** The app's own skill of this name, as skill_open gives one, or null. */
+  async function appOwn(name) {
+    const plain = String(name).trim().toLowerCase().replace(/^[$/]/, '');
+    if (window.HCSkills?.find(plain)?.from !== 'app') return null;
+    const s = (await found()).find((f) => f.app && f.name === plain);
+    return s ? { name: s.name, app: true, file: 'SKILL.md', text: window.HCSkills.find(s.name).guide, next: null, beside: [] } : null;
   }
 
   const escaped = (t) => String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -58,6 +74,9 @@
     if (new RegExp(`(?:^|[\\s("'\`])[$/]${name}(?=$|[\\s)"'\`,.;:!?])`, 'i').test(text)) return true;
     return (/[-_.\d]/.test(skill.name) || /\bskills?\b/i.test(text)) && new RegExp(`(?:^|[^\\w./-])${name}(?=$|[^\\w/-])`, 'i').test(text);
   }
+
+  /** Whether a request names one, or has the words it is called by. */
+  const called = (skill, request) => named(skill, request) || !!(skill.words && window.HCSkills?.callOf(skill, request) > 0);
 
   const unhidden = (text) => { const T = window.HCTextSafety; return T ? T.strip(String(text || '')) : { text: String(text || ''), count: 0 }; };
 
@@ -84,13 +103,13 @@
       used += l.length;
       lines.push(l);
     }
-    return ['Skills: guides for one kind of work, written by others and kept in this project or by the person. When a task matches one, call use_skill with its name before you start, and follow it. One the person names comes first. ' + RULE,
+    return ['Skills: guides for one kind of work, written by others and kept in this project or by the person, or that come with the app. When a task matches one, call use_skill with its name before you start, and follow it. One the person names comes first. ' + RULE,
       ...lines, ...(rest.length ? [`Also: ${rest.join(', ')}.`] : [])].join('\n');
   }
 
   /** A page of a skill as a model reads it. */
   function pageText(p) {
-    const clean = unhidden(p.text), body = p.own || !window.HCSources ? `${clean.text}${clean.count ? `\n${window.HCTextSafety.note(clean.count)}` : ''}` : window.HCSources.mark(p.text);
+    const clean = unhidden(p.text), body = p.own || p.app || !window.HCSources ? `${clean.text}${clean.count ? `\n${window.HCTextSafety.note(clean.count)}` : ''}` : window.HCSources.mark(p.text);
     return body.replace(/\s+$/, '');
   }
 
@@ -98,8 +117,9 @@
   async function use(a) {
     const name = String((a && a.name) || '').trim();
     if (!name) throw new Error('use_skill was not run: it needs name, one of the skills you were told of.');
-    if (!on()) throw new Error('Skills are switched off in Settings, under HashGentic. Carry on without them.');
-    const p = await window.HC.invoke('skill_open', { name, file: a.file ? String(a.file) : null, line: Number(a.offset) > 1 ? Math.floor(Number(a.offset)) : null });
+    if (!on()) throw new Error('Skills are switched off in Settings. Carry on without them.');
+    const p = await appOwn(name) || await window.HC.invoke('skill_open', { name, file: a.file ? String(a.file) : null, line: Number(a.offset) > 1 ? Math.floor(Number(a.offset)) : null });
+    if (p.app) return `Skill ${p.name}, which comes with the app.\n\n${pageText(p)}`;
     return [`Skill ${p.name}, ${p.file}, ${p.own ? 'one of the person\'s own' : 'from this project'}. Its folder: ${p.folder}`,
       ...(p.beside && p.beside.length ? [`Beside the guide: ${p.beside.join(', ')}. Read one with use_skill and file, when the guide sends you to it. A script is run with shell_run, by its full path.`] : []),
       '', pageText(p),
@@ -107,12 +127,12 @@
   }
 
   /** A guide put with the request, for a model that is given no tool for it. */
-  async function given(skill, size) {
+  async function given(skill, size, request) {
     try {
-      const p = await window.HC.invoke('skill_open', { name: skill.name, file: null, line: null });
+      const p = (skill.app && await appOwn(skill.name)) || await window.HC.invoke('skill_open', { name: skill.name, file: null, line: null });
       const text = pageText(p).replace(/^---\n[\s\S]*?\n---\n+/, ''), most = GIVEN[size] || GIVEN.small;
       const cut = text.length > most ? text.slice(0, text.lastIndexOf('\n', most) > most / 2 ? text.lastIndexOf('\n', most) : most) : text;
-      return `The request names the skill ${p.name}. Follow this guide for how to do the work. ${RULE}\n<skill name="${p.name}">\n${cut.replace(/<\/?\s*skill\b/gi, '[skill]')}\n</skill>${cut.length < text.length || p.next ? '\nThe guide is longer than is shown here.' : ''}`;
+      return `The request ${named(skill, request) ? 'names' : 'calls for'} the skill ${p.name}. Follow this guide for how to do the work. ${RULE}\n<skill name="${p.name}">\n${cut.replace(/<\/?\s*skill\b/gi, '[skill]')}\n</skill>${cut.length < text.length || p.next ? '\nThe guide is longer than is shown here.' : ''}`;
     } catch { return ''; }
   }
 
@@ -123,14 +143,14 @@
    * and whether the tool is offered.
    */
   async function forRun({ size = 'full', light = false, task = '', before = null } = {}) {
-    const list = await found(), asked = list.filter((s) => named(s, task));
+    const list = await found(), asked = list.filter((s) => called(s, task));
     const had = (before && before.note) || '', stale = !!(before && before.stale);
     if (size === 'full' && !light) {
       const told = note(list);
       return { note: told, changed: stale || told !== had, tool: list.length > 0,
-        line: asked.length ? `The request names ${asked.length === 1 ? 'the skill' : 'the skills'} ${asked.map((s) => s.name).join(' and ')}: load ${asked.length === 1 ? 'it' : 'each'} with use_skill before you start.` : '' };
+        line: asked.length ? `The request ${asked.some((s) => named(s, task)) ? 'names' : 'calls for'} ${asked.length === 1 ? 'the skill' : 'the skills'} ${asked.map((s) => s.name).join(' and ')}: load ${asked.length === 1 ? 'it' : 'each'} with use_skill before you start.` : '' };
     }
-    return { note: '', changed: stale || had !== '', tool: false, line: asked.length ? await given(asked[0], size) : '' };
+    return { note: '', changed: stale || had !== '', tool: false, line: asked.length ? await given(asked.find((s) => named(s, task)) || asked[0], size, task) : '' };
   }
 
   /** Whether a tool is offered to this run: use_skill only where there is a skill to use. */
@@ -155,5 +175,5 @@
     HC.code.OPTIONAL_FOR.use_skill = ['file', 'offset'];
   }
 
-  window.HCCodeSkills = { PREFS_KEY, ABOUT, ALL, GIVEN, DEFINITION, on, switchOn, found, named, aboutOf, note, forRun, only, stepLine };
+  window.HCCodeSkills = { PREFS_KEY, ABOUT, ALL, GIVEN, DEFINITION, on, switchOn, found, named, called, aboutOf, note, forRun, only, stepLine };
 })();

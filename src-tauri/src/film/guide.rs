@@ -9,6 +9,8 @@ macro_rules! chapters {
 }
 chapters!(
     "start",
+    "ideas",
+    "hook",
     "kit",
     "brief",
     "direction",
@@ -22,6 +24,7 @@ chapters!(
     "sound",
     "formats",
     "checks",
+    "critic",
     "product-film",
     "reel",
     "explainer",
@@ -50,7 +53,7 @@ mod tests {
     use super::*;
     #[test]
     fn every_chapter_is_bounded_and_individually_available() {
-        assert_eq!(names().len(), 23);
+        assert_eq!(names().len(), 26);
         for &(name, body) in CHAPTERS {
             assert!(!body.trim().is_empty() && body.chars().count() <= 3500);
             assert_eq!(read(name).unwrap(), body);

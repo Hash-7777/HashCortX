@@ -152,6 +152,7 @@ console.log('\nA connected system:');
   const connected = [{ id: 'c1', name: 'Company ERP' }];
   ok('with none, the answer\'s shape and what the agent is told are as they were', A.schemaFor([]) === A.REPLY_SCHEMA && A.connectedText([]) === '' && !/CONNECTED SYSTEMS/.test(A.messages({ spec: null, text: 'hi' })[0].content));
   ok('with one, it may also look and bring', A.schemaFor(connected).properties.do.enum.join() === 'none,build,change,records,look,bring' && A.REPLY_SCHEMA.properties.do.enum.join() === 'none,build,change,records');
+  ok('a skill\'s guide goes after the rules and before the records', /\n\nGUIDE\n\nTHE SYSTEM THAT IS OPEN:/.test(A.messages({ spec: null, text: 'hi', skill: '\n\nGUIDE' })[0].content) && !/undefined/.test(A.messages({ spec: null, text: 'hi' })[0].content));
   const told = A.messages({ spec: null, text: 'hi', connected })[0].content;
   ok('it is told the system by name, and that it can only read one', /CONNECTED SYSTEMS you can read[^\n]*: Company ERP\./.test(told) && /You can only read a connected system; you can never change one\./.test(told));
   ok('look and bring are taken only with a connected system', A.readReply('{"say":"x","do":"look","request":"q"}').do === 'none' && A.readReply('{"say":"x","do":"look","request":"q"}', { connected }).do === 'look');

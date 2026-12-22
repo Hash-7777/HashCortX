@@ -6,7 +6,8 @@
 // hand it over. Three tools give it that:
 //
 //   film_guide    how a film is made, a chapter at a time, and the page a new
-//                 one begins from
+//                 one begins from; what the last films used, and whether a plan
+//                 repeats one (js/code/film-memory.js)
 //   film_render   chosen frames shown to the model with checks (stills), a
 //                 quick movie (preview), and the finished file (final)
 //   film_score    music and sound effects from notes the model writes
@@ -24,11 +25,12 @@
 (function () {
   'use strict';
 
-  const CHAPTERS = ['start', 'kit', 'brief', 'direction', 'banned', 'timing', 'text', 'camera', '3d', 'cad', 'record', 'sound', 'formats', 'checks',
+  const CHAPTERS = ['start', 'ideas', 'hook', 'kit', 'brief', 'direction', 'banned', 'timing', 'text', 'camera', '3d', 'cad', 'record', 'sound', 'formats', 'checks', 'critic',
     'product-film', 'reel', 'explainer', 'editing', 'shots', 'reference', 'music', 'sync', 'engines'];
   const FORMATS = ['landscape-1080', 'landscape-4k', 'reel', 'short', 'reel-4k', 'square', 'portrait', 'hevc', 'prores', 'prores-alpha', 'webm', 'gif', 'png'];
   const MODES = ['stills', 'preview', 'final'];
   const NAMES = ['film_guide', 'film_render', 'film_score'];
+  const TRAITS = window.HCFilmMemory ? window.HCFilmMemory.TRAITS : [];
 
   // ── Only when asked ───────────────────────────────────────────────────
 
@@ -129,6 +131,22 @@
     return { ...s, marks };
   }
 
+  // ── What a look and a film say beside their pictures ──────────────────
+
+  const memory = () => window.HCFilmMemory;
+  /** The colours last seen of each film, for the memory once it is made. */
+  const seenColours = new Map();
+  const minutes = (s) => (s < 50 ? `${Math.max(5, Math.round(s / 5) * 5)} seconds` : s < 90 ? 'a minute' : `${Math.round(s / 60)} minutes`);
+
+  /** About how long the finished film takes to draw, from what one frame took: pages are drawn one at a time here and up to four at once there. */
+  function estimateOf(look, fps) {
+    if (!(look.frame_ms > 0) || !(look.seconds > 0)) return '';
+    const s = (look.seconds * fps * look.frame_ms) / 1000;
+    return `The whole film at this size and ${fps} frames a second takes about ${minutes(s / 2)} to draw, four times that with motion_blur. Tell the person when it is more than a few minutes.`;
+  }
+  /** What is left of a render, once a tenth of it says how fast it goes. */
+  const leftOf = (done, total, ms) => (done > 0 && total > done && ms > 3000 ? ` · about ${minutes(((ms / done) * (total - done)) / 1000)} left` : '');
+
   // ── Running one ───────────────────────────────────────────────────────
 
   const short = (p) => (window.HCCodePaths ? window.HCCodePaths.relativeFromRoot(p, root()) : p);
@@ -138,8 +156,11 @@
     if (!(await HC.guard.request('read', args.folder, 'Looking at the film'))) throw await HC.code.refused('read', args.folder);
     const look = await HC.invoke('film_stills', { ...args, cancelKey: key() });
     for (const p of look.pictures) HC.code.pendingVision.push({ path: args.folder, name: `the film at ${p.time.toFixed(2)} s`, base64: p.base64 });
+    const palette = Array.isArray(look.palette) && look.palette.length ? look.palette : null;
+    if (palette) { seenColours.delete(args.folder); seenColours.set(args.folder, palette); if (seenColours.size > 8) seenColours.delete(seenColours.keys().next().value); }
+    const alike = palette && memory() ? memory().coloursLike(palette, args.folder) : '', takes = estimateOf(look, args.fps);
     return JSON.stringify({
-      ok: true, times: look.pictures.map((p) => Number(p.time.toFixed(3))), review: look.review,
+      ok: true, times: look.pictures.map((p) => Number(p.time.toFixed(3))), review: look.review, ...(alike ? { colours: alike } : {}), ...(takes ? { time: takes } : {}),
       note: 'These frames are attached, in this order, and you can see them from your next message onward. Judge what is in them. If you cannot see pictures, go by the review, and say that nobody has looked at the film yet.',
     });
   }
@@ -152,15 +173,20 @@
     if (!(await HC.guard.request('write', `${args.folder}/${args.name}`, `Making a new film file (${args.format})`))) throw await HC.code.refused('write', args.folder);
     if (args.audio && !(await HC.guard.request('read', args.audio, 'The film\'s sound'))) throw await HC.code.refused('read', args.audio);
     const say = (data, kind = 'stdout') => { try { HC.code.onShellChunk?.({ kind, data }, label); } catch { /* a sink must never break a run */ } };
+    const began = Date.now();
     let tenth = -1;
     const onProgress = new Channel();
     onProgress.onmessage = (p) => {
       const now = p && p.total ? Math.floor((10 * p.done) / p.total) : 0;
-      if (now > tenth) { tenth = now; say(`${now * 10}% · ${p.done} of ${p.total} frames`); }
+      if (now > tenth) { tenth = now; say(`${now * 10}% · ${p.done} of ${p.total} frames${leftOf(p.done, p.total, Date.now() - began)}`); }
     };
     const made = await HC.invoke('film_export', { ...args, cancelKey: key(), onProgress });
     say(`Made ${short(made.path)}`);
-    return JSON.stringify({ ok: true, ...made, path: short(made.path), sound: !!args.audio, note: 'Tell the person where the file is, its length and its size. It has not been watched: say so, and what you looked at in stills.' });
+    const { watched = [], ...file } = made;
+    let remembered = true;
+    if (mode === 'final' && !args.frames && memory()) remembered = memory().keep(args.folder, { done: true, priv: !!window.HCCodeOutward?.isPrivate(root()), ...(seenColours.has(args.folder) ? { palette: seenColours.get(args.folder) } : {}) });
+    return JSON.stringify({ ok: true, ...file, path: short(made.path), sound: !!args.audio, ...(watched.length ? { frames_show: watched } : {}),
+      note: `Tell the person where the file is, its length and its size. ${watched.length ? 'Tell them what frames_show says, and offer to mend it unless it was meant. ' : ''}It has not been watched: say so, and what you looked at in stills.${remembered ? '' : ' It is not remembered, so the next film may repeat it: call film_guide chapter ideas with dir and its traits.'}` });
   }
 
   async function render(p) {
@@ -172,7 +198,20 @@
     const chapter = String((p && p.chapter) || 'start').trim().toLowerCase();
     if (!CHAPTERS.includes(chapter)) throw new Error(`film_guide has no chapter ${chapter}. They are: ${CHAPTERS.join(', ')}.`);
     const take = Math.floor(Number(p && p.take));
-    return window.HC.invoke('film_guide', { chapter, brief: (p && p.brief) || null, take: take > 0 ? take : null });
+    if (chapter === 'ideas' && p && p.traits) return judged(p);
+    const text = await window.HC.invoke('film_guide', { chapter, brief: (p && p.brief) || null, take: take > 0 ? take : null });
+    const used = (chapter === 'start' || chapter === 'ideas') && memory() ? memory().spent(p && p.dir && root() ? full(p.dir) : '') : '';
+    return used ? `${text}\n\n${used}` : text;
+  }
+
+  /** A plan, or a film described by who looked at it, held against the last films. */
+  function judged(p) {
+    const M = memory(), traits = M.traitsOf(parsed(p.traits, 'traits')), dir = folder('film_guide', p.dir);
+    const had = M.planned(dir), again = M.repeats(traits, dir);
+    M.keep(dir, { traits, done: !!(had && had.done) });
+    return again.length
+      ? `${again.join('\n')}\nChange those parts in what the film is, not only in the words for them, and call this again. When the person asked for the same look, go on as it is.`
+      : 'It repeats none of the last films. Go on.';
   }
 
   async function score(p) {
@@ -209,8 +248,10 @@
         chapter: { type: 'string', enum: CHAPTERS, description: 'The chapter to read.' },
         brief: { type: 'string', description: 'For start: what the film shows, its subject, mood and colour, in a sentence or two.' },
         take: { type: 'integer', description: 'For start: 2 or more for a different direction on the same brief.' },
+        dir: { type: 'string', description: 'For ideas with traits: the film\'s folder, such as film.' },
+        ...(TRAITS.length ? { traits: { type: 'object', description: 'For ideas: the film in ten traits, a few plain words each. The answer says what repeats an earlier film.', properties: Object.fromEntries(TRAITS.map((t) => [t, { type: 'string' }])) } } : {}),
       },
-      optional: ['brief', 'take'],
+      optional: ['brief', 'take', 'dir', 'traits'],
       fn: guide,
     },
     {
@@ -258,5 +299,5 @@
     }
   }
 
-  window.HCCodeFilm = { NAMES, CHAPTERS, FORMATS, MODES, TOOLS, wanted, asked, only, isFilm, plan, scoreOf, stepLine };
+  window.HCCodeFilm = { NAMES, CHAPTERS, FORMATS, MODES, TOOLS, wanted, asked, only, isFilm, plan, scoreOf, estimateOf, leftOf, stepLine };
 })();

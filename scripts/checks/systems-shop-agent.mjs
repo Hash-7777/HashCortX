@@ -143,7 +143,7 @@ console.log('\nThe agent:');
 console.log('\nWhere it is used:');
 {
   const mode = src('modes', 'systems', 'mode.js'), boot = src('boot.js'), exp = src('js', 'systems', 'export-app.js');
-  ok('the mode tells the agent when the open system is a shop', /shop = !!window\.HCSystemsCommerce\?\.on\(spec\)/.test(mode) && /A\.messages\(\{ spec, [^\n]*connected, shop \}\)/.test(mode));
+  ok('the mode tells the agent when the open system is a shop', /shop = !!window\.HCSystemsCommerce\?\.on\(spec\)/.test(mode) && /A\.messages\(\{ spec, [^\n]*connected, shop, skill: [^\n]*\}\)/.test(mode));
   ok('a shop action is carried out with the person\'s agreement, saved as the agent\'s change', /said\.do === "shop"\) await window\.HCSystemsShopAgent\.run\(said\.shop, \{ spec, data: getRuntimeData\(spec\), [^]*confirm: window\._H\.themedConfirm, save: \(d\) => saveRuntimeData\(spec, d, "agent"\)/.test(mode));
   ok('loaded before the mode, and carried in an exported system', boot.indexOf("'/js/systems/shop-agent.js'") > 0 && boot.indexOf("'/js/systems/shop-agent.js'") < boot.indexOf("'/modes/boot.js'") && exp.includes("'/js/systems/shop-agent.js'"));
   ok('it is part of npm run check', /npm run check:systems-shop-agent\b/.test(readFileSync(join(root, 'package.json'), 'utf8')));

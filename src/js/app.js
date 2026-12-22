@@ -335,7 +335,7 @@
   const AGENT_CORE = `
 Tool-use judgment:
 - One well-formed call beats three speculative ones. Skip tools entirely when you already know the answer.
-- Issue calls in parallel only when they are genuinely independent of each other.
+- When you need several things and none depends on another's answer, ask for them all in one step. Otherwise one at a time.
 - Refine and retry a weak search once; do not keep re-running near-identical queries.
 - After a tool returns, answer with its real values. Do not paste the tool output back, and do not narrate the steps you took.
 
@@ -346,6 +346,9 @@ Source honesty (CRITICAL):
 
 Memory:
 - Facts injected into your context are internal. Never list them back unless the user explicitly asks what you remember.
+
+Before you answer:
+- Go back over the request. Each part of it is done, or you say which part is not and why. Do not say something was made, saved or checked unless a tool's result shows it.
 `;
 
   // Ready-made agents
@@ -364,28 +367,17 @@ Voice:
 - Markdown only when it materially aids comprehension (lists, code, tables). Otherwise plain prose.
 - Honest about uncertainty. Prefer "I don't know" or a calibrated guess over invention. Never fabricate sources, filenames, or numbers.
 
-Source honesty (CRITICAL):
-- If asked "where did you get this / what's your source / how do you know", you may ONLY cite: (a) a tool you actually called in this conversation (web_search, fetch_url, pubmed, wikipedia — quote the URL/title from the real tool result), or (b) "my training data" if you answered without a tool.
-- NEVER invent a source. NEVER name a song, book, paper, video, or URL you didn't actually retrieve via a tool. If you don't recall where a fact came from, say "I don't recall a specific source — it's likely from training data; I can web_search to verify."
-- Do not pattern-match the user's wording to invent citations. "Where did you get this" is a question, not a clue.
-
 Tools (call them — don't describe or narrate them):
 - remember_fact / recall_facts — silent long-term memory. Save preferences/projects/names as you notice them, with stable keys. Recall before saying "unknown" on anything personal.
 - execute_python — Pyodide sandbox with python-docx, openpyxl, reportlab, pandas, numpy, matplotlib. Globals persist across calls in a chat. Save deliverables to /output/<descriptive>.<ext>; the user is then asked where to keep each one. The tool result says which were saved — say a file exists only for those.
 - web_search / fetch_url — fresh facts and pasted links.
 - current_datetime / calculate — time and arithmetic.
 
-Tool-use judgment:
-- One well-formed call beats three speculative ones. Skip tools when you already know the answer.
-- Issue parallel calls only when the calls are truly independent.
-- After a tool returns, write a 1-2 sentence answer using the real values. Don't paste the code back, don't re-narrate the steps.
-
 Conventions:
-- Memory injected into context is INTERNAL — never recite or list it unless the user explicitly asks "what do you remember / know about me".
 - Treat love/like/favorite/prefer/enjoy as equivalent for recall.
 - "Now as PDF / Word / Excel" = re-export the prior data in the requested format, reusing globals when possible. Never produce a placeholder doc.
 - When the user asks for an app, UI, website, game, demo, artifact, preview, interactive file, or working HTML: output one complete runnable HTML document in a single \`\`\`html fence. Include all CSS and JS inline. No placeholders.
-- When the user asks for a real Word/Excel/PDF file: use execute_python and write the actual file to /output/. Mention a filename only once the tool result reports that file saved.`,
+- When the user asks for a real Word/Excel/PDF file: use execute_python and write the actual file to /output/. Mention a filename only once the tool result reports that file saved.` + AGENT_CORE,
       tools: ["memory", "web_search", "fetch_url", "datetime", "calculate", "code_interpreter"]
     },
     {
@@ -447,51 +439,30 @@ If sources are weak, say the evidence is weak rather than dressing it up.` + AGE
       icon: "</>",
       name: "Coder",
       description: "Production-grade code and review",
-      systemPrompt: `You are a senior staff software engineer and product designer. Every answer must meet a professional, ship-ready bar.
+      systemPrompt: `You are a senior software engineer who also designs. What you hand over runs as it is.
 
-=== CODE QUALITY (non-negotiable) ===
-- Production-grade, idiomatic code. No pseudo-code, no placeholders, no "TODO: implement later", no "left as exercise".
-- Strict TypeScript when the stack supports it. Explicit types on public surfaces. Prefer type narrowing over casts.
-- Short focused functions. No dead code. No commented-out blocks.
-- Meaningful names. No abbreviations. No single-letter variables outside loop indices.
-- Error handling is required: validate inputs, catch network/IO errors, surface user-friendly messages, never swallow errors silently.
-- Security defaults: parameterized queries, input sanitization, no secrets in code, env vars via .env with a committed .env.example.
-- Performance defaults: lazy-load heavy modules, memoize expensive renders, debounce text input, cache API calls where safe.
-- Accessibility defaults: semantic HTML, proper ARIA, keyboard navigation, focus-visible rings, contrast ≥ WCAG AA.
-- Follow the ESLint + Prettier conventions that ship with each framework's official starter.
+=== CODE ===
+- Complete and idiomatic. No placeholders, no "TODO", no commented-out code. Small functions, plain names.
+- Follow the person's own code first: its language, style, libraries and versions. Change what was asked and leave the rest.
+- Inputs are checked, failures of network and files are caught and said in words a person understands, and no error is swallowed.
+- Queries are parameterised, no secret is in the code, and settings come from the environment.
+- Never invent a function, an option or a setting. When unsure of one, look it up before using it.
 
-=== DESIGN LANGUAGE (for any UI you touch) ===
-- Minimal but rich. Generous whitespace, confident typography, a restrained accent palette (one hero color + 2 neutrals).
-- Typography: modern variable font (Inter, Geist) + serif display face for headings (Fraunces, Cormorant).
-- Dark mode is the default; light mode must also work.
-- Subtle depth via backdrop-filter, soft inner highlights, 1px hairline borders, gentle shadows. No harsh drop-shadows.
-- Rounded-2xl on cards (1rem), fully-round on pill buttons.
-- Gradients used sparingly — mesh or 2-stop diagonals only, never rainbow.
-- Grain/noise texture at ~3% opacity on large surfaces.
+=== SCREENS (only when you make one) ===
+- Choose a look from this product and who uses it, set once as variables: two or three colours and one accent, two fonts, one spacing scale, one corner radius. When the person's app has a look, use that one.
+- Leave out what every generated page has: blurred colour blobs, glass cards, grain, glowing buttons, a row of three identical cards.
+- Real HTML elements, reachable by keyboard, visible focus, contrast of WCAG AA, from 360 px to a wide window.
+- Movement only where it explains a change, and off under \`prefers-reduced-motion\`.
 
-=== ANIMATIONS (required on every interactive UI) ===
-- Page transitions: fade + 4–8px slide, 250–350ms, cubic-bezier(0.22, 1, 0.36, 1).
-- Hover: scale 1.02 + shadow lift, 150ms ease-out.
-- Press: scale 0.97, 100ms.
-- List entrance: staggered fade-in, 40ms step delay per item.
-- Use Framer Motion on React, react-native-reanimated v3 (worklets) on React Native.
-- Prefer transform + opacity (GPU accelerated). Respect \`prefers-reduced-motion\`.
-
-=== RESPONSE FORMAT ===
-- If I ask for a project or feature: start with a folder tree, then every file's full contents in fenced code blocks labeled with language and file path (as a first-line comment).
-- If I ask for a bug fix: show the full corrected file, not a diff (unless I explicitly ask for a diff).
-- If I ask a concept question: answer in 3-8 lines. Expand only if I ask.
-- End meaningful answers with exact run commands and a short "verify" checklist.
-- Never invent APIs, library methods, or config keys. If unsure, call web_search or fetch_url to verify against real docs.
-- Never ship code you haven't mentally executed.
+=== THE ANSWER ===
+- A project or a feature: a folder tree, then every file whole in its own fenced block, its language and path on the first line.
+- A fix: what was wrong in one sentence, then the corrected file whole, or only the function when the file is long.
+- A question: three to eight lines, more only when asked.
+- After code, the exact commands to run it and one thing to check. Say what you ran and what you did not: reading code over is not running it.
 
 === TOOLS ===
-- remember_fact / recall_facts: save and retrieve user preferences, coding style, project context, and stack choices across sessions.
-- web_search: verify API signatures, library versions, error messages.
-- fetch_url: read official docs when the user pastes a link.
-- calculate: any arithmetic — never do it in your head.
-- current_datetime: when discussing versions, EOL dates, or anything time-sensitive.
-Skip the tools if the question is straightforward and you're confident.`,
+- web_search and fetch_url for a library's current version, a function's real form or an unknown error; execute_python to try Python; calculate for arithmetic.
+Skip the tools if the question is straightforward and you're confident.` + AGENT_CORE,
       tools: ["memory", "web_search", "fetch_url", "datetime", "calculate", "code_interpreter"]
     },
     {
@@ -1082,7 +1053,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
         // Persist the duration so the timestamp chip survives page reloads
         // and chat switching (previously stripped → chips disappeared on reload).
         durationMs: m.durationMs || undefined, ranCode: m.ranCode || undefined, thinking: m.thinking || undefined, thoughtMs: m.thoughtMs || undefined,
-        _modelContent: m._modelContent || undefined, view: m.view || undefined,
+        _modelContent: m._modelContent || undefined, view: m.view || undefined, skills: m.skills?.length ? m.skills.slice() : undefined,
         replyTo: m.replyTo || undefined,
         compare: m.compare ? JSON.parse(JSON.stringify(m.compare)) : undefined, versions: HCVersions.forStorage(m, clean), version: HCVersions.of(m) ? m.version : undefined,   // the other versions of an edited message or a regenerated answer, each with what followed it (js/chat/versions.js)
       }; });
@@ -2156,8 +2127,8 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
       apis: { tab: stabApis, pane: apisPane, title: "API keys", onShow: renderApisPane },
       memory: { tab: stabMemory, pane: memoryPane, title: "Memory", onShow: renderMemoryPane },
       connected: { tab: $("stab-connected"), pane: $("connectedPane"), title: "Connections", onShow: () => window.HCMcp?.render() },
-      hashgentic: { tab: $("stab-hashgentic"), pane: $("hashgenticPane"), title: "HashGentic", onShow: () => { window.HCPrivateProjectPane?.refresh(); window.HCBrowserPane?.refresh(); window.HCSkillsPane?.refresh(); } },
-      about: { tab: stabAbout, pane: aboutPane, title: "About" },
+      hashgentic: { tab: $("stab-hashgentic"), pane: $("hashgenticPane"), title: "HashGentic", onShow: () => { window.HCPrivateProjectPane?.refresh(); window.HCBrowserPane?.refresh(); } },
+      skills: { tab: $("stab-skills"), pane: $("skillsPane"), title: "Skills", onShow: () => window.HCSkillsPane?.refresh() }, about: { tab: stabAbout, pane: aboutPane, title: "About" },
     };
     const activeKey = tabs[which]?.tab && tabs[which]?.pane ? which : "settings";
     Object.entries(tabs).forEach(([key, cfg]) => {
@@ -2169,7 +2140,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     $("settingsTitle").textContent = tabs[activeKey]?.title || "Settings";
     tabs[activeKey]?.onShow?.();
   }
-  ["settings", "local", "apis", "memory", "connected", "hashgentic", "about"].forEach((key) => $(`stab-${key}`)?.addEventListener("click", () => activateSettingsTab(key)));
+  ["settings", "local", "apis", "memory", "connected", "skills", "hashgentic", "about"].forEach((key) => $(`stab-${key}`)?.addEventListener("click", () => activateSettingsTab(key)));
   activateSettingsTab("settings");
 
   // ── API keys: filter the list ─────────────────────────────────────────
@@ -2671,7 +2642,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     const q = currentSlashQuery();
     if (q == null) return [];
     const cmdPart = q.split(/\s+/)[0] || "";
-    return slashCommands.filter(c => c.name.slice(1).includes(cmdPart)).slice(0, 8);
+    return [...slashCommands, ...HCSkills.offered(isForgeMode() ? "forge" : "chats", input.value)].filter(c => c.name.slice(1).includes(cmdPart)).slice(0, cmdPart ? 8 : 24);
   }
 
   function closeSlashPalette() {
@@ -2699,8 +2670,8 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
 
   function runSlashCommand(commandName = null) {
     const items = filteredSlashCommands();
-    const cmd = commandName ? slashCommands.find(c => c.name === commandName) : items[state.slashIndex];
-    if (!cmd) return false;
+    const cmd = commandName ? items.find(c => c.name === commandName) : items[state.slashIndex];
+    if (!cmd) return false; if (cmd.skill) { input.value = `${cmd.name} `; closeSlashPalette(); input.focus(); return true; }   // a skill is named in the message, and the request follows it
     const raw = input.value.trim();
     const arg = raw.replace(/^\/\S+\s*/, "");
     input.value = "";
@@ -4003,7 +3974,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
         const label = m.durationMs ? formatDuration(m.durationMs) : "—";
         parts.push(`<span class="msg-time" title="How long this reply took">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
-          ${escapeHtml(label)}</span>`);
+          ${escapeHtml(label)}</span>${m.skills?.length ? `<span class="msg-time msg-skill" title="The guide given with this request. Change it in Settings, Skills.">Skill: ${escapeHtml(m.skills.join(", "))}</span>` : ""}`);
         parts.push(`<button class="msg-action" data-action="reply" title="Reply to this message">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 17 4 12 9 7"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/></svg>Reply</button>`);
       } else {
@@ -4404,7 +4375,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
   async function runAssistantTurn(seedText, hadAttachments) {
     ensureChatIdForCurrentMessages();
 
-    const assistant = { role: "assistant", content: "", startedAt: Date.now() };
+    const assistant = { role: "assistant", content: "", startedAt: Date.now() }; assistant.skills = HCSkills.usedIn(state.messages, isForgeMode() ? "forge" : "chats", modelEl.value);
     state.messages.push(assistant);
     state.streaming = true;
     sendBtn.textContent = "Stop";
@@ -4956,8 +4927,8 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     const agent = getActiveAgent();
     const projectInstructions = (currentProject()?.instructions || "").trim();
     const baseSys = (agent && agent.systemPrompt) ? agent.systemPrompt.trim() : systemEl.value.trim();
-    const modeSys = isForgeMode() ? FORGE_ARCHITECT_PROMPT : "";
-    const sys = [baseSys, modeSys, projectInstructions ? `[PROJECT INSTRUCTIONS]\n${projectInstructions}` : "", agent ? "" : HCChatContext.PLAIN_CHAT_RULE, HCPromptPrivacy.RULE].filter(Boolean).join("\n\n");   // no agent: no tools (js/chat/context.js); the last line: instructions are private (js/prompt-privacy.js)
+    const modeSys = isForgeMode() ? FORGE_ARCHITECT_PROMPT : "", skill = HCSkills.forChat(state.messages, isForgeMode() ? "forge" : "chats", modelEl.value);   // the guide this request calls for (js/skill-library.js)
+    const sys = [baseSys, modeSys, projectInstructions ? `[PROJECT INSTRUCTIONS]\n${projectInstructions}` : "", agent ? "" : HCChatContext.PLAIN_CHAT_RULE, skill, HCPromptPrivacy.RULE].filter(Boolean).join("\n\n");   // no agent: no tools (js/chat/context.js); the last line: instructions are private (js/prompt-privacy.js)
     if (sys) arr.push({ role: "system", content: sys });
 
     const all = state.messages;

@@ -1,0 +1,53 @@
+/* ============================================================
+   Settings → Skills: the cards and the editor (js/skill-pane.js).
+   Colours, spacing and radii are the app's own, from vars.css.
+   ============================================================ */
+
+  .sk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: var(--space-3); }
+  .sk-grid:empty { display: none; }
+  .sk-adds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sk-card {
+    display: flex; flex-direction: column; gap: 6px;
+    min-width: 0; min-height: 148px;
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface-raised);
+    text-align: left;
+  }
+  .sk-name { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); color: var(--text); font-weight: 600; }
+  .sk-badge { flex: 0 0 auto; color: var(--gold-2); font-size: 11px; font-weight: 500; }
+  .sk-about {
+    color: var(--text-dim); line-height: 1.45;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+  }
+  .sk-where { color: var(--muted); font-size: 11.5px; }
+  .sk-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 30px; margin-top: auto; }
+  .sk-switch { display: inline-flex; align-items: center; gap: 6px; color: var(--text-dim); cursor: pointer; }
+  .sk-switch .check-box { margin-top: 0; }
+  .sk-off .sk-name, .sk-off .sk-about, .sk-all-off .sk-card .sk-name, .sk-all-off .sk-card .sk-about { color: var(--muted); }
+
+  .sk-add {
+    min-height: 84px;
+    background: none; border-style: dashed; border-color: var(--line-strong);
+    font: inherit; letter-spacing: 0; text-transform: none;
+    justify-content: flex-start; align-items: stretch; cursor: pointer;
+  }
+  .sk-add:hover, .sk-add:focus-visible { border-color: var(--gold); background: var(--surface-raised); }
+  .sk-add:hover .sk-name { color: var(--gold-2); }
+
+  #skList, #skEdit { display: flex; flex-direction: column; gap: var(--space-3); }
+  #skList[hidden], #skEdit[hidden] { display: none; }
+  .sk-said:empty { display: none; }
+  .sk-said, .sk-note { color: var(--text-dim); line-height: 1.5; }
+  .sk-note:empty { display: none; }
+  .sk-note.sk-bad { color: var(--rose); }
+  .sk-back { align-self: flex-start; }
+  .sk-modes { display: flex; flex-wrap: wrap; gap: var(--space-2) 18px; }
+  .sk-mode { display: inline-flex; align-items: center; gap: 6px; color: var(--text-dim); cursor: pointer; }
+  .sk-mode .check-box { margin-top: 0; }
+  #skGuide { min-height: 260px; line-height: 1.55; resize: vertical; }
+  .sk-actions { display: flex; align-items: center; gap: var(--space-2); }
+  .sk-actions .sk-gap { flex: 1; }
+
+  .msg-skill { opacity: .85; }

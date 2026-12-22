@@ -126,18 +126,33 @@ ok('a run that has read one has read from outside', facts('use_skill').untrusted
 ok('a step says which, and loading the same again is not progress', W.HCCodeSteps.verbOf('use_skill') === 'SKILL' && W.HCCodeSteps.objectOf('use_skill', { name: 'film', file: 'a.md' }) === 'film · a.md' && W.HCAgentPolicy.effectOf('use_skill') === 'read');
 ok('said before Plan only, which comes last', /SKILL-LINE\nPLAN-LINE$/.test(W.HCCodeContext.forRequest({ skill: 'SKILL-LINE', plan: 'PLAN-LINE' })));
 
+console.log('\nWith the library, which keeps the app\'s own and what is switched off:');
+vm.runInContext(src('data', 'skills.js'), sandbox, { filename: 'data/skills.js' });
+vm.runInContext(src('js', 'skill-library.js'), sandbox, { filename: 'skill-library.js' });
+const L = W.HCSkills;
+list = [film, { ...press, modes: 'chats' }, { ...test, own: true, modes: 'code chats' }];
+r = await S.forRun({ size: 'full', task: '' });
+ok('the project\'s, the person\'s for HashGentic, and the app\'s for HashGentic are told', /- film:/.test(r.note) && /- test:/.test(r.note) && /- review-changes:/.test(r.note) && !/- press-kit:/.test(r.note) && !/- write-message:/.test(r.note), r.note);
+L.switchOne('film', false); L.switchOne('readme', false);
+r = await S.forRun({ size: 'full', task: '$film' });
+ok('one switched off is not told, named or offered', !/- film:/.test(r.note) && !/- readme:/.test(r.note) && r.line === '');
+L.switchOne('film', true); L.switchOne('readme', true);
+list = [{ ...film, name: 'review-changes', about: 'Ours.' }];
+ok('one of the same name stands in for the app\'s', (await S.found()).filter((s) => s.name === 'review-changes').map((s) => s.about).join() === 'Ours.');
+list = []; asked = [];
+got = await use({ name: '$review-changes' });
+ok('the app\'s own is loaded without the disk', /^Skill review-changes, which comes with the app\.\n\n1\. Read what changed/.test(got) && !asked.includes('skill_open'), got.slice(0, 90));
+r = await S.forRun({ size: 'full', task: 'Please review my changes' });
+ok('words that call one say so to a large model', /^The request calls for the skill review-changes: load it/.test(r.line), r.line);
+r = await S.forRun({ size: 'small', task: 'Please review my changes' });
+ok('...and give a small one its guide', /^The request calls for the skill review-changes\./.test(r.line) && /<skill name="review-changes">\n1\. Read what changed/.test(r.line) && r.tool === false);
+ok('an ordinary request calls for none of the app\'s', (await Promise.all(['fix the login bug', 'add a dark mode', 'Fix the typo in README.md', 'why does the build fail?', 'make the header sticky', 'write tests for cart.js'].map((t) => S.forRun({ size: 'small', task: t })))).every((x) => x.line === ''));
+
 console.log('\nIn Settings:');
-vm.runInContext(src('core', 'settings', 'skills.js'), sandbox, { filename: 'settings/skills.js' });
-list = [film, press]; await W.HCSkillsPane.refresh();
-ok('the switch shows the choice, and the line which there are and whose', parts.cdrSetSkills.checked === true && parts.cdrSkillRows.textContent === 'In this project: film. Yours: press-kit.', parts.cdrSkillRows.textContent);
-parts.cdrSetSkills.checked = false; parts.cdrSetSkills.change(); await new Promise((d) => setTimeout(d, 5));
-ok('switched off there, it is off', S.on() === false && /^Off\./.test(parts.cdrSkillRows.textContent));
-localStorage.removeItem(S.PREFS_KEY);
-ok('with none, it says where they go', /None found\. Yours go in \.agents\/skills/.test(W.HCSkillsPane.line([], true)));
 const panel = src('core', 'settings', 'panel.html'), app = src('js', 'app.js'), mode = src('modes', 'code', 'mode.js'), boot = src('boot.js'), rust = read('src-tauri', 'src', 'commands', 'skills.rs');
-ok('it is in the panel, and read again each time the panel is shown', /id="cdrSetSkills"/.test(panel) && /id="cdrSkillRows"/.test(panel) && /window\.HCSkillsPane\?\.refresh\(\);/.test(app));
+ok('it is in the panel, and read again each time the panel is shown', /id="cdrSetSkills"/.test(panel) && /skills: \{ tab: \$\("stab-skills"\), pane: \$\("skillsPane"\), title: "Skills", onShow: \(\) => window\.HCSkillsPane\?\.refresh\(\) \}/.test(app));
 ok('read as each run begins, for the conversation\'s start, the request and the tools', /sharedState\.skills = await window\.HCCodeSkills\?\.forRun\(\{ size, light, task, before: sharedState\.skills \}\) \|\| null; if \(.* \|\| sharedState\.skills\?\.changed\) \{/.test(mode) && /, sharedState\.skills\?\.note\]\.filter\(Boolean\)/.test(mode) && /skill: sharedState\.skills\?\.line,/.test(mode) && /\.filter\(window\.HCCodeSkills\?\.only\(sharedState\.skills\) \|\| \(\(\) => true\)\)/.test(mode));
-ok('loaded after the tools, before the pane', boot.indexOf("'/js/code/skills.js'") > boot.indexOf("'/platform/tauri/hashgentic.js'") && boot.indexOf("'/core/settings/skills.js'") > boot.indexOf("'/js/code/skills.js'"));
+ok('loaded after the tools, before the pane', boot.indexOf("'/js/code/skills.js'") > boot.indexOf("'/platform/tauri/hashgentic.js'") && boot.indexOf("'/js/skill-pane.js'") > boot.indexOf("'/js/code/skills.js'"));
 ok('where they are kept is said the same in Rust and in Settings', /PROJECT: &\[&str\] = &\["\.agents\/skills", "skills"\]/.test(rust) && /PERSONAL: &str = "\.agents\/skills"/.test(rust) && /skills or \.agents\/skills folder/.test(panel));
 ok('a page fits what a long run keeps', Number(/PAGE: usize = (\d+) \* 1024/.exec(rust)[1]) * 1024 < 20000);
 
