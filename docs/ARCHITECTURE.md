@@ -490,7 +490,7 @@ HashCortX/
 │   │   │       ├── sites.rs   258   the person's site list and its switches
 │   │   │       └── steps.rs   479   one step at a time, checked; answers cleaned
 │   │   └── security/
-│   │       ├── agent_sandbox.rs 757 the sandbox around the agent's commands:
+│   │       ├── agent_sandbox.rs 819 the sandbox around the agent's commands:
 │   │       │                    macOS's own, and bubblewrap on Linux
 │   │       ├── denylist.rs  1,069   hardcoded blocked paths and commands
 │   │       ├── navigation.rs   75   the window shows the app and nothing else

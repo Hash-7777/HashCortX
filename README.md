@@ -198,7 +198,7 @@ Before a pull request, run what CI runs: every source check on Linux, the ones t
 
 ```bash
 npm run check                                     # 13,770 source checks, several at a time
-cargo test --manifest-path src-tauri/Cargo.toml   # 295 Rust tests
+cargo test --manifest-path src-tauri/Cargo.toml   # 297 Rust tests
 ```
 
 Tauri v2 · Rust · vanilla JavaScript with no bundler, served as written.

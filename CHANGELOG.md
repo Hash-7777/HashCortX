@@ -17,6 +17,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   no network, and in Auto the project's own tests run without asking, with
   the network closed. Without bubblewrap the question for a command says so,
   and what to install.
+- **HashCoder's commands are kept away from terminals held open by tmux**, on
+  macOS and Linux.
 
 - **Suggestions as you type.** In the message boxes of Chats, HashCoder,
   the ERP agent and the Agent Swarm, the rest of a phrase you used before

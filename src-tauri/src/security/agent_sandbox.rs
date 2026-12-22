@@ -150,6 +150,11 @@ pub fn profile_offline(home: &Path) -> String {
     profile_with(home, true)
 }
 
+/// A terminal kept open by tmux runs what it is sent, outside the sandbox, so
+/// its sockets are not connected to. Only that: a folder of the project's with
+/// such a name is still read and written.
+const SESSIONS: &str = "(deny network-outbound (regex #\"/tmux-[0-9]+/\"))\n";
+
 fn profile_with(home: &Path, offline: bool) -> String {
     let home = home.to_string_lossy();
     let home = home.trim_end_matches('/');
@@ -179,7 +184,7 @@ fn profile_with(home: &Path, offline: bool) -> String {
     }
 
     format!(
-        "(version 1)\n(allow default)\n(deny file-read* file-write*\n  {})\n(deny file-write*\n  {})\n{}",
+        "(version 1)\n(allow default)\n(deny file-read* file-write*\n  {})\n(deny file-write*\n  {})\n{SESSIONS}{}",
         private.join("\n  "),
         start_up.join("\n  "),
         if offline { "(deny network*)\n" } else { "" }
@@ -284,6 +289,18 @@ fn bwrap_args(home: &Path, also: &[PathBuf], run: &Path, offline: bool) -> Vec<S
     args
 }
 
+/// Where terminals kept open by tmux and screen listen. They run what they are
+/// sent, outside the sandbox, so a command sees these folders empty.
+fn sessions(tmp: &Path, run: &Path) -> Vec<PathBuf> {
+    let mut found = vec![run.join("screen")];
+    for entry in std::fs::read_dir(tmp).into_iter().flatten().flatten() {
+        if entry.file_name().to_string_lossy().starts_with("tmux-") {
+            found.push(entry.path());
+        }
+    }
+    found
+}
+
 /// The start-up places as they were before a command, to compare with after it.
 pub struct StartUp(Vec<(PathBuf, Option<PathBuf>)>);
 
@@ -371,8 +388,9 @@ pub fn fences() -> bool {
 fn linux_command(program: &str, home: &Path, offline: bool) -> Option<Command> {
     let mut cmd = Command::new(bwrap()?);
     // The app's own data, wherever this account keeps such folders.
-    let own: Vec<PathBuf> = [dirs::data_dir(), dirs::data_local_dir(), dirs::config_dir(), dirs::cache_dir()].into_iter().flatten().map(|d| d.join("com.hashcortx.app")).collect();
-    cmd.args(bwrap_args(home, &own, Path::new("/run"), offline)).arg(program);
+    let mut also: Vec<PathBuf> = [dirs::data_dir(), dirs::data_local_dir(), dirs::config_dir(), dirs::cache_dir()].into_iter().flatten().map(|d| d.join("com.hashcortx.app")).collect();
+    also.extend(sessions(Path::new("/tmp"), Path::new("/run")));
+    cmd.args(bwrap_args(home, &also, Path::new("/run"), offline)).arg(program);
     Some(cmd)
 }
 
@@ -428,7 +446,8 @@ mod tests {
         let home = Path::new("/Users/someone");
         let plain = profile(home);
         let offline = profile_offline(home);
-        assert!(!plain.contains("network"), "an ordinary command keeps its network");
+        assert!(plain.contains(SESSIONS), "a terminal kept open is not connected to");
+        assert!(!plain.replace(SESSIONS, "").contains("network"), "an ordinary command keeps its network");
         assert!(offline.starts_with(&plain), "everything the ordinary profile refuses is still refused");
         assert!(offline.ends_with("(deny network*)\n"));
     }
@@ -483,6 +502,19 @@ mod linux_argument_tests {
         assert!(!args.contains(&"--unshare-net".to_string()));
         assert!(bwrap_args(&home, &[], &home.join("run"), true).contains(&"--unshare-net".to_string()));
         let _ = fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn the_folders_open_terminals_listen_in_are_found_and_no_others() {
+        let at = scratch("sessions");
+        for d in ["tmp/tmux-1000", "tmp/tmuxinator", "tmp/build", "run/screen"] {
+            fs::create_dir_all(at.join(d)).unwrap();
+        }
+        let found = sessions(&at.join("tmp"), &at.join("run"));
+        assert_eq!(found, [at.join("run/screen"), at.join("tmp/tmux-1000")]);
+        let args = bwrap_args(&at, &found, &at.join("run"), false);
+        assert!(has(&args, &["--tmpfs", &at.join("tmp/tmux-1000").to_string_lossy()]));
+        let _ = fs::remove_dir_all(&at);
     }
 
     #[test]
@@ -602,6 +634,18 @@ mod linux_tests {
         assert!(ok, "the ordinary sandbox should reach a port on this computer: {err}");
         assert!(!run_in(&home, &line, true).0, "the offline sandbox reached the network");
         assert_eq!(run_in(&home, "echo fine", true).1, "fine\n");
+        let _ = fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn a_terminal_kept_open_cannot_be_reached() {
+        let Some(home) = scratch("sessions") else { return };
+        let folder = Path::new("/tmp").join(format!("tmux-9{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("default"), "socket").unwrap();
+        let (_, out, _) = run_in(&home, &format!("ls -A '{0}'; cat '{0}/default'", folder.display()), false);
+        let _ = fs::remove_dir_all(&folder);
+        assert_eq!(out, "", "the folder should look empty");
         let _ = fs::remove_dir_all(&home);
     }
 
@@ -731,6 +775,24 @@ mod macos_tests {
         let work = command_in(Path::new(TOOL), "sh", Some(&home), true).unwrap().args(["-c", "echo fine"]).output().unwrap();
         assert!(work.status.success() && String::from_utf8_lossy(&work.stdout) == "fine\n");
         drop(listener);
+        let _ = fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn a_terminal_kept_open_cannot_be_reached_and_another_socket_can() {
+        use std::os::unix::net::UnixListener;
+        let home = scratch("sessions");
+        for (name, reached) in [("tmux-9", false), ("other-9", true)] {
+            let folder = Path::new("/private/tmp").join(format!("{name}{}", std::process::id()));
+            fs::create_dir_all(&folder).unwrap();
+            let listener = UnixListener::bind(folder.join("default")).unwrap();
+            let (ok, _, err) = run(&home, &format!("/usr/bin/nc -w 1 -U '{}/default' < /dev/null", folder.display()));
+            let (read, _, _) = run(&home, &format!("echo x > '{0}/a' && cat '{0}/a'", folder.display()));
+            drop(listener);
+            let _ = fs::remove_dir_all(&folder);
+            assert_eq!(ok, reached, "{name}: {err}");
+            assert!(read, "files in a folder with such a name are untouched");
+        }
         let _ = fs::remove_dir_all(&home);
     }
 
