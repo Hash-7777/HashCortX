@@ -37,6 +37,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   it, or when you name it, with any size of model. A guide widens nothing:
   changes and commands ask as you chose. **Use skills** in Settings,
   HashGentic, turns it off.
+- **HashGentic changes Word and Excel files.** Ask for a new price in a
+  workbook or a new date in a contract, and it changes that in the file you
+  have: a cell, a formula, a row, a paragraph, a heading, a list item, a new
+  sheet. Charts, pictures, comments, links and styles stay as they are, and a
+  new line looks like the ones beside it. The change row shows each line, and
+  Undo puts the file back exactly. Results of common formulas are worked out
+  at once; Excel works out the rest when it opens the file. Files with a
+  password, a signature or protection are left alone, and it says so.
 - **A sandbox around HashGentic's commands on Linux.** With bubblewrap
   installed, every command the agent runs is kept out of your keys,
   credentials, browser data, shell start-up files and the app's own data, as

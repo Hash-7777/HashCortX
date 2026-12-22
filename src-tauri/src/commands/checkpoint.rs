@@ -10,6 +10,7 @@
 //   invoke("checkpoint_seal", { id })               (after the change)
 //   invoke("checkpoint_changed", { id }) → bool | null
 //   invoke("checkpoint_read", { id })    → record
+//   invoke("checkpoint_put_back", { id })           (a Word or Excel file)
 //   invoke("checkpoint_drop", { id })
 //
 // WHY THE FILE IS READ HERE RATHER THAN PASSED IN
@@ -34,9 +35,10 @@
 // unrecoverable. These commands take no caller-supplied directory, only an id
 // this file generated, so there is nothing here to point somewhere else.
 //
-// Restoring is NOT done here. The renderer reads the record back and writes it
-// through `fs_write_file`, which means a restore passes the same denylist and
-// the same permission guard as any other write. This file only remembers.
+// A text file is NOT restored here. The renderer reads the record back and
+// writes it through `fs_write_file`, which means a restore passes the same
+// denylist as any other write. A Word or Excel file is: its bytes never leave
+// this side, and `checkpoint_put_back` writes them behind the same gate.
 // ==============================================================
 
 use serde::{Deserialize, Serialize};
@@ -92,6 +94,22 @@ pub struct Checkpoint {
     /// UTF-8, and on a record saved before this existed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub encoding: Option<String>,
+    /// For a Word or Excel file, whose `content` is the lines it reads as:
+    /// its own bytes, base64, kept in the record on the disk and never sent
+    /// to the page. `checkpoint_put_back` writes them again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub packed: Option<String>,
+    /// Whether it is such a file, told to the page in place of the bytes.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub office: bool,
+}
+
+impl Checkpoint {
+    /// The record as the page sees it.
+    fn told(mut self) -> Self {
+        self.packed = None;
+        self
+    }
 }
 
 fn checkpoint_dir() -> PathBuf {
@@ -112,6 +130,19 @@ fn record_path(id: &str) -> Result<PathBuf, String> {
         return Err("Invalid checkpoint id.".to_string());
     }
     Ok(checkpoint_dir().join(format!("{id}.json")))
+}
+
+/// A Word or Excel file as the lines it reads as and its bytes, or None for any other file.
+fn capture_office(path: &str) -> Option<(String, String)> {
+    let kind = crate::office::kind_of(std::path::Path::new(path))?;
+    if fs::metadata(path).ok()?.len() as usize > MAX_CHECKPOINT_BYTES {
+        return None;
+    }
+    let bytes = fs::read(path).ok()?;
+    let packed = crate::commands::fs::encode_base64(&bytes);
+    // One that cannot be read as lines, locked with a password for one, is still put back whole.
+    let text = crate::office::view(kind, bytes).unwrap_or_else(|why| format!("[{why}]\n"));
+    Some((text, packed))
 }
 
 fn new_id() -> String {
@@ -170,7 +201,13 @@ pub fn checkpoint_save(path: String) -> Result<Checkpoint, String> {
     let dir = checkpoint_dir();
     crate::security::private_dir::create(&dir).map_err(|e| e.to_string())?;
 
-    let (content, existed, unrestorable) = capture(&path);
+    let (content, existed, unrestorable, packed) = match capture_office(&path) {
+        Some((text, packed)) => (Some(text), true, None, Some(packed)),
+        None => {
+            let (content, existed, unrestorable) = capture(&path);
+            (content, existed, unrestorable, None)
+        }
+    };
     let encoding = content
         .as_ref()
         .and_then(|_| crate::commands::fs::utf16_file(std::path::Path::new(&path)))
@@ -184,12 +221,14 @@ pub fn checkpoint_save(path: String) -> Result<Checkpoint, String> {
         saved_at: chrono::Local::now().to_rfc3339(),
         after: None,
         encoding,
+        office: packed.is_some(),
+        packed,
     };
 
     let file = record_path(&record.id)?;
     let json = serde_json::to_string(&record).map_err(|e| e.to_string())?;
     fs::write(&file, json).map_err(|e| e.to_string())?;
-    Ok(record)
+    Ok(record.told())
 }
 
 /// What the panel needs to show a pending change, without its contents.
@@ -344,7 +383,26 @@ pub fn checkpoint_changed(id: String) -> Result<Option<bool>, String> {
 
 #[tauri::command]
 pub fn checkpoint_read(id: String) -> Result<Checkpoint, String> {
-    read_record(&id)
+    read_record(&id).map(Checkpoint::told)
+}
+
+/// Put a Word or Excel file back exactly as it was, from the bytes in its
+/// record. It takes the record's id and nothing else, so what is written and
+/// where are both what was saved here; the path passes the same gate as any
+/// write the agent makes.
+#[tauri::command]
+pub fn checkpoint_put_back(id: String) -> Result<(), String> {
+    use base64::Engine;
+    let record = read_record(&id)?;
+    crate::commands::fs::guard_agent_path(&record.path)?;
+    let packed = record.packed.ok_or("That change can no longer be undone: its saved copy is gone.")?;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(packed).map_err(|_| "That change can no longer be undone: its saved copy cannot be read.")?;
+    let path = std::path::Path::new(&record.path);
+    if let Some(dir) = path.parent() {
+        crate::commands::fs::guard_agent_path(&dir.to_string_lossy())?;
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    crate::commands::fs::write_whole(path, &bytes).map_err(|e| crate::commands::fs::io_words(&e, &record.path))
 }
 
 #[tauri::command]
@@ -391,6 +449,8 @@ mod tests {
             saved_at: "2026-08-03T00:00:00+00:00".into(),
             after: None,
             encoding: None,
+            packed: None,
+            office: false,
         };
         let json = serde_json::to_string(&created).unwrap();
         let back: Checkpoint = serde_json::from_str(&json).unwrap();
@@ -482,6 +542,34 @@ mod tests {
         // corrupts the file. Refusing is the only safe answer.
         assert!(content.is_none(), "binary contents must not be kept as text");
         assert!(why.is_some(), "the reason has to reach the user");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_word_or_excel_file_is_kept_byte_for_byte_and_its_bytes_stay_here() {
+        let (dir, _turn) = scratch("office");
+        let file = dir.join("deal.docx");
+        // Not a whole document, as one locked with a password is not to this app: kept all the same.
+        let bytes = [0xD0, 0xCF, 0x11, 0xE0, 0x00, 0xFF, 0x80, 0x01];
+        fs::write(&file, bytes).unwrap();
+        let saved = checkpoint_save(file.to_string_lossy().into_owned()).unwrap();
+        assert!(saved.office && saved.unrestorable.is_none() && saved.packed.is_none());
+        assert!(saved.content.as_deref().is_some_and(|c| c.contains("password")));
+        assert!(checkpoint_read(saved.id.clone()).unwrap().packed.is_none());
+        fs::write(&file, b"changed").unwrap();
+        checkpoint_put_back(saved.id.clone()).unwrap();
+        assert_eq!(fs::read(&file).unwrap(), bytes);
+        // Taken away altogether, it comes back too.
+        fs::remove_file(&file).unwrap();
+        checkpoint_put_back(saved.id.clone()).unwrap();
+        assert_eq!(fs::read(&file).unwrap(), bytes);
+        let _ = checkpoint_drop(saved.id);
+        // A text file has no bytes kept this way, and is not put back by this.
+        let text = dir.join("a.txt");
+        fs::write(&text, "plain\n").unwrap();
+        let plain = checkpoint_save(text.to_string_lossy().into_owned()).unwrap();
+        assert!(!plain.office && checkpoint_put_back(plain.id.clone()).is_err());
+        let _ = checkpoint_drop(plain.id);
         let _ = fs::remove_dir_all(&dir);
     }
 

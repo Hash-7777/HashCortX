@@ -398,7 +398,7 @@ fn io_words_on(e: &std::io::Error, path: &str, windows: bool) -> String {
     )
 }
 
-fn io_words(e: &std::io::Error, path: &str) -> String {
+pub(crate) fn io_words(e: &std::io::Error, path: &str) -> String {
     io_words_on(e, path, cfg!(windows))
 }
 
@@ -484,7 +484,7 @@ pub fn fs_write_file(path: String, content: String, encoding: Option<String>) ->
 /// A link is followed, so the file it names is replaced and the link stays.
 /// What a rename does not carry over: extended attributes, such as Finder tags
 /// on macOS, and the file's creation date.
-fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+pub(crate) fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
     use std::sync::atomic::{AtomicU64, Ordering};
     static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -645,7 +645,7 @@ const DEFAULT_BYTES_CAP: u64 = 12_000_000;
 /// A caller may ask for less than the default, never more than this.
 const HARD_BYTES_CAP: u64 = 25_000_000;
 
-fn encode_base64(bytes: &[u8]) -> String {
+pub(crate) fn encode_base64(bytes: &[u8]) -> String {
     const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
     for chunk in bytes.chunks(3) {

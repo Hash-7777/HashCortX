@@ -132,7 +132,7 @@ Choosing **Allow for session** on a file also covers the folder it is in, so rea
 
 **A run that has read from outside and holds private material asks every time before it sends anything out.** When a HashGentic run has read material from outside (a web page, a search, a connected system, a file outside the project) and holds private material (a file outside the project, a file of keys, a connected system's records, the knowledge base, remembered facts, or a project you marked private in Settings → HashGentic), a web address, a change to a connected system's records, or a command that reaches the network (`curl`, `wget`, `nc`, `ssh`, `scp`, `rsync`, `git push`, a package install and the like) is asked about every time. No yes given earlier in the session covers it, Auto does not let it through, and the question shows the address whole with its query decoded (`src/js/code/outward.js`). A command that reaches the network in a way not on that list is asked about as any command is. Whatever a run holds, a web address longer than 2,000 characters, or one whose query carries something shaped like a key, is refused before any question.
 
-**Writing inside the project is free because Undo can put the file back.** Where it cannot — a binary file, one too large for a copy to be kept, one that is neither UTF-8 text nor UTF-16 text that starts with its byte-order mark — replacing the file asks first and says why, and deleting it says so in the question. `patch_file` edits only UTF-8 text, or UTF-16 text that starts with its byte-order mark, from the file's full contents.
+**Writing inside the project is free because Undo can put the file back.** Where it cannot — a binary file, one too large for a copy to be kept, one that is neither UTF-8 text nor UTF-16 text that starts with its byte-order mark — replacing the file asks first and says why, and deleting it says so in the question. `patch_file` edits only UTF-8 text, or UTF-16 text that starts with its byte-order mark, from the file's full contents, and Word and Excel files by the lines they read as (below).
 
 **A file is replaced whole or not at all.** `fs_write_file` writes the new contents to a hidden file beside the old one, gives it the old file's permissions, flushes it to the disk and renames it over the old one in one step, so a crash or a full disk part-way leaves the previous contents intact. A link is followed and stays a link. Where a rename would change more than the contents — a file with a second name, one owned by another account or group, a folder that will not take a new file, or a rename the system refuses — the file is written in place, as before. A rename does not carry over extended attributes, such as Finder tags, or the file's creation date.
 
@@ -202,6 +202,17 @@ The "runs by itself" group is the newest. A file in one of those places starts a
 
 The last two are HashCortX's own directories: the plaintext key bundle described above, the audit log, and the undo checkpoints below. The agent has no business reading your keys, editing the record of what it did, or deleting the copy of a file it just overwrote — and the app reaches all three through separate commands that do not accept a path.
 
+### Word and Excel files
+
+HashGentic changes a `.docx` or `.xlsx` that is in your project without making it anew (`src-tauri/src/office`, `src/js/code/office.js`). It reads the file as lines, a paragraph or a cell each, and changes those lines.
+
+- **The same questions as any file.** Reading and changing one go through the permission choice, the guard, the denylist and the open project as a text file does, and Undo puts the file back byte for byte.
+- **Only what the change is about is written.** Every part of the file that was not changed is copied as it is: pictures, charts, comments, styles, macros. The new file is read again and compared with what was asked, line by line, before it takes the place of the old one. If they differ, nothing is written.
+- **It refuses rather than guesses.** A file locked with a password, one its author protected, one signed, and one larger than 25 MB are left alone, and so is a change that would cut through a merged cell, a field or a section. The reason is given.
+- **Nothing in the file is run or fetched.** Macros are carried along and never started. A link to another file or address is not followed. A formula that would fetch from outside the workbook is not written into it.
+- **Results are worked out where that is certain.** For common formulas the app writes the new result beside the formula. The rest are left empty for Excel, which works all of them out again when it opens the file, and HashGentic says how many.
+- **Everything happens on your computer.** What the file says goes to the model you chose, as with any file it reads.
+
 ### Undo checkpoints
 
 Before the coding agent writes or deletes a file, what that file held is copied to:
@@ -212,7 +223,7 @@ Before the coding agent writes or deletes a file, what that file held is copied 
 
 That location is deliberate. It is inside the denylisted directory above, so the agent cannot read those copies back, overwrite them, or delete them — an agent that could erase its own undo history could make a change permanent. The `checkpoint_*` commands take no directory from the caller, only an id they generated themselves, so there is nothing in them to point elsewhere; and saving a checkpoint applies the same path guard as reading a file, so it cannot be used to copy a protected file into somewhere readable.
 
-Restoring goes back out through `fs_write_file`, which means an undo passes the same denylist as any other write. A checkpoint of a binary file, or one over 8 MB, keeps no contents — it is marked as unrestorable and the Undo button is disabled and says why, rather than offering to write something that is not what was there.
+Restoring goes back out through `fs_write_file`, which means an undo passes the same denylist as any other write. A Word or Excel file is kept byte for byte and put back by `checkpoint_put_back`, which takes the id alone and writes behind the same path guard; its bytes are never sent to the page. A checkpoint of any other binary file, or of a file over 8 MB, keeps no contents — it is marked as unrestorable and the Undo button is disabled and says why, rather than offering to write something that is not what was there.
 
 **Undo asks before it overwrites edits made since.** Right after a change, the record notes the file's length and a hash of its bytes, or that it is gone (`checkpoint_seal`). Undo compares the file with that first (`checkpoint_changed`), and if it has changed since — you edited it, or the agent changed it again — it asks, because putting the old contents back removes those edits too. A no changes nothing and keeps the record. A change saved by an earlier version of the app carries no such note, and is undone without the question, as before.
 

@@ -201,7 +201,10 @@
         }
         record = full;
       }
-      if (!record.existed) {
+      if (record.existed && record.office) {
+        // A Word or Excel file goes back byte for byte, from the copy kept beside its record.
+        await HC.invoke('checkpoint_put_back', { id: record.id });
+      } else if (!record.existed) {
         // The change created this file, so undoing it means removing it again.
         await HC.invoke('fs_delete_file', { path: record.path });
       } else {
@@ -238,7 +241,17 @@
           throw Object.assign(new Error(`Not redone: "${name}" has changed since it was undone.`), { cancelled: true });
         }
       }
-      await HC.invoke('fs_write_file', { path: record.path, content: record.after });
+      if (record.office) {
+        // The same request on the same file, or on the one kept in its place (js/code/office.js).
+        const asked = record.asked ?? record.after;
+        let done;
+        try { done = await HC.invoke('office_change', { path: record.path, was: fresh.content, now: asked }); }
+        catch (e) { await HC.undo.drop(fresh); throw e; }
+        fresh.asked = asked;
+        record.after = done.text;
+      } else {
+        await HC.invoke('fs_write_file', { path: record.path, content: record.after });
+      }
       await HC.undo.seal(fresh);
       fresh.after = record.after;
       return fresh;

@@ -124,7 +124,8 @@ console.log('\nWhere it is used:');
     /\|\| \(!window\.HCMcp\?\.systemOf\?\.\(call\.name\) && await window\.HCCodeSeen\?\.before\(call, messages, \{ root: sharedState\.projectRoot, whole: sharedState\.codeMap\?\.root === sharedState\.projectRoot \? sharedState\.codeMap\.whole : '', current: HC\.code\.readWholeQuietly, uses: HC\.code\.linesQuietly \}\)\) \|\| null;/.test(mode)
     && /const raw = early \? early\.result :/.test(mode) && /if \(!early\) asked\.after\(call, resultStr, ok\);/.test(mode));
   const tools = src('platform', 'tauri', 'hashgentic.js');
-  ok('a read and a write keep what the file held, a whole read or a window alike', (tools.match(/window\.HCCodeSeen\?\.stamp\(path, /g) || []).length === 3 && /window\.HCCodeSeen\?\.stamp\(path, ends\.text\)/.test(tools));
+  ok('a read and a write keep what the file held, a whole read or a window alike', (tools.match(/window\.HCCodeSeen\?\.stamp\(path, /g) || []).length === 4 && /window\.HCCodeSeen\?\.stamp\(path, ends\.text\)/.test(tools));
+  ok('...and so for a Word or Excel file, by the lines it reads as', /window\.HCCodeSeen\?\.stamp\(path, lines\)/.test(tools) && /window\.HCCodeSeen\?\.stamp\(path, done\.text\)/.test(src('js', 'code', 'office.js')));
   ok('the full and mid-sized instructions say to read what uses a changed name', /read those files too and change them where they need it/.test(tools) && /before you change it, and the files that use what you change/.test(tools));
   const boot = src('boot.js');
   ok('loaded before the Coder mode', boot.indexOf("'/js/code/seen.js'") > boot.indexOf("'/js/code/find.js'") && boot.indexOf("'/js/code/find.js'") > 0);
