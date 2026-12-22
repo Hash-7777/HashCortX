@@ -39,7 +39,7 @@
 //     nothing that defines how checks run was changed in this run, and it
 //     runs with the network closed to it. A check runs the project's code,
 //     which may be a test the agent wrote a moment ago; where the system can
-//     close the network (macOS, in its sandbox) that code cannot send
+//     close the network (in the sandbox, on macOS and Linux) that code cannot send
 //     anything anywhere, and where it cannot, a check asks as in any mode;
 //   • for git, nothing under `.git` or in a file git reads settings from was
 //     changed in this run.
@@ -53,7 +53,7 @@
 //
 // None of this reaches the native side. The commands it lets through are
 // refused there exactly as any command is, whatever the mode: the protected
-// locations, the folder boundary, the sandbox on macOS and the removal of
+// locations, the folder boundary, the sandbox where there is one and the removal of
 // secrets from the environment all stay.
 //
 // Auto is not remembered across a restart: a standing choice to be asked less

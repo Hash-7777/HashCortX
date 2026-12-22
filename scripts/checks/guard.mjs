@@ -801,18 +801,21 @@ console.log('\nWhat the question says where the system cannot fence a command in
 {
   answer = 'deny';
   const said = () => nodes['hc-perm-reason'].textContent;
-  const on = async (os, action = 'shell', target = 'npm test', reason = 'Run the tests') => {
-    sandbox.HC.code = os ? { platform: { os } } : undefined;
+  const on = async (os, action = 'shell', target = 'npm test', reason = 'Run the tests', fenced = undefined) => {
+    sandbox.HC.code = os ? { platform: { os, ...(fenced === undefined ? {} : { fenced }) } } : undefined;
     guard.clearSession();
     await guard.request(action, target, reason);
     return said();
   };
-  for (const os of ['windows', 'linux']) {
-    const got = await on(os);
-    assert(`on ${os}, a command's question says so plainly, on its own line after its reason`, got === `Run the tests\n${guard.UNFENCED}` && /^This system cannot fence this command in\./.test(guard.UNFENCED), got);
+  for (const [os, line] of [['windows', guard.UNFENCED], ['linux', guard.UNFENCED_LINUX]]) {
+    const got = await on(os, 'shell', 'npm test', 'Run the tests', false);
+    assert(`on ${os}, a command's question says so plainly, on its own line after its reason`, got === `Run the tests\n${line}` && /^This system cannot fence this command in\./.test(guard.UNFENCED), got);
     assert('...and the reason wraps, so the line is never cut off', nodes['hc-perm-reason'].classList.contains('whole'));
   }
   assert('...and with no reason given, it is the reason', (await on('windows', 'shell', 'npm test', '')) === guard.UNFENCED);
+  assert('on Linux it also says what would fence commands in', guard.UNFENCED_LINUX.startsWith(guard.UNFENCED) && /install bubblewrap and open the app again/.test(guard.UNFENCED_LINUX));
+  assert('on Linux with a sandbox that works, it does not', (await on('linux', 'shell', 'npm test', 'Run the tests', true)) === 'Run the tests');
+  assert('what the native side reports is believed over the name of the system', (await on('macos', 'shell', 'npm test', 'Run the tests', false)) === `Run the tests\n${guard.UNFENCED}`);
   assert('on macOS, which runs the command in its sandbox, it does not', (await on('macos')) === 'Run the tests' && !nodes['hc-perm-reason'].classList.contains('whole'));
   assert('nor before the system is known', (await on(null)) === 'Run the tests');
   assert('nor on a question that is not a command', (await on('windows', 'fetch', 'https://example.com/', 'Reading a page')) === 'Reading a page');
@@ -1004,6 +1007,12 @@ console.log('\nA command with the network closed, on macOS:');
   guard.clearSession();
   await guard.request('shell', `npm test (in ${R})`, 'Run the tests', detail);
   assert('where the system cannot close a command\'s network, it is not offered', offlineShownWhenAsked === false);
+  for (const fenced of [true, false]) {
+    sandbox.HC.code = Object.assign({}, was || {}, { platform: { os: 'linux', fenced } });
+    guard.clearSession();
+    await guard.request('shell', `npm test (in ${R})`, 'Run the tests', detail);
+    assert(`on Linux it is ${fenced ? 'offered where the sandbox works' : 'not offered where there is none'}`, offlineShownWhenAsked === fenced);
+  }
   sandbox.HC.code = was;
   const tools = readFileSync(join(dirname(guardPath), 'hashcoder.js'), 'utf8');
   assert('HashCoder runs a command answered that way with the network closed', /const offline = HC\.guard\.takeOffline\?\.\(shown\) === true \|\| ok === 'offline';/.test(tools));

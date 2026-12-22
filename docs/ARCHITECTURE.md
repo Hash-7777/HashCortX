@@ -436,7 +436,7 @@ HashCortX/
 │   │   ├── main.rs                  entry point, and the helper Chrome starts
 │   │   ├── lib.rs                   plugin registration and builder
 │   │   ├── commands/
-│   │   │   ├── shell.rs     1,396   process execution: denylist, timeout, stop,
+│   │   │   ├── shell.rs     1,448   process execution: denylist, timeout, stop,
 │   │   │   │                        closed stdin, output cap, no secrets for the agent,
 │   │   │   │                        programs found where tools are installed,
 │   │   │   │                        and on Windows a project's own program by
@@ -490,7 +490,8 @@ HashCortX/
 │   │   │       ├── sites.rs   258   the person's site list and its switches
 │   │   │       └── steps.rs   479   one step at a time, checked; answers cleaned
 │   │   └── security/
-│   │       ├── agent_sandbox.rs 349 macOS sandbox around the agent's commands
+│   │       ├── agent_sandbox.rs 757 the sandbox around the agent's commands:
+│   │       │                    macOS's own, and bubblewrap on Linux
 │   │       ├── denylist.rs  1,069   hardcoded blocked paths and commands
 │   │       ├── navigation.rs   75   the window shows the app and nothing else
 │   │       └── private_dir.rs 146   ~/.hashcortx, readable by its owner only
@@ -669,7 +670,7 @@ This is the seam to respect when adding a mode: **never import across mode files
 - `app.js` is still a 6,362-line monolith, down from 8,682. Out so far: the prompt library, the fallback model catalogue, two settings panes, the provider endpoints and model lists, the agent's context and request shapes, the reading of a streamed answer, and of a PubMed search's papers. What is left is mostly the send pipeline, message rendering and the agent loop, which are tied to the app's shared state rather than being separable pieces, and `scripts/checks/app-size.mjs` holds the ceiling so it cannot drift back.
 - The HashCoder mode is one closure of shared state holding most of its screen code; its separable pieces — terminal colour, export and file names — are out, and what is left needs restructuring rather than moving.
 - The header rework only touched normal chat, and six modes restyle the topbar without having been checked against it.
-- The frontend's automated coverage is `scripts/checks/` — 13,765 checks over retrieval, the Permission Guard, the agent loop, exports, layout, idle power, the native surface, the usage log, element lookups, diffs, undo, knowledge-base chunking, fetch addresses, cloud providers, module imports, markdown safety, agent request shapes, model identifiers, memory, the vector map, names that are called, functions used as values, and each mode's extracted pieces — the Forge plan gate, the generated ERP books, agent scheduling, the Finance charts, HashCoder's terminal, export and patching, and stream reading. They load the real source.
+- The frontend's automated coverage is `scripts/checks/` — 13,770 checks over retrieval, the Permission Guard, the agent loop, exports, layout, idle power, the native surface, the usage log, element lookups, diffs, undo, knowledge-base chunking, fetch addresses, cloud providers, module imports, markdown safety, agent request shapes, model identifiers, memory, the vector map, names that are called, functions used as values, and each mode's extracted pieces — the Forge plan gate, the generated ERP books, agent scheduling, the Finance charts, HashCoder's terminal, export and patching, and stream reading. They load the real source.
 - **`npm run models` asks each provider what still exists.** The fallback
   catalogue in `src/data/cloud-models.js` is what the picker shows before any
   provider has been asked, and it is a table of other people's decisions.

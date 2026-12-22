@@ -32,7 +32,7 @@
 // imply that it is.
 // ==============================================================
 
-use crate::security::denylist;
+use crate::security::{agent_sandbox, denylist};
 use serde::{Deserialize, Serialize};
 use std::io::{BufRead, BufReader, Read};
 use std::collections::{HashMap, VecDeque};
@@ -172,6 +172,9 @@ pub struct PlatformInfo {
     pub separator: String,
     /// A command line that prints the home directory.
     pub home_probe: String,
+    /// Whether an agent's command runs in a system sandbox here, which can also
+    /// close its network (security/agent_sandbox.rs).
+    pub fenced: bool,
 }
 
 #[tauri::command]
@@ -182,6 +185,7 @@ pub fn shell_platform() -> PlatformInfo {
         shell: shell.to_string(),
         separator: std::path::MAIN_SEPARATOR.to_string(),
         home_probe: HOME_PROBE.to_string(),
+        fenced: agent_sandbox::fences(),
     }
 }
 
@@ -241,8 +245,8 @@ fn prepare(command: &str, args: &[String], cwd: &Option<String>, caller: Caller)
     // (security/agent_sandbox.rs); a command a person types does not.
     let mut cmd = match caller {
         Caller::Person => Command::new(command),
-        Caller::Agent => crate::security::agent_sandbox::command(command)?,
-        Caller::AgentOffline => crate::security::agent_sandbox::command_offline(command)?,
+        Caller::Agent => agent_sandbox::command(command)?,
+        Caller::AgentOffline => agent_sandbox::command_offline(command)?,
         // A commit the person agreed to, with their own git setup (git_commit.rs).
         Caller::Signed => Command::new(command),
     };
@@ -334,8 +338,8 @@ fn git_quiet(command: &str, args: Vec<String>) -> Vec<String> {
 enum Caller {
     /// A person typing in the terminal: the whole environment, no sandbox.
     Person,
-    /// The agent: no settings named like a secret, and on macOS the system
-    /// sandbox (security/agent_sandbox.rs).
+    /// The agent: no settings named like a secret, and the system sandbox where
+    /// there is one (security/agent_sandbox.rs).
     Agent,
     /// The agent, for a command the page let through without a question
     /// because it can only read the project or run its own checks: the same,
@@ -350,6 +354,12 @@ enum Caller {
 impl Caller {
     fn is_agent(self) -> bool {
         matches!(self, Caller::Agent | Caller::AgentOffline | Caller::Signed)
+    }
+
+    /// The start-up places to look at again once the command has ended, for one
+    /// that ran in the sandbox.
+    fn start_up(self) -> Option<agent_sandbox::StartUp> {
+        matches!(self, Caller::Agent | Caller::AgentOffline).then(agent_sandbox::start_up)
     }
 }
 
@@ -735,6 +745,7 @@ fn run_blocking(
         return Err(STOPPED_BEFORE_START.to_string());
     }
 
+    let start_up = caller.start_up();
     let mut child = cmd.spawn().map_err(|e| e.to_string())?;
     let stdout = child.stdout.take().ok_or("Failed to capture stdout")?;
     let stderr = child.stderr.take().ok_or("Failed to capture stderr")?;
@@ -759,6 +770,9 @@ fn run_blocking(
 
     if stopped {
         stderr_text.push_str(STOPPED_NOTE);
+    }
+    if let Some(places) = start_up {
+        stderr_text.push_str(&places.after());
     }
 
     Ok(ShellOutput {
@@ -791,6 +805,7 @@ fn run_stream_blocking(
         return Err(STOPPED_BEFORE_START.to_string());
     }
 
+    let start_up = caller.start_up();
     let mut child = cmd.spawn().map_err(|e| e.to_string())?;
     let stdout = child.stdout.take().ok_or("Failed to capture stdout")?;
     let stderr = child.stderr.take().ok_or("Failed to capture stderr")?;
@@ -836,6 +851,11 @@ fn run_stream_blocking(
 
     let _ = out_handle.join();
     let _ = err_handle.join();
+
+    let made = start_up.map(|places| places.after()).unwrap_or_default();
+    if !made.is_empty() {
+        let _ = on_chunk.send(StreamChunk { kind: "stderr".into(), data: made.trim().into(), code: None });
+    }
 
     if stopped {
         let _ = on_chunk.send(StreamChunk {
@@ -1387,9 +1407,41 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// Real bubblewrap, where it works (security/agent_sandbox.rs says when).
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn on_linux_an_agent_command_runs_fenced_in_the_open_project_and_ends_as_it_ended() {
+        if !agent_sandbox::fences() {
+            return;
+        }
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("target")
+            .join("shell-sandbox-scratch")
+            .join(format!("linux-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let _turn = crate::security::root_jail::test_turn();
+        crate::security::root_jail::set_root(&dir.to_string_lossy()).unwrap();
+        // In a list of processes of its own, the first one is the sandbox's.
+        let line = "echo made > made.txt; tr '\\0' ' ' < /proc/1/cmdline; exit 7";
+        for caller in [Caller::Agent, Caller::AgentOffline] {
+            let out = run_blocking("sh".into(), vec!["-c".into(), line.into()], None, None, None, caller).unwrap();
+            assert_eq!(out.code, 7, "{}", out.stderr);
+            assert!(out.stdout.contains("bwrap"), "{}", out.stdout);
+            assert!(dir.join("made.txt").exists(), "it ran in the open project");
+            std::fs::remove_file(dir.join("made.txt")).unwrap();
+        }
+        let typed = run_blocking("sh".into(), vec!["-c".into(), line.into()], Some(dir.to_string_lossy().into_owned()), None, None, Caller::Person).unwrap();
+        assert!(!typed.stdout.contains("bwrap"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[cfg(not(target_os = "macos"))]
     #[test]
     fn where_the_network_cannot_be_closed_an_offline_command_is_refused_not_run_open() {
+        if agent_sandbox::fences() {
+            return;
+        }
         let err = prepare("echo", &["hi".into()], &None, Caller::AgentOffline).unwrap_err();
         assert!(err.contains("network closed"), "{err}");
     }

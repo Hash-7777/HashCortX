@@ -275,8 +275,8 @@
 
   /**
    * The bar's Allow once, no network button, made beside Allow once the
-   * first time it is needed, as the one above is. On macOS a command can run
-   * with the network closed (src-tauri/src/security/agent_sandbox.rs), and a
+   * first time it is needed, as the one above is. Where the app can fence a
+   * command in, it can run with the network closed (agent_sandbox.rs), and a
    * test or a build seldom needs it: closing it means the command cannot send
    * anything anywhere, whatever it holds.
    */
@@ -304,19 +304,23 @@
     if (/^git$/i.test(name)) return a.some((x) => NETWORK_GIT.test(x));
     return a.some((x) => /^https?:\/\//i.test(x)) || (/^(?:npm|pnpm|yarn|bun|pip3?|uv|cargo|go|gem)$/i.test(name) && a.some((x) => /^(?:install|i|add|update|upgrade|publish|download|get|fetch)$/.test(x)));
   }
+  /** Whether an agent's command runs in a system sandbox here, which can also close its network: as the native side reports it (shell_platform). */
+  const fences = () => { const p = HC.code?.platform || {}; return typeof p.fenced === 'boolean' ? p.fenced : /^mac/i.test(String(p.os || '')); };
   /** Whether a command's question offers Allow once, no network: only for a command, only where the system can close it, never for an install. */
-  const offersOffline = (action, detail) => action === 'shell' && String(HC.code?.platform?.os || '').toLowerCase() === 'macos' && !!detail && !detail.install && !detail.commit && !detail.remote;
+  const offersOffline = (action, detail) => action === 'shell' && fences() && !!detail && !detail.install && !detail.commit && !detail.remote;
 
   /**
    * Said in a command's question where the system cannot fence the command in.
-   * macOS runs an agent's command inside its sandbox (src-tauri/src/security/
-   * agent_sandbox.rs); Windows and Linux have nothing like it without extra
-   * software, so there the command has the account's whole reach, held back
-   * only by the commands and places the app refuses by name. A person
-   * deciding on a command should know which of the two they are deciding on.
+   * macOS runs an agent's command inside its sandbox, and Linux in bubblewrap
+   * where that is installed and works (src-tauri/src/security/agent_sandbox.rs).
+   * Elsewhere the command has the account's whole reach, held back only by the
+   * commands and places the app refuses by name. A person deciding on a
+   * command should know which of the two they are deciding on, and on Linux
+   * what would change it.
    */
   const UNFENCED = 'This system cannot fence this command in. Once it runs, it can reach anything your account can, except what the app refuses by name.';
-  const unfenced = () => { const os = String(HC.code?.platform?.os || '').toLowerCase(); return !!os && os !== 'macos'; };
+  const UNFENCED_LINUX = `${UNFENCED} To have commands fenced in here, install bubblewrap and open the app again.`;
+  const unfenced = () => { const os = String(HC.code?.platform?.os || '').toLowerCase(); return !os || fences() ? '' : os === 'linux' ? UNFENCED_LINUX : UNFENCED; };
 
   function showDialog(action, target, reason, { once = false, noScripts = false, offline = false, quiet = false } = {}) {
     return new Promise((resolve) => {
@@ -356,7 +360,7 @@
       // Where the command cannot be fenced in, that is said on a line of its own, and the reason wraps rather than being cut off.
       const exposed = action === 'shell' && unfenced();
       const quietly = offline && quiet ? 'It looks as if it needs no network: Allow once, no network runs it with the network closed.' : '';
-      const said0 = !exposed ? given : given ? `${given}\n${UNFENCED}` : UNFENCED;
+      const said0 = !exposed ? given : given ? `${given}\n${exposed}` : exposed;
       const said = quietly ? (said0 ? `${said0}\n${quietly}` : quietly) : said0;
       // A command, and anything asked about every time, is shown whole, in a block that wraps and scrolls: its middle can be the part that matters.
       const whole = action === 'shell' || ASKED_EVERY_TIME.has(action) || once;
@@ -594,7 +598,7 @@
 
   HC.guard = {
     /** What a command's question says where the system cannot fence it in. */
-    UNFENCED,
+    UNFENCED, UNFENCED_LINUX,
     // Set the current project root — all paths inside are auto-approved for safe actions. Resolves to the folder opened, or undefined if it could not be.
     setProjectRoot(path) {
       _projectRoot = path || null;
@@ -722,7 +726,7 @@
 
       // Auto: a command that only reads, or runs the project's own checks (js/code/permissions.js).
       if (!once && action === 'shell' && _run && _mode === 'auto' && detail && modes()) {
-        const closable = /^mac/i.test(String(HC.code?.platform?.os || ''));   // where a command can be run with the network closed (agent_sandbox.rs)
+        const closable = fences();   // where a command can be run with the network closed (agent_sandbox.rs)
         const d = await modes().autoDecision({ ...detail, root: _projectRoot, checks: _checks, run: _run, inside: isInProjectRoot, blocked: (p) => isHardBlocked('read', p), offline: closable, os: HC.code?.platform?.os });
         if (d.auto) {
           auditLog('allow-auto', action, `${target} — ${d.why}`);
