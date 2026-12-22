@@ -17,7 +17,7 @@
 // its end, so it does not count as the reader moving up.
 //
 // Every place in the app that shows text as it arrives scrolls through here:
-// the chat, HashCoder, the Agent Swarm, the ERP's agent, 3D Forge, Finance,
+// the chat, HashGentic, the Agent Swarm, the ERP's agent, 3D Forge, Finance,
 // the Sandbox, and the trace and terminal panels.
 //
 // `atEnd` and `next` are pure; `create`, `keep` and `toEnd` listen to the

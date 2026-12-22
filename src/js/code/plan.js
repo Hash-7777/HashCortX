@@ -1,5 +1,5 @@
 // ==============================================================
-// The plan HashCoder keeps for a request with several parts
+// The plan HashGentic keeps for a request with several parts
 //
 // A request with several parts was often finished in part: one of three
 // edits made, a page without the stylesheet it asked for. A model that

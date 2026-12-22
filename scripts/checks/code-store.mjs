@@ -1,5 +1,5 @@
 // ==============================================================
-// Where HashCoder keeps its conversations — checks
+// Where HashGentic keeps its conversations — checks
 //
 // Loads the real src/js/code/store.js into a Node VM with a small stand-in
 // for IndexedDB and a localStorage with a quota, and holds it to its word:
@@ -121,7 +121,7 @@ console.log('\nWhere IndexedDB cannot be opened:');
 console.log('\nWhere it is used:');
 {
   const mode = src('modes', 'code', 'mode.js'), boot = src('boot.js');
-  ok('HashCoder keeps its conversation and Sessions here, and nowhere in localStorage', /window\.HCCodeStore\.setItem\(STATE_KEY, JSON\.stringify\(state\)\)/.test(mode) && /window\.HCCodeStore\.getItem\(STATE_KEY\)/.test(mode) && /window\.HCCodeStore\.getItem\(SESSIONS_KEY\)/.test(mode) && /window\.HCCodeStore\.setItem\(SESSIONS_KEY, /.test(mode) && /window\.HCCodeStore\.removeItem\(SESSIONS_KEY\)/.test(mode) && !/localStorage\.(get|set|remove)Item\((STATE_KEY|SESSIONS_KEY)/.test(mode));
+  ok('HashGentic keeps its conversation and Sessions here, and nowhere in localStorage', /window\.HCCodeStore\.setItem\(STATE_KEY, JSON\.stringify\(state\)\)/.test(mode) && /window\.HCCodeStore\.getItem\(STATE_KEY\)/.test(mode) && /window\.HCCodeStore\.getItem\(SESSIONS_KEY\)/.test(mode) && /window\.HCCodeStore\.setItem\(SESSIONS_KEY, /.test(mode) && /window\.HCCodeStore\.removeItem\(SESSIONS_KEY\)/.test(mode) && !/localStorage\.(get|set|remove)Item\((STATE_KEY|SESSIONS_KEY)/.test(mode));
   ok('the last conversation comes back only once what was kept is read', /window\.HCCodeStore\.ready\(\)\.then\(restoreCoderState\);/.test(mode));
   ok('the keys it moves are the mode\'s own', /const SESSIONS_KEY {5}= 'hc-coder-sessions';/.test(mode) && /const STATE_KEY {8}= 'hashui_coder_state';/.test(mode));
   ok('it is loaded before the modes', boot.indexOf("'/js/code/store.js'") > 0 && boot.indexOf("'/js/code/store.js'") < boot.indexOf("'/modes/boot.js'"));

@@ -63,9 +63,9 @@ console.log('\nWhat shell_run hands the model:');
   ok('nothing that is not a record is touched', D.shellResult(null) === null && D.shellResult('text') === 'text');
 }
 
-console.log('\nHashCoder gives it for the model in use:');
+console.log('\nHashGentic gives it for the model in use:');
 {
-  const tools = src('platform', 'tauri', 'hashcoder.js');
+  const tools = src('platform', 'tauri', 'hashgentic.js');
   ok('shell_run is shortened through it, by the limit set for the model', /HC\.code\.shellRun\(p\.command, p\.args \|\| \[\], p\.cwd \|\| null, p\.reason\)\.then\(\(r\) => \(window\.HCCodeDigest \? window\.HCCodeDigest\.shellResult\(r, HC\.code\.outputLimit\) : r\)\)/.test(tools));
   const mode = src('modes', 'code', 'mode.js');
   ok('the limit follows the size of the model', /const sized = window\.HCAgentContext\.optionsFor\(size, local\); HC\.code\.outputLimit = sized\.shellOutput;/.test(mode));

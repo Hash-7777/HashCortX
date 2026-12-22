@@ -1,5 +1,5 @@
 // ==============================================================
-// The repository a project is, as HashCoder reads it at the start
+// The repository a project is, as HashGentic reads it at the start
 //
 // A model that is about to change a project should know it is a git
 // repository, on which branch, where that branch is pushed and whether it is

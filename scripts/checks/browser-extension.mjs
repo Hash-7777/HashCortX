@@ -50,7 +50,7 @@ for (const [f, text] of Object.entries(code)) {
 }
 ok('it talks to one native helper, by name', /const HOST = 'com\.hashcortx\.browser';/.test(code['background.js']) && (code['background.js'].match(/connectNative\(/g) || []).length === 1);
 ok('it reads no cookies, site storage or history', !/chrome\.(cookies|history|storage|webRequest|downloads)/.test(Object.values(code).join('\n')));
-ok("Stop from a page counts only from a tab HashCoder opened", /if \(sender\.tab && !\[\.\.\.tabs\.values\(\)\]\.includes\(sender\.tab\.id\)\) return false;/.test(code['background.js']));
+ok("Stop from a page counts only from a tab HashGentic opened", /if \(sender\.tab && !\[\.\.\.tabs\.values\(\)\]\.includes\(sender\.tab\.id\)\) return false;/.test(code['background.js']));
 ok('Stop on the page answers only a real press', /if \(e\.isTrusted\) onStop\(\)/.test(code['page.js']) && /attachShadow\(\{ mode: 'closed' \}\)/.test(code['page.js']));
 ok('every step that acts on a page checks the site and its switch first', ['read', 'type', 'press'].every((need) => new RegExp(`await check\\([^)]*'${need}'\\)`).test(code['background.js'])));
 

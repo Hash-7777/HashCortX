@@ -35,7 +35,7 @@
     }) || null;
   }
 
-  /** Whether the list lets HashCoder `need` ("read", "type" or "press") on the page at `url`. */
+  /** Whether the list lets HashGentic `need` ("read", "type" or "press") on the page at `url`. */
   function allows(url, need, sites) {
     const site = siteFor(hostOf(url), sites);
     if (!site || !site.read) return false;

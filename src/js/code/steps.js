@@ -1,5 +1,5 @@
 // ==============================================================
-// The steps of a HashCoder run, as the reply shows them
+// The steps of a HashGentic run, as the reply shows them
 //
 // Every tool call and every file change is a step: a short line on a rail
 // while the run works, its dot pulsing and its time counting while it runs,
@@ -274,7 +274,7 @@
   const NOTES_SHOWN = 20000;
 
   /**
-   * The line saying a project's notes for agents changed since HashCoder last
+   * The line saying a project's notes for agents changed since HashGentic last
    * read them (js/code/notes-seen.js), first in the reply, opening to show the
    * notes as they are now, written as text with their hidden characters as codes.
    */

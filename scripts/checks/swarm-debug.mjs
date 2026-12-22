@@ -110,7 +110,7 @@ console.log('\nIt is in the Swarm:');
   ok('the Result has an Export for bugs button, wired to the report', /id="amkWsDebug"/.test(panel) && /\$\('amkWsDebug'\)\?\.addEventListener\('click', exportDebug\)/.test(ws) && /window\.HCSwarmDebug\.exportReport\(/.test(ws));
   ok('a finished run keeps the trace it left, for the report', /trace: window\.HCSwarmDebug\.traceRows\(document\.getElementById\("amkTraceEntries"\)\) \}\)\.catch\(\(\) => \{\}\);/.test(mode));
   const boot = src('boot.js');
-  ok('it loads after HashCoder\'s export, whose rules it shares, and before the Result', boot.indexOf("'/js/swarm/debug-report.js'") > boot.indexOf("'/js/code/debug-export.js'") && boot.indexOf("'/js/swarm/debug-report.js'") < boot.indexOf("'/js/swarm/workspace.js'"));
+  ok('it loads after HashGentic\'s export, whose rules it shares, and before the Result', boot.indexOf("'/js/swarm/debug-report.js'") > boot.indexOf("'/js/code/debug-export.js'") && boot.indexOf("'/js/swarm/debug-report.js'") < boot.indexOf("'/js/swarm/workspace.js'"));
   ok('this check is part of npm run check', /npm run check:swarm-debug/.test(readFileSync(join(here, '..', '..', 'package.json'), 'utf8')));
 }
 

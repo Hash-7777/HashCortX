@@ -1,7 +1,7 @@
 <template data-mode-tab>
-  <button class="tab" data-tab="code" id="tabCode" title="HashCoder — the coding agent: it reads your project, makes the change, runs your tests when there are any, and says what was checked">
+  <button class="tab" data-tab="code" id="tabCode" title="HashGentic — the coding agent: it reads your project, makes the change, runs your tests when there are any, and says what was checked">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-    HashCoder
+    HashGentic
   </button>
 </template>
 
@@ -9,10 +9,10 @@
 
   <!-- One bar: where you are, which model, and four ways out of the
        conversation — sessions, the terminal, settings, and leaving. Everything
-       used less often than that is in Settings, under HashCoder. -->
+       used less often than that is in Settings, under HashGentic. -->
   <div class="cdr-top">
     <div class="cdr-top-left">
-      <span class="cdr-brand">Hash<b>Coder</b></span>
+      <span class="cdr-brand">Hash<b>Gentic</b></span>
       <span class="cdr-top-sep" aria-hidden="true"></span>
       <button type="button" class="cdr-project" id="cdrProjectBtn" title="Open a project folder">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
@@ -23,7 +23,7 @@
       <span id="cdrRouterLabel" hidden></span>
     </div>
     <div class="cdr-top-right">
-      <label class="cdr-model" title="The model HashCoder uses">
+      <label class="cdr-model" title="The model HashGentic uses">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>
         <select class="cdr-model-picker" id="cdrModelPicker" aria-label="Model"></select>
       </label>
@@ -51,7 +51,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M7.5 10l2.5 2-2.5 2M12.5 14.5h4"/></svg>
           <span class="cdr-tool-word">Terminal</span>
         </button>
-        <button type="button" class="cdr-icon-btn cdr-tool-btn" id="cdrSettingsBtn" title="HashCoder settings" aria-label="Settings">
+        <button type="button" class="cdr-icon-btn cdr-tool-btn" id="cdrSettingsBtn" title="HashGentic settings" aria-label="Settings">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7.5h8M16.5 7.5h3M4.5 16.5h3M11.5 16.5h8"/><circle cx="14.5" cy="7.5" r="2"/><circle cx="9.5" cy="16.5" r="2"/></svg>
           <span class="cdr-tool-word">Settings</span>
         </button>
@@ -114,9 +114,9 @@
     <div class="cdr-chat-area">
       <div class="cdr-messages" id="cdrMessages">
         <div class="cdr-welcome">
-          <h1 class="cdr-welcome-title">Hash<b>Coder</b></h1>
-          <p class="cdr-welcome-sub cdr-when-closed">Open a project folder, then describe the change. HashCoder reads the code, makes the change, runs your tests when the project has them, and tells you what was checked.</p>
-          <p class="cdr-welcome-sub cdr-when-open">Describe the change below. HashCoder reads the code, makes the change, runs your tests when the project has them, and tells you what was checked.</p>
+          <h1 class="cdr-welcome-title">Hash<b>Gentic</b></h1>
+          <p class="cdr-welcome-sub cdr-when-closed">Open a project folder, then describe the change. HashGentic reads the code, makes the change, runs your tests when the project has them, and tells you what was checked.</p>
+          <p class="cdr-welcome-sub cdr-when-open">Describe the change below. HashGentic reads the code, makes the change, runs your tests when the project has them, and tells you what was checked.</p>
           <button type="button" class="cdr-welcome-open cdr-when-closed" id="cdrWelcomeOpen">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
             Open project
@@ -135,8 +135,8 @@
           <div class="cdr-attach-list" id="cdrAttachList" hidden></div>
           <textarea id="cdrTaskInput" class="cdr-task-input" rows="1" placeholder="Describe the change…"></textarea>
           <div class="cdr-input-actions">
-            <!-- How much HashCoder may do without asking: js/code/permission-bar.js. -->
-            <select class="cdr-perm" id="cdrPermMode" aria-label="What HashCoder may do without asking"></select>
+            <!-- How much HashGentic may do without asking: js/code/permission-bar.js. -->
+            <select class="cdr-perm" id="cdrPermMode" aria-label="What HashGentic may do without asking"></select>
             <button type="button" class="cdr-icon-btn" id="cdrAttachBtn" title="Attach a picture, screenshot, PDF or text file" aria-label="Attach a file">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5 12.2 19.3a4.6 4.6 0 0 1-6.5-6.5l8.1-8.1a3 3 0 0 1 4.3 4.3l-8 8a1.5 1.5 0 0 1-2.1-2.1l7.3-7.3"/></svg>
             </button>

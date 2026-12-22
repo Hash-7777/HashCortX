@@ -30,7 +30,7 @@ const ok = (label, cond, detail = '') => {
 
 console.log('What is small talk:');
 {
-  for (const t of ['hi', 'Hi!', 'hello', 'Hello there', 'hey', 'hiii', 'good morning', 'Good evening!', 'thanks', 'Thank you so much!', 'thx', 'ok', 'okay', 'cool', 'bye', 'how are you', 'how are you?', 'who are you?', 'what can you do?', 'can you help me', 'help', 'test', 'السلام عليكم', 'شكرا', 'مرحبا']) {
+  for (const t of ['hey HashGentic', 'hey HashCoder', 'hi', 'Hi!', 'hello', 'Hello there', 'hey', 'hiii', 'good morning', 'Good evening!', 'thanks', 'Thank you so much!', 'thx', 'ok', 'okay', 'cool', 'bye', 'how are you', 'how are you?', 'who are you?', 'what can you do?', 'can you help me', 'help', 'test', 'السلام عليكم', 'شكرا', 'مرحبا']) {
     ok(`"${t}"`, T.isSmallTalk(t));
   }
   for (const t of ['hi, make a website', 'hello can you fix index.html', 'thanks, now add a footer', 'what can you do with src/app.js', 'help me fix the bug', 'ok do it', 'make a basic html website for a jewelry store', 'explain this project', 'fix the bugs', 'hi\nmake a site', 'hi `x`', 'hello (world)', 'hi.html', 'what is 2+2', '']) {
@@ -77,7 +77,7 @@ console.log('\nA model that writes its tools back:');
 
 console.log('\nWhere it is used:');
 {
-  const mode = (src('modes', 'code', 'mode.js') + '\n' + src('js', 'agent-loop.js'))   /* HashCoder: the mode and its loop */;
+  const mode = (src('modes', 'code', 'mode.js') + '\n' + src('js', 'agent-loop.js'))   /* HashGentic: the mode and its loop */;
   const boot = src('boot.js');
   ok('a small or mid-sized model is sent a greeting without tools and with the short instruction', /HCCodeTalk\?\.onlySmallTalk\(messages\)/.test(mode) && /HCCodeTalk\.SHORT_SYSTEM/.test(mode) && /sharedState\.size === 'small' \|\| sharedState\.size === 'mid'/.test(mode));
   ok('a reply that is the tools written back is set aside, once, and asked again without them', /HCCodeTalk\?\.echoesTools\(finalText, tools\)/.test(mode) && /echoed = bare = true/.test(mode));

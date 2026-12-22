@@ -8,7 +8,7 @@
 // A NAME CALLED BUT NOT EXPOSED. This is the expensive one, and it was live
 // until the commit that added this file.
 //
-// platform/tauri/hashcoder.js gives the Coder agent two memory tools —
+// platform/tauri/hashgentic.js gives the Coder agent two memory tools —
 // remember_fact and recall_facts — and the system prompt tells the model it
 // has them. Both call through this bridge. Neither name was ever on it. Both
 // call sites are written defensively:

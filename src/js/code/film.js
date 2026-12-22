@@ -1,5 +1,5 @@
 // ==============================================================
-// Films: motion graphics HashCoder makes from a page it writes
+// Films: motion graphics HashGentic makes from a page it writes
 //
 // Asked for a short film, an animated title or a GIF, a coding agent has the
 // one skill it needs, writing a page that draws, and no way to see it move or
@@ -18,7 +18,7 @@
 // for any file. The drawing is done natively, in a hidden browser that reaches
 // nothing but the film's own folder (src-tauri/src/film).
 //
-// Loaded after platform/tauri/hashcoder.js, before the Coder mode.
+// Loaded after platform/tauri/hashgentic.js, before the Coder mode.
 // Published as window.HCCodeFilm. Checked by scripts/checks/code-film.mjs.
 // ==============================================================
 (function () {

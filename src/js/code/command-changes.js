@@ -1,7 +1,7 @@
 // ==============================================================
 // What a command changed in the project
 //
-// HashCoder's own file tools keep a copy of what they change, so each change
+// HashGentic's own file tools keep a copy of what they change, so each change
 // has its row and its Undo. A command does not: a build, a script, a
 // formatter or a generator can change any file, and nothing showed which.
 // So a quick record of the project's files, each one's place, size and
@@ -61,7 +61,7 @@
   /**
    * The one folder a command made, when the command was mkdir naming a
    * single place and it ended well: its whole address, or ''. A relative
-   * place counts only beside a whole working folder. HashCoder opens it as
+   * place counts only beside a whole working folder. HashGentic opens it as
    * the project when none is open, so the run's reads, searches and changes
    * inside the folder it was asked to make stop putting a question each time.
    */

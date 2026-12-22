@@ -5,7 +5,7 @@
 // before it writes a word, and for a small model they are most of what it
 // reads. "hi" does not need them. Two things follow:
 //
-//   • A greeting, a thanks or a one-line question about what HashCoder is
+//   • A greeting, a thanks or a one-line question about what HashGentic is
 //     (and nothing else: no file, no code, no task) is answered by a small or
 //     mid-sized model without tools and with a one-line instruction, so the
 //     reply comes in seconds and not after the whole of the tools is read.
@@ -22,11 +22,11 @@
   'use strict';
 
   /** What a model without tools is told. */
-  const SHORT_SYSTEM = 'You are HashCoder, a coding assistant that works on the person\'s project. Reply in one or two short sentences. For anything that needs a file, a command or a change, ask them to say what they want done.';
+  const SHORT_SYSTEM = 'You are HashGentic, a coding assistant that works on the person\'s project. Reply in one or two short sentences. For anything that needs a file, a command or a change, ask them to say what they want done.';
 
   const MOST_CHARS = 60;
-  // A greeting, thanks, goodbye, or a question about HashCoder itself, as the whole message.
-  const TALK = /^(?:hi+|hello+|hey+|hiya|yo|sup|hola|salam|salaam|good\s+(?:morning|afternoon|evening|night)|thanks?(?:\s+a\s+lot)?|thank\s+you(?:\s+(?:so\s+much|very\s+much))?|thx|ty|ok(?:ay)?|cool|nice|great|awesome|perfect|bye|goodbye|see\s+you|how\s+are\s+you|how\s+is\s+it\s+going|what'?s\s+up|who\s+are\s+you|what\s+are\s+you|what\s+can\s+you\s+do|what\s+do\s+you\s+do|can\s+you\s+help(?:\s+me)?|help|test(?:ing)?|مرحبا|اهلا|أهلا|السلام\s+عليكم|شكرا|شكراً)(?:\s+(?:there|again|hashcoder|everyone|all))?\s*[.!?؟]*$/i;
+  // A greeting, thanks, goodbye, or a question about HashGentic itself, as the whole message.
+  const TALK = /^(?:hi+|hello+|hey+|hiya|yo|sup|hola|salam|salaam|good\s+(?:morning|afternoon|evening|night)|thanks?(?:\s+a\s+lot)?|thank\s+you(?:\s+(?:so\s+much|very\s+much))?|thx|ty|ok(?:ay)?|cool|nice|great|awesome|perfect|bye|goodbye|see\s+you|how\s+are\s+you|how\s+is\s+it\s+going|what'?s\s+up|who\s+are\s+you|what\s+are\s+you|what\s+can\s+you\s+do|what\s+do\s+you\s+do|can\s+you\s+help(?:\s+me)?|help|test(?:ing)?|مرحبا|اهلا|أهلا|السلام\s+عليكم|شكرا|شكراً)(?:\s+(?:there|again|hashgentic|hashcoder|everyone|all))?\s*[.!?؟]*$/i;
 
   /** Whether `text` is only small talk: short, one of the forms above, and no file, path or code in it. */
   function isSmallTalk(text) {

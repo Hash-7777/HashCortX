@@ -1,5 +1,5 @@
 // ==============================================================
-// The HashCoder debug export — checks
+// The HashGentic debug export — checks
 //
 // Loads the REAL src/js/code/debug-export.js and holds that the file it writes
 // has the facts of the run, the trace with its times, and the conversation as
@@ -55,7 +55,7 @@ const KEYS = {
 
 const call = (id, name, args) => ({ id, type: 'function', function: { name, arguments: JSON.stringify(args) } });
 const run = [
-  { role: 'system', content: 'You are HashCoder.\nRules...' },
+  { role: 'system', content: 'You are HashGentic.\nRules...' },
   { role: 'user', content: 'Fix the spacing on the home page.' },
   { role: 'assistant', content: '', tool_calls: [call('c1', 'read_file', { path: 'src/style.css' })] },
   { role: 'tool', tool_call_id: 'c1', content: 'body { margin: 0 }\n' },
@@ -73,11 +73,11 @@ const text = D.buildDebug({ messages: run, trace, facts, exportedAt: 'Friday 2 O
 
 console.log('The facts of the run, at the top:');
 {
-  ok('it is a markdown file with a title', /^# HashCoder debug export\n/.test(text));
+  ok('it is a markdown file with a title', /^# HashGentic debug export\n/.test(text));
   ok('when, which app and on what', /- Exported: Friday 2 October 2026, 02:14/.test(text) && /- App: HashCortx v2\.6\.0 on macOS/.test(text));
   ok('the project', /- Project: \/work\/site/.test(text));
   ok('the model, by name and by value', /- Model of the last run: Gemini 3\.8 Flash \(cloud:gemini:gemini-3\.8-flash\)/.test(text));
-  ok('how HashCoder was set up for it', /- Set up for: full, a cloud model, temperature 0\.35/.test(text));
+  ok('how HashGentic was set up for it', /- Set up for: full, a cloud model, temperature 0\.35/.test(text));
   ok('the settings that change what it does', /- Settings: Prove changes on · Lessons off/.test(text));
   ok('what is in it: messages, calls, failures, notes and trace entries', /- Size: 8 messages · 2 tool calls \(1 failed\) · 1 note from the app · 2 trace entries/.test(text), text.split('\n').find((l) => /^- Size/.test(l)));
   ok('and says no key was found, when none was', /- Keys: none found/.test(text));
@@ -93,7 +93,7 @@ console.log('\nThe trace, with its times:');
 
 console.log('\nThe conversation, as the model was sent it:');
 {
-  ok('the instructions are marked where they stood, with how long they are, and their words are not written', /### 1 · instructions\n\n\[instructions: 27 characters, the app's own, not included\]/.test(text) && !/You are HashCoder|Rules\.\.\./.test(text));
+  ok('the instructions are marked where they stood, with how long they are, and their words are not written', /### 1 · instructions\n\n\[instructions: 28 characters, the app's own, not included\]/.test(text) && !/You are HashGentic|Rules\.\.\./.test(text));
   ok('the person\'s request is written as they wrote it', /### 2 · the person\n\nFix the spacing on the home page\./.test(text));
   ok('a call the agent made is named, with its arguments written out', /### 3 · the agent — 1 call\n\n\*\*`read_file`\*\*\n\n```json\n\{\n  "path": "src\/style\.css"\n\}\n```/.test(text));
   ok('words the agent wrote beside a call are kept', /### 5 · the agent — 1 call\n\nNow the edit\./.test(text));
@@ -155,8 +155,8 @@ console.log('\nWhat a result says about itself:');
 console.log('\nThe file\'s name and the button:');
 {
   const d = new Date(2026, 9, 2, 2, 7);
-  ok('the project, the day and the minute', D.debugFileName('my site', d) === 'hashcoder-debug-my-site-2026-10-02-0207.md');
-  ok('a name with characters a file cannot have, or none, still gives a name', D.debugFileName('a/b:c*', d) === 'hashcoder-debug-a-b-c-2026-10-02-0207.md' && D.debugFileName('', d) === 'hashcoder-debug-chat-2026-10-02-0207.md' && D.debugFileName('///', d) === 'hashcoder-debug-chat-2026-10-02-0207.md');
+  ok('the project, the day and the minute', D.debugFileName('my site', d) === 'hashgentic-debug-my-site-2026-10-02-0207.md');
+  ok('a name with characters a file cannot have, or none, still gives a name', D.debugFileName('a/b:c*', d) === 'hashgentic-debug-a-b-c-2026-10-02-0207.md' && D.debugFileName('', d) === 'hashgentic-debug-chat-2026-10-02-0207.md' && D.debugFileName('///', d) === 'hashgentic-debug-chat-2026-10-02-0207.md');
   let saved = null;
   const said = [];
   const none = await D.exportRun({ messages: [], trace: [], H: { themedAlert: (m, t) => said.push(`${t}: ${m}`) }, save: async () => { saved = 'x'; }, exportBaseName: () => 'site' });
@@ -167,7 +167,7 @@ console.log('\nThe file\'s name and the button:');
     H: { selectedTemperature: () => 0.2 }, doc: { querySelector: () => ({ textContent: 'v9.9.9' }) },
     save: async (content, mime, name) => { saved = { content, mime, name }; }, exportBaseName: (r) => r.split('/').pop(),
   });
-  ok('it saves a markdown file named for the project', done === true && saved.mime === 'text/markdown' && /^hashcoder-debug-site-\d{4}-\d\d-\d\d-\d{4}\.md$/.test(saved.name), saved && saved.name);
+  ok('it saves a markdown file named for the project', done === true && saved.mime === 'text/markdown' && /^hashgentic-debug-site-\d{4}-\d\d-\d\d-\d{4}\.md$/.test(saved.name), saved && saved.name);
   ok('the model is the one the run was moved to, by its label', /- Model of the last run: Label of cloud:groq:llama \(cloud:groq:llama\)/.test(saved.content));
   ok('the app version comes from the page, and the settings from the person\'s choices', /HashCortx v9\.9\.9 on macOS/.test(saved.content) && /Prove changes off · Lessons on/.test(saved.content) && /temperature 0\.2/.test(saved.content));
 }
@@ -189,7 +189,7 @@ console.log('\nThe run\'s own facts, kept with its conversation:');
   const text = D.buildDebug({ messages: [{ role: 'user', content: 'Build it', context: 'Note from the app: the checklist' }], trace: [], facts: {} });
   ok('what the app added to a request is marked with it, by its length and not its words', /### 1 · the person\n\nBuild it\n\n\[added by the app to this request: \d+ characters, the app's own, not included\]/.test(text) && !/the checklist/.test(text));
   ok('a request with nothing added shows no fold', !/Added by the app/.test(D.buildDebug({ messages: [{ role: 'user', content: 'Hi' }], facts: {} })));
-  const mode = (src('modes', 'code', 'mode.js') + '\n' + src('js', 'agent-loop.js'))   /* HashCoder: the mode and its loop */;
+  const mode = (src('modes', 'code', 'mode.js') + '\n' + src('js', 'agent-loop.js'))   /* HashGentic: the mode and its loop */;
   ok('the facts are taken as each run ends and saved with the conversation', /sharedState\.lastRun = window\.HCCodeDebug\.runFacts\(\{ routing, coderModel, sharedState, H: window\._H, temperature: HC\?\.code\?\.temperatureFor/.test(mode)
     && /run: sharedState\.lastRun \|\| null, trace: cdrTraceEntries,/.test(mode));
   ok('a session keeps them, and opening one again brings them back', /run: sharedState\.lastRun \|\| null, trace: cdrTraceEntries\.slice\(-300\),/.test(mode)
@@ -202,7 +202,7 @@ console.log('\nThe run\'s own facts, kept with its conversation:');
 console.log('\nIt is in the panel:');
 {
   const html = src('modes', 'code', 'panel.html');
-  const mode = (src('modes', 'code', 'mode.js') + '\n' + src('js', 'agent-loop.js'))   /* HashCoder: the mode and its loop */;
+  const mode = (src('modes', 'code', 'mode.js') + '\n' + src('js', 'agent-loop.js'))   /* HashGentic: the mode and its loop */;
   ok('a button in the top bar, with words for what it does', /<button type="button" class="cdr-icon-btn cdr-tool-btn" id="cdrDebugBtn" title="Export this conversation with its trace, for debugging" aria-label="Debug report">\s*<svg[^>]*>[\s\S]*?<\/svg>\s*<span class="cdr-tool-word">Debug<\/span>/.test(html));
   ok('it is wired to the export, with the whole conversation and the trace', /\$\('cdrDebugBtn'\)\?\.addEventListener\('click', exportDebug\)/.test(mode) && /exportDebug = \(\) => window\.HCCodeDebug\.exportRun\(\{ messages: conversationMsgs, trace: cdrTraceEntries,/.test(mode));
   ok('and saves through the same door the other exports use', /save: \(t, m, n\) => downloadBlob\(t, m, n,/.test(mode) && /window\.HC\.save\.file\(filename, content/.test(mode));
@@ -216,8 +216,8 @@ console.log('\nThe export is offered outside the project:');
 {
   ok('in the Downloads folder of a Windows home', D.downloadsOf('C:\\Users\\a') === 'C:\\Users\\a\\Downloads');
   ok('... and of a Mac or Linux one', D.downloadsOf('/Users/a/') === '/Users/a/Downloads' && D.downloadsOf('') === '');
-  const panel = (readFileSync(join(here, '..', '..', 'src', 'modes', 'code', 'mode.js'), 'utf8') + '\n' + readFileSync(join(here, '..', '..', 'src', 'js', 'agent-loop.js'), 'utf8'))   /* HashCoder: the mode and its loop */;
-  ok('HashCoder opens the dialog there', /save: \(t, m, n\) => downloadBlob\(t, m, n, \{ folder: window\.HCCodeDebug\.downloadsOf\(sharedState\.homeDir\) \}\)/.test(panel) && /window\.HC\.save\.file\(filename, content, \{ mime, \.\.\.opts \}\)/.test(panel));
+  const panel = (readFileSync(join(here, '..', '..', 'src', 'modes', 'code', 'mode.js'), 'utf8') + '\n' + readFileSync(join(here, '..', '..', 'src', 'js', 'agent-loop.js'), 'utf8'))   /* HashGentic: the mode and its loop */;
+  ok('HashGentic opens the dialog there', /save: \(t, m, n\) => downloadBlob\(t, m, n, \{ folder: window\.HCCodeDebug\.downloadsOf\(sharedState\.homeDir\) \}\)/.test(panel) && /window\.HC\.save\.file\(filename, content, \{ mime, \.\.\.opts \}\)/.test(panel));
   const save = readFileSync(join(here, '..', '..', 'src', 'platform', 'tauri', 'save.js'), 'utf8');
   ok('... which starts the save dialog in the folder it is given', /defaultPath: folder \? `\$\{folder\}/.test(save));
   ok('the model line and the trace say they are the last run\'s', /- Model of the last run:/.test(src('js', 'code', 'debug-export.js')) && /'## Trace of the last run'/.test(src('js', 'code', 'debug-export.js')));
@@ -227,9 +227,9 @@ console.log('\nHow often a run was sent back, and whether it acted after:');
 {
   const R = D.sentBack ? D.sentBack({ runBegan: 7 }) : null;
   ok('a record holds a count for every reason the loop has, each at nought', !!R && D.SENT_KINDS.length > 0 && D.SENT_KINDS.every((k) => R.sent[k] === 0) && Object.keys(R.sent).length === D.SENT_KINDS.length);
-  const verify = src('js', 'code', 'verify.js'), chatChecks = src('js', 'chat', 'finish.js'), mode = (src('modes', 'code', 'mode.js') + '\n' + src('js', 'agent-loop.js'))   /* HashCoder: the mode and its loop */;
+  const verify = src('js', 'code', 'verify.js'), chatChecks = src('js', 'chat', 'finish.js'), mode = (src('modes', 'code', 'mode.js') + '\n' + src('js', 'agent-loop.js'))   /* HashGentic: the mode and its loop */;
   const named = new Set([...verify.matchAll(/kind: '(\w+)'/g), ...chatChecks.matchAll(/kind: '(\w+)', step:/g), ...mode.matchAll(/\bsent\.(\w+)/g)].map((m) => m[1]));   // the chat's: a send-back carries a step; a detail's kind does not
-  ok('...and every reason the loop and the finishing checks name, HashCoder\'s and the chat\'s, is among them', !!R && [...named].every((k) => D.SENT_KINDS.includes(k)), [...named].filter((k) => !(D.SENT_KINDS || []).includes(k)).join(', '));
+  ok('...and every reason the loop and the finishing checks name, HashGentic\'s and the chat\'s, is among them', !!R && [...named].every((k) => D.SENT_KINDS.includes(k)), [...named].filter((k) => !(D.SENT_KINDS || []).includes(k)).join(', '));
   const change = (id = 'call_1') => ({ id, name: 'patch_file' });
   if (R) {
     R.sent.prove++; R.worked(change());

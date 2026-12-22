@@ -4,7 +4,7 @@
 // Loads the real src/js/run-view.js with the real module it reads to tell a
 // check from a command (js/code/verify.js commandKind) and to tell an
 // answered ask (js/run-ledger.js answeredBy), and holds how a
-// HashCoder run's steps are grouped into phases by the app, never by the
+// HashGentic run's steps are grouped into phases by the app, never by the
 // model: Finding, Reading, Changing, Checking, Reviewing; the one line a
 // phase folds to; the brief, each ask of the request with its state; the
 // receipt under the answer, each row from a record; and where the drawing

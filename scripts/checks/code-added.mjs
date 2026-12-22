@@ -1,5 +1,5 @@
 // ==============================================================
-// A message sent while HashCoder works — checks
+// A message sent while HashGentic works — checks
 //
 // Loads the real src/js/code/added.js, with the real asks module it reads,
 // and holds how a message the person sends while a run works is taken: a
@@ -79,7 +79,7 @@ ok('three kinds, each with what it means in plain words', JSON.stringify(D.KINDS
 ok('the same message and run always give the same kind', kind('Use a map instead.') === kind('Use a map instead.'));
 ok('without the asks module, a message that would be for after stays an addition: it is never held back on a guess it cannot make', bare.HCCodeAdded.kindOf('Then write a README for the whole repository.', facts) === 'add' && bare.HCCodeAdded.kindOf('Stop, wrong file.', facts) === 'correct');
 const mode = src('modes', 'code', 'mode.js');
-ok('HashCoder guesses as a message is queued, from the request, the steps of the plan and the files the run changed', /kindOf: \(text\) => window\.HCCodeAdded\?\.kindOf\(text, \{ request: HC\?\.code\?\.request, plan: \(HC\?\.code\?\.plan\?\.steps \|\| \[\]\)\.map\(\(s\) => s\.step\), changed: \(window\.HCRunLedger\?\.from\(conversationMsgs\)\.changed \|\| \[\]\)\.map\(\(c\) => c\.path\) \}\)/.test(mode));
+ok('HashGentic guesses as a message is queued, from the request, the steps of the plan and the files the run changed', /kindOf: \(text\) => window\.HCCodeAdded\?\.kindOf\(text, \{ request: HC\?\.code\?\.request, plan: \(HC\?\.code\?\.plan\?\.steps \|\| \[\]\)\.map\(\(s\) => s\.step\), changed: \(window\.HCRunLedger\?\.from\(conversationMsgs\)\.changed \|\| \[\]\)\.map\(\(c\) => c\.path\) \}\)/.test(mode));
 const boot = src('boot.js');
 ok('it is loaded after the asks module it reads, before the Coder', boot.indexOf("'/js/code/added.js'") > boot.indexOf("'/js/code/asks.js'") && boot.indexOf("'/js/code/added.js'") < boot.indexOf("'/modes/boot.js'"));
 ok('it is part of npm run check', /npm run check:code-added\b/.test(readFileSync(join(here, '..', '..', 'package.json'), 'utf8')));

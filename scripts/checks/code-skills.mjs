@@ -1,5 +1,5 @@
 // ==============================================================
-// Skills HashCoder uses — checks
+// Skills HashGentic uses — checks
 //
 // Loads the real src/js/code/skills.js with the real tools, marking and
 // permission parts, and holds: when a skill is told of, loaded or put with a
@@ -35,7 +35,7 @@ const part = (id) => (parts[id] ??= { id, checked: false, textContent: '', addEv
 const sandbox = { window: {}, console, JSON, Object, Array, String, Number, Math, Promise, Error, Map, Set, URL, RegExp, setTimeout, clearTimeout, localStorage, document: { getElementById: part } };
 const HC = sandbox.HC = sandbox.window.HC = { isTauri: true, invoke: async () => null };
 vm.createContext(sandbox);
-for (const file of [['js', 'text-safety.js'], ['js', 'secret-shapes.js'], ['js', 'chat', 'sources.js'], ['js', 'model-profile.js'], ['js', 'agent-policy.js'], ['js', 'agent-context.js'], ['js', 'code', 'steps.js'], ['js', 'code', 'git.js'], ['js', 'code', 'outward.js'], ['js', 'code', 'context.js'], ['js', 'code', 'calls.js'], ['platform', 'tauri', 'hashcoder.js']]) {
+for (const file of [['js', 'text-safety.js'], ['js', 'secret-shapes.js'], ['js', 'chat', 'sources.js'], ['js', 'model-profile.js'], ['js', 'agent-policy.js'], ['js', 'agent-context.js'], ['js', 'code', 'steps.js'], ['js', 'code', 'git.js'], ['js', 'code', 'outward.js'], ['js', 'code', 'context.js'], ['js', 'code', 'calls.js'], ['platform', 'tauri', 'hashgentic.js']]) {
   vm.runInContext(src(...file), sandbox, { filename: file.at(-1) });
 }
 vm.runInContext(process.argv[2] ? readFileSync(process.argv[2], 'utf8') : src('js', 'code', 'skills.js'), sandbox, { filename: 'skills.js' });
@@ -137,7 +137,7 @@ ok('with none, it says where they go', /None found\. Yours go in \.agents\/skill
 const panel = src('core', 'settings', 'panel.html'), app = src('js', 'app.js'), mode = src('modes', 'code', 'mode.js'), boot = src('boot.js'), rust = read('src-tauri', 'src', 'commands', 'skills.rs');
 ok('it is in the panel, and read again each time the panel is shown', /id="cdrSetSkills"/.test(panel) && /id="cdrSkillRows"/.test(panel) && /window\.HCSkillsPane\?\.refresh\(\);/.test(app));
 ok('read as each run begins, for the conversation\'s start, the request and the tools', /sharedState\.skills = await window\.HCCodeSkills\?\.forRun\(\{ size, light, task, before: sharedState\.skills \}\) \|\| null; if \(.* \|\| sharedState\.skills\?\.changed\) \{/.test(mode) && /, sharedState\.skills\?\.note\]\.filter\(Boolean\)/.test(mode) && /skill: sharedState\.skills\?\.line,/.test(mode) && /\.filter\(window\.HCCodeSkills\?\.only\(sharedState\.skills\) \|\| \(\(\) => true\)\)/.test(mode));
-ok('loaded after the tools, before the pane', boot.indexOf("'/js/code/skills.js'") > boot.indexOf("'/platform/tauri/hashcoder.js'") && boot.indexOf("'/core/settings/skills.js'") > boot.indexOf("'/js/code/skills.js'"));
+ok('loaded after the tools, before the pane', boot.indexOf("'/js/code/skills.js'") > boot.indexOf("'/platform/tauri/hashgentic.js'") && boot.indexOf("'/core/settings/skills.js'") > boot.indexOf("'/js/code/skills.js'"));
 ok('where they are kept is said the same in Rust and in Settings', /PROJECT: &\[&str\] = &\["\.agents\/skills", "skills"\]/.test(rust) && /PERSONAL: &str = "\.agents\/skills"/.test(rust) && /skills or \.agents\/skills folder/.test(panel));
 ok('a page fits what a long run keeps', Number(/PAGE: usize = (\d+) \* 1024/.exec(rust)[1]) * 1024 < 20000);
 

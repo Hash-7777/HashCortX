@@ -2,7 +2,7 @@
 // Plan only: a run that reads, and answers with a plan
 //
 // The strictest of the choices beside the message box (js/code/permissions.js).
-// HashCoder reads and searches the project and answers with what it would do;
+// HashGentic reads and searches the project and answers with what it would do;
 // it changes no file, and runs only the commands on the fixed list of ones
 // that read. Nothing about it is left to the model's word:
 //

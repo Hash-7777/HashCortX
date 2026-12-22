@@ -168,7 +168,7 @@ console.log('\nIt is in the app:');
   const at = boot.indexOf("'/js/local-place.js'");
   ok('the module loads before the client is used and before the chat', at > -1 && at < boot.indexOf("'/js/app.js'"));
   ok('the client reads it for every request', /window\.HCLocalPlace/.test(src('js', 'local-client.js')) && /Object\.assign\(options, P\.options\(\)\)/.test(src('js', 'local-client.js')));
-  ok('no other request to Ollama\'s chat is written outside the client', !/\/api\/chat/.test(src('js', 'app.js') + src('platform', 'tauri', 'hashcoder.js')));
+  ok('no other request to Ollama\'s chat is written outside the client', !/\/api\/chat/.test(src('js', 'app.js') + src('platform', 'tauri', 'hashgentic.js')));
   const pkg = readFileSync(join(here, '..', '..', 'package.json'), 'utf8');
   ok('and this check is part of npm run check', /npm run check:local-place/.test(pkg) && /"check:local-place": "node scripts\/checks\/local-place\.mjs"/.test(pkg));
 }

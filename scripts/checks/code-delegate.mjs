@@ -74,7 +74,7 @@ console.log('Asked for in words:');
   const note = (change) => (has('notOffered') ? D.notOffered({ ...small, ...change }) : 'missing');
   ok('asked for and offered: nothing is added for the model', note({}) === '');
   ok('not asked for: nothing is added', note({ asked: false, on: false }) === '');
-  ok('switched off: the model is told it is the setting, and where it is', /switched off in Settings, HashCoder/.test(note({ on: false })) && /do each part yourself/.test(note({ on: false })), note({ on: false }));
+  ok('switched off: the model is told it is the setting, and where it is', /switched off in Settings, HashGentic/.test(note({ on: false })) && /do each part yourself/.test(note({ on: false })), note({ on: false }));
   ok('not at full size: the model is told so', /full size/.test(note({ size: 'mid' })), note({ size: 'mid' }));
   ok('no project open: the model is told to have one opened', /no project folder is open/.test(note({ project: false })), note({ project: false }));
 }

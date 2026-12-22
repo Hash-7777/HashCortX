@@ -1,8 +1,8 @@
 // ==============================================================
-// platform/tauri/browser.js — HashCoder's link to the person's own Chrome
+// platform/tauri/browser.js — HashGentic's link to the person's own Chrome
 //
 // The commands in src-tauri/src/commands/browser, by name. Settings uses the
-// first six to connect Chrome and keep the site list; HashCoder's browser
+// first six to connect Chrome and keep the site list; HashGentic's browser
 // tool uses the last three for its steps and to stop or end them. Every step
 // is checked against the person's list in Rust before it reaches Chrome.
 //

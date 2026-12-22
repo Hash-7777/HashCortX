@@ -119,7 +119,7 @@ console.log('\nLoad order is a decision, not an accident:');
 // one depends on link order rather than on anything in the rule. Lower the
 // budget as rules are merged into the sheet that owns them.
 // 47, down from 54: styling nothing in the app used was removed.
-// 43, down three: the HashCoder panel's sheet was rewritten to style only
+// 43, down three: the HashGentic panel's sheet was rewritten to style only
 // its own panel.
 // 42, down one: the Virtual OS logo, styled in two sheets, went with the
 // workspace.
@@ -168,12 +168,12 @@ const IMPORTANT_BUDGET = {
   // 77, and modes.css and main.css below down with it: rules for elements
   // that no longer exist were removed, !important and all.
   'css/modals.css': 77,
-  // 8, down from 14: the coding-mode chat look went, which HashCoder hid.
+  // 8, down from 14: the coding-mode chat look went, which HashGentic hid.
   'css/modes.css': 8,
   'modes/sandbox/mode.css': 14,
   // 10, not 11: one was a mention inside a comment.
   'modes/agent-maker/mode.css': 10,
-  // 0, down from 11: the HashCoder panel was redrawn with nothing to overrule.
+  // 0, down from 11: the HashGentic panel was redrawn with nothing to overrule.
   'modes/code/mode.css': 0,
   'modes/systems/mode.css': 6,
   'css/base.css': 8,

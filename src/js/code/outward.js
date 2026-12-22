@@ -109,7 +109,7 @@
 
   // ── A project the person marked private ──────────────────────────────
   //
-  // Settings → HashCoder marks the project open as private: every run on it
+  // Settings → HashGentic marks the project open as private: every run on it
   // then counts as holding private material. Kept per project folder, in
   // this app, never in the project.
 

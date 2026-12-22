@@ -1,5 +1,5 @@
 // ==============================================================
-// The choice of how much HashCoder may do without asking
+// The choice of how much HashGentic may do without asking
 //
 // One small menu beside the box a request is written in: Plan only, Manual,
 // Accept edits or Auto (js/code/permissions.js says what each allows, and the guard holds

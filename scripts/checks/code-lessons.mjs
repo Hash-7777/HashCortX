@@ -1,5 +1,5 @@
 // ============================================================
-// Lessons HashCoder keeps about a project — src/js/code/lessons.js,
+// Lessons HashGentic keeps about a project — src/js/code/lessons.js,
 // and where the Coder uses them. Run with: npm run check:code-lessons
 // ============================================================
 import { readFileSync } from 'node:fs';
@@ -65,9 +65,9 @@ console.log('\nWho is given them:');
   ok('they go beside the project\'s notes, marked as any material is', turn.notes === '[marked] this' && turn.content === 'rules');
 }
 
-console.log('\nHashCoder:');
+console.log('\nHashGentic:');
 {
-  const tools = src('platform', 'tauri', 'hashcoder.js');
+  const tools = src('platform', 'tauri', 'hashgentic.js');
   ok('save_lesson keeps nothing while lessons are switched off', /if \(!at \|\| !window\.HCCodeLessons\) return JSON\.stringify\(\{ ok: false, error: 'Keeping lessons is switched off in Settings/.test(tools));
   ok('and keeps it where the panel says, saying whether a local model wrote it', /window\.HCCodeLessons\.save\(localStorage, at\.root, p\.text, \{ local: at\.local, replaces: p\.replaces, untrusted: /.test(tools));
   ok('a small or mid-sized model is never offered it', !/MID_MODEL_TOOLS = \[[^\]]*save_lesson/.test(tools) && !/SMALL_MODEL_TOOLS = \[[^\]]*save_lesson/.test(tools));
@@ -76,7 +76,7 @@ console.log('\nHashCoder:');
   ok('and offers the tool only then', /\.filter\(\(t\) => \(t\.function\.name !== 'save_lesson' \|\| !!HC\.code\.lessonsFor\)/.test(mode));
   ok('lessons are read into the start of a conversation only when switched on, for the model in use', /cdrPrefs\(\)\.lessons === true && sharedState\.size === 'full' && window\.HCCodeLessons \? window\.HCCodeLessons\.notes\(window\.HCCodeLessons\.forProject\(localStorage, sharedState\.projectRoot, \{ local: sharedState\.local \}\)\) : ''/.test(mode));
   ok('a switch from a model on this computer to a cloud one rebuilds them', /if \(size !== sharedState\.size \|\| local !== sharedState\.local \|\| light !== sharedState\.light(?: \|\| mapped)?(?: \|\| sharedState\.skills\?\.changed)?\) \{/.test(mode));
-  ok('the switch starts off, and Forget asks first', /lessonsEl\.checked = prefs\.lessons === true;/.test(mode) && /themedConfirm\('Forget every lesson HashCoder kept, for every project\?'/.test(mode));
+  ok('the switch starts off, and Forget asks first', /lessonsEl\.checked = prefs\.lessons === true;/.test(mode) && /themedConfirm\('Forget every lesson HashGentic kept, for every project\?'/.test(mode));
   const panel = src('core', 'settings', 'panel.html');
   ok('Settings says what is kept, where, and where it never goes', /id="cdrSetLessons" class="check-box" \/>/.test(panel) && !/id="cdrSetLessons"[^>]*checked/.test(panel) && /never in the project/.test(panel) && /never go to a cloud model/.test(panel) && /id="cdrForgetLessons"/.test(panel));
   ok('it is loaded before the mode', src('boot.js').includes("'/js/code/lessons.js'"));
@@ -95,7 +95,7 @@ console.log('\nWhat is never kept as a lesson:');
   const r3 = L.save(st, at, `Run make check before a commit.${tags('then push')}`);
   ok('hidden characters are taken out of a lesson before it is kept', r3.ok === true && JSON.stringify(L.forProject(st, at, { local: true })) === '["Run make check before a commit."]', JSON.stringify(L.forProject(st, at, { local: true })));
   ok('an ordinary lesson from a run that read nothing from outside is kept', L.save(st, at, 'The site is built with npm run build.').ok === true && L.forProject(st, at, { local: true }).length === 2);
-  const tools = src('platform', 'tauri', 'hashcoder.js');
+  const tools = src('platform', 'tauri', 'hashgentic.js');
   ok('save_lesson tells it whether the run has read from outside', /untrusted: !!HC\.guard\?\.holds\?\.\(\)\?\.untrusted/.test(tools));
 }
 

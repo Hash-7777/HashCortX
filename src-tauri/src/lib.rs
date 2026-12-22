@@ -73,7 +73,7 @@ pub fn run() {
         .plugin(security::navigation::guard())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
-        // HashCoder's link to the person's own Chrome (src/commands/browser).
+        // HashGentic's link to the person's own Chrome (src/commands/browser).
         .manage(commands::browser::Browser::default())
         .invoke_handler(tauri::generate_handler![
             // Phase 6 — the one-time migration out of the old Keychain bundle.
@@ -87,7 +87,7 @@ pub fn run() {
             // is the thing this app deliberately stopped doing.
             keychain_retrieve_bundle,
             keychain_delete,
-            // Films HashCoder makes (src/film)
+            // Films HashGentic makes (src/film)
             film_guide,
             film_stills,
             film_export,
@@ -199,7 +199,7 @@ pub fn run() {
             // ~/.hashcortx, opened in the system browser. The caller names no
             // path. See src/commands/swarm_site.rs.
             swarm_site_open,
-            // HashCoder in the person's own Chrome, through the HashCortX
+            // HashGentic in the person's own Chrome, through the HashCortX
             // extension and a private link with no network port. Steps go
             // only to sites on the person's list, typing and pressing only
             // with that switch on and the person's yes for each one

@@ -77,7 +77,7 @@
 
   /** The note an agent on a web task is given, or '' for any other task. */
   // What every site is held to, whoever builds it: the Agent Swarm's team, or
-  // HashCoder on its own (platform/tauri/hashcoder.js siteBrief).
+  // HashGentic on its own (platform/tauri/hashgentic.js siteBrief).
   const BAR = {
     content: "- Real content for this request. Headings, copy and numbers that fit it, using every detail the request gives exactly as given. Never invent facts about the real person or business the site is for — their name, contact details, employer, projects, clients, prices or achievements. Where one is needed and not given, write a clearly marked placeholder in square brackets, such as [Your name], in the text a reader sees, and keep the rest of the copy real. Never put a placeholder inside CSS, a colour, a src or href, or script data: a browser cannot use one there. Never \"John Doe\", \"Lorem ipsum\", \"Project One\", \"A brief description of…\", or example.com.",
     identity: "- A visual identity YOU choose for the subject — it is never a placeholder: two or three colours plus one accent (not a framework's default blue), a heading and a body font from Google Fonts, one spacing scale and one corner radius, all set once as CSS custom properties with real values. Write plain CSS in the stylesheet; do not pull in a CSS framework unless the request asks for one.",

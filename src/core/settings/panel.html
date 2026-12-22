@@ -24,9 +24,9 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="8" height="6" rx="1.5"/><rect x="13" y="14" width="8" height="6" rx="1.5"/><path d="M7 10v2.5a2 2 0 0 0 2 2h4"/><path d="M17 14v-2.5a2 2 0 0 0-2-2h-4"/></svg>
         <span>Connections</span>
       </button>
-      <button class="srail-item" id="stab-hashcoder">
+      <button class="srail-item" id="stab-hashgentic">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-        <span>HashCoder</span>
+        <span>HashGentic</span>
       </button>
       <button class="srail-item" id="stab-memory">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3V6"/><path d="M4.5 12c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3"/></svg>
@@ -56,7 +56,7 @@
       </div>
 
       <div class="field">
-        <label>Free a local model's memory after <span class="field-note">How long a model stays loaded once you stop using it. Shorter frees memory sooner; longer answers your next message without loading it again. A step that takes longer than this, such as a long test run, loads the model again. Left to Ollama, a HashCoder run or an agent keeps it 15 minutes between steps.</span></label>
+        <label>Free a local model's memory after <span class="field-note">How long a model stays loaded once you stop using it. Shorter frees memory sooner; longer answers your next message without loading it again. A step that takes longer than this, such as a long test run, loads the model again. Left to Ollama, a HashGentic run or an agent keeps it 15 minutes between steps.</span></label>
         <select class="control" id="localKeepAlive"></select>
       </div>
 
@@ -103,7 +103,7 @@
       <div class="field">
         <label class="check-row">
           <input type="checkbox" id="typingOn" class="check-box" checked />
-          <span><b>Suggest what I type</b> <span class="field-note">Faint text in the message boxes: the rest of a phrase you typed before in that box, and in Chats, HashCoder and the ERP agent a likely answer when a reply asks something. The arrow key takes it; nothing is sent by itself. What you typed before is kept on this computer only, and never a message that looks like it holds a key.</span></span>
+          <span><b>Suggest what I type</b> <span class="field-note">Faint text in the message boxes: the rest of a phrase you typed before in that box, and in Chats, HashGentic and the ERP agent a likely answer when a reply asks something. The arrow key takes it; nothing is sent by itself. What you typed before is kept on this computer only, and never a message that looks like it holds a key.</span></span>
         </label>
       </div>
 
@@ -130,7 +130,7 @@
       <div class="field">
         <label class="check-row">
           <input type="checkbox" id="swarmPhotos" class="check-box" checked />
-          <span><b>Find real photos for websites</b> <span class="field-note">The Agent Swarm, and HashCoder when it builds a site, search Openverse for openly licensed photos using a few words about the subject. HashCoder asks before each search. Off, or with Local only on, sites draw their images instead.</span></span>
+          <span><b>Find real photos for websites</b> <span class="field-note">The Agent Swarm, and HashGentic when it builds a site, search Openverse for openly licensed photos using a few words about the subject. HashGentic asks before each search. Off, or with Local only on, sites draw their images instead.</span></span>
         </label>
       </div>
 
@@ -217,7 +217,7 @@
           <div class="lm-step-body">
             <p>Close this window and choose your model in the picker at the top. Local models
               are listed above the cloud ones.</p>
-            <p>They work in <b>Chat</b>, <b>HashCoder</b>, <b>Swarm</b>, <b>Forge</b> and the
+            <p>They work in <b>Chat</b>, <b>HashGentic</b>, <b>Swarm</b>, <b>Forge</b> and the
               knowledge base. With one downloaded, the whole app runs with the network off,
               except the Python sandbox, which fetches its runtime the first time you use it.</p>
             <p class="lm-note">A smaller model that fits in memory beats a larger one that
@@ -249,7 +249,7 @@ setx OLLAMA_KV_CACHE_TYPE q8_0</code>
             </div>
             <p class="lm-note">HashCortx also picks the window for each request so the model
               stays on the graphics chip where it can, and keeps it loaded between the steps
-              of a HashCoder run unless you choose a time under <b>General</b>.</p>
+              of a HashGentic run unless you choose a time under <b>General</b>.</p>
           </div>
         </li>
       </ol>
@@ -500,18 +500,18 @@ setx OLLAMA_KV_CACHE_TYPE q8_0</code>
       <div id="connList" class="conn-list"></div>
     </div>
 
-    <!-- HashCoder pane (hidden by default). What the coding agent's own panel
+    <!-- HashGentic pane (hidden by default). What the coding agent's own panel
          does not need on screen every day. -->
-    <div id="hashcoderPane" style="display:none" class="modal-body settings-pane" hidden>
+    <div id="hashgenticPane" style="display:none" class="modal-body settings-pane" hidden>
       <div class="field">
         <div class="mem-blurb">
-          How HashCoder, the coding agent, works. Its own panel keeps only what you use every day: the conversation, your files and the model.
+          How HashGentic, the coding agent, works. Its own panel keeps only what you use every day: the conversation, your files and the model.
         </div>
       </div>
 
       <div class="set-sec">How it works</div>
       <div class="field">
-        <div class="field-note">The model is chosen in the HashCoder bar. Models smaller than 7B often stop early or skip steps; use 7B or larger for real work.</div>
+        <div class="field-note">The model is chosen in the HashGentic bar. Models smaller than 7B often stop early or skip steps; use 7B or larger for real work.</div>
         <details class="set-more" id="cdrWindowsSpeed">
           <summary>On Windows: faster installs, builds and tests</summary>
           <ul>
@@ -540,7 +540,7 @@ setx OLLAMA_KV_CACHE_TYPE q8_0</code>
       <div class="field">
         <label class="check-row">
           <input type="checkbox" id="cdrSetProve" class="check-box" checked />
-          <span><b>Prove changes before finishing</b> <span class="field-note">After changing code, HashCoder is sent back to run the project's own tests. What was checked is said under each answer either way.</span></span>
+          <span><b>Prove changes before finishing</b> <span class="field-note">After changing code, HashGentic is sent back to run the project's own tests. What was checked is said under each answer either way.</span></span>
         </label>
         <details class="set-more">
           <summary>What gets checked</summary>
@@ -584,7 +584,7 @@ setx OLLAMA_KV_CACHE_TYPE q8_0</code>
       <div class="field">
         <label class="check-row">
           <input type="checkbox" id="cdrSetSkills" class="check-box" checked />
-          <span><b>Use skills</b> <span class="field-note">A skill is a guide for one kind of work, in a folder with a SKILL.md. HashCoder loads one when a task calls for it, or when you name it. <span id="cdrSkillRows"></span></span></span>
+          <span><b>Use skills</b> <span class="field-note">A skill is a guide for one kind of work, in a folder with a SKILL.md. HashGentic loads one when a task calls for it, or when you name it. <span id="cdrSkillRows"></span></span></span>
         </label>
         <details class="set-more">
           <summary>Where skills are kept, and what is sent</summary>
@@ -614,20 +614,20 @@ setx OLLAMA_KV_CACHE_TYPE q8_0</code>
       <div class="field">
         <label class="check-row">
           <input type="checkbox" id="cdrSetMemory" class="check-box" />
-          <span><b>Use my long-term memory</b> <span class="field-note">Off: HashCoder saves nothing you tell it to Memory and sends nothing from it. On: what you write may be saved there, and up to four remembered facts that match a request go with it, to whichever model runs it, cloud ones included.</span></span>
+          <span><b>Use my long-term memory</b> <span class="field-note">Off: HashGentic saves nothing you tell it to Memory and sends nothing from it. On: what you write may be saved there, and up to four remembered facts that match a request go with it, to whichever model runs it, cloud ones included.</span></span>
         </label>
       </div>
       <div class="field" id="cdrKb">
         <label class="check-row">
           <input type="checkbox" id="cdrKbState" class="check-box" />
-          <span><b>Use my knowledge base</b> <span class="field-note">The same switch as in Agents: while it is on, HashCoder can look up your documents</span></span>
+          <span><b>Use my knowledge base</b> <span class="field-note">The same switch as in Agents: while it is on, HashGentic can look up your documents</span></span>
         </label>
         <div class="field-note" id="cdrKbRows"></div>
       </div>
       <div class="field">
         <label class="check-row">
           <input type="checkbox" id="cdrSetTerminal" class="check-box" />
-          <span><b>Show the terminal when HashCoder opens</b> <span class="field-note">The terminal button in its bar opens it at any time</span></span>
+          <span><b>Show the terminal when HashGentic opens</b> <span class="field-note">The terminal button in its bar opens it at any time</span></span>
         </label>
       </div>
 
@@ -636,7 +636,7 @@ setx OLLAMA_KV_CACHE_TYPE q8_0</code>
 
       <div class="set-sec">Records</div>
       <div class="field">
-        <div class="field-note">What HashCoder did, step by step, and what it was allowed to do.</div>
+        <div class="field-note">What HashGentic did, step by step, and what it was allowed to do.</div>
         <div class="host-row">
           <button class="ghost set-btn" type="button" id="cdrAuditBtn">Audit log</button>
           <button class="ghost set-btn" type="button" id="cdrTraceBtn">Execution trace</button>
@@ -646,7 +646,7 @@ setx OLLAMA_KV_CACHE_TYPE q8_0</code>
 
       <div class="set-sec">Permissions</div>
       <div class="field">
-        <div class="field-note">What you allowed for this session. After a reset, HashCoder asks again before any change or command. How much it may do without asking is chosen with the menu beside the Run button: Manual, Accept edits or Auto.</div>
+        <div class="field-note">What you allowed for this session. After a reset, HashGentic asks again before any change or command. How much it may do without asking is chosen with the menu beside the Run button: Manual, Accept edits or Auto.</div>
         <div class="host-row">
           <button class="ghost set-btn set-btn-danger" type="button" id="cdrResetPermsBtn">Reset permissions</button>
         </div>
@@ -661,7 +661,7 @@ setx OLLAMA_KV_CACHE_TYPE q8_0</code>
           <span id="memCountBadge" class="field-note">0 facts</span>
         </label>
         <div class="mem-blurb">
-          Stored only on this computer. While it is on, facts are saved from what you write and the ones that match are sent with your chats and agents, to local and cloud models alike. HashCoder uses it only when its own switch is on. Edit, export, or wipe at any time.
+          Stored only on this computer. While it is on, facts are saved from what you write and the ones that match are sent with your chats and agents, to local and cloud models alike. HashGentic uses it only when its own switch is on. Edit, export, or wipe at any time.
         </div>
         <label class="check-row">
           <input type="checkbox" id="memOnToggle" class="check-box" checked />

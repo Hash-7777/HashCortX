@@ -1,5 +1,5 @@
 // ==============================================================
-// TVs: the tool HashCoder uses a TV on the home network with
+// TVs: the tool HashGentic uses a TV on the home network with
 //
 // "Turn the TV down", "open the films app on the living room TV": one tool,
 // tv, finds the TVs that answer on this network and does one thing at a time
@@ -16,7 +16,7 @@
 // program about TV shows is being written. What a TV calls itself and its apps
 // is text from someone else, and is handed on as that.
 //
-// Loaded after platform/tauri/hashcoder.js, before the Coder mode.
+// Loaded after platform/tauri/hashgentic.js, before the Coder mode.
 // Published as window.HCCodeTv. Checked by scripts/checks/code-tv.mjs.
 // ==============================================================
 (function () {

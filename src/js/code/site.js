@@ -1,5 +1,5 @@
 // ==============================================================
-// A site HashCoder changed, read the way a browser would read it
+// A site HashGentic changed, read the way a browser would read it
 //
 // A model cannot see the page it builds. It can finish a site whose
 // sections never appear, whose menu never opens, or whose page points at a

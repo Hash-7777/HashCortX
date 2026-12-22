@@ -143,8 +143,8 @@ console.log('\nThis repository\'s own files:');
   ok('patch.js: its functions', ['applyEdits', 'linesWindow', 'isLong', 'wholeRewrite'].every((n) => patch.has(n)), [...patch].slice(0, 12).join(' '));
   const fs = names('src-tauri/src/commands/fs.rs', 'rs');
   ok('fs.rs: its commands and types', ['fs_grep', 'guard_agent_path', 'resolve_for_containment', 'GrepMatch', 'DirEntry'].every((n) => fs.has(n)), [...fs].slice(0, 12).join(' '));
-  const coder = names('src/platform/tauri/hashcoder.js', 'js');
-  ok('hashcoder.js: its tool methods', ['readFile', 'writeFile', 'readQuietly', 'patchFile'].every((n) => coder.has(n)), [...coder].slice(0, 12).join(' '));
+  const coder = names('src/platform/tauri/hashgentic.js', 'js');
+  ok('hashgentic.js: its tool methods', ['readFile', 'writeFile', 'readQuietly', 'patchFile'].every((n) => coder.has(n)), [...coder].slice(0, 12).join(' '));
   const every = ['src/js/app.js', 'src/modes/code/mode.js', 'src/platform/tauri/guard.js'].map((f) => M.definitions(src(...f.slice(4).split('/')), 'js'));
   ok('no keyword is ever read as a name in the largest files', every.flat().every((d) => !['if', 'for', 'while', 'switch', 'catch', 'return', 'function'].includes(d.name)));
 }
@@ -321,7 +321,7 @@ console.log('\nOn the next conversation, only what changed is read again:');
   ok(`no more than ${M.MOST_KEPT} projects are kept`, (() => { const c = new Map(); for (let i = 0; i < M.MOST_KEPT + 2; i++) c.set(`/x${i}`, new Map()); M.keepWithin(c); return c.size === M.MOST_KEPT && !c.has('/x0'); })());
 }
 
-console.log('\nHashCoder:');
+console.log('\nHashGentic:');
 {
   const mode = src('modes', 'code', 'mode.js');
   ok('the trace says how many files were read and how many were unchanged since last time', /\$\{sharedState\.codeMap\.read\} files read\$\{sharedState\.codeMap\.unchanged \? `, \$\{sharedState\.codeMap\.unchanged\} unchanged since last time` : ''\}/.test(mode));
@@ -335,7 +335,7 @@ console.log('\nHashCoder:');
     /sharedState\.codeMap\?\.root !== sharedState\.projectRoot \? '' : \[sharedState\.size === 'full' \? window\.HCCodeMap\.notes\(sharedState\.codeMap\.ranked, \{ local: sharedState\.local, drop: window\.HCCodeLessons\?\.looksPrivate \}\) :/.test(mode));
   ok('the Symbols list is read through it, whole and without asking', /window\.HCCodeMap\.definitions\(await HC\.code\.readQuietly\(f\.path\), lang\)/.test(mode) && /window\.HCCodeMap\.langOf\(f\.name\)/.test(mode));
   ok('with no second set of patterns of its own', !/SYMBOL_PATTERNS|SYMBOL_EXT_MAP/.test(mode));
-  const tools = src('platform', 'tauri', 'hashcoder.js');
+  const tools = src('platform', 'tauri', 'hashgentic.js');
   ok('a quiet listing asks the same check', /async listQuietly\(path\) \{\n\s+if \(!\(await HC\.guard\.allowedWithoutAsking\('list', path\)\)\) throw new Error/.test(tools) && /listQuietly[\s\S]{0,200}HC\.invoke\('fs_list_dir', \{ path \}\)/.test(tools));
   ok('a quiet read asks the guard\'s check that never asks, and reads the whole file', /async readQuietly\(path\) \{\n\s+if \(!\(await HC\.guard\.allowedWithoutAsking\('read', path\)\)\) throw new Error/.test(tools) && /readQuietly[\s\S]{0,300}HC\.invoke\('fs_read_file', \{ path \}\)/.test(tools));
   const boot = src('boot.js');

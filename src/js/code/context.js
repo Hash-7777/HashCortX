@@ -1,5 +1,5 @@
 // ==============================================================
-// What HashCoder tells a model beside the person's words
+// What HashGentic tells a model beside the person's words
 //
 // The instructions stay the same for every request of a conversation. A
 // provider, or a model on this computer, can reuse the work of reading the
@@ -109,7 +109,7 @@
   /**
    * The titles of the latest commits in a HEAD log, newest first, each once,
    * or []. `drop` is asked about each title and whatever it answers true for
-   * is left out: HashCoder passes the test for keys and email addresses.
+   * is left out: HashGentic passes the test for keys and email addresses.
    */
   function recentCommits(log, drop = null) {
     const refuse = typeof drop === 'function' ? drop : () => false;

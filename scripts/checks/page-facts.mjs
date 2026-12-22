@@ -4,8 +4,8 @@
 // Loads the REAL src/js/page-facts.js and holds what it takes from a page
 // (title, pictures, logo, colours, contact details, its other pages, all
 // with absolute addresses), what it leaves out, and how it reads
-// DuckDuckGo's plain results page. Then drives HashCoder's fetch_url and
-// web_search through the real platform/tauri/hashcoder.js with the network
+// DuckDuckGo's plain results page. Then drives HashGentic's fetch_url and
+// web_search through the real platform/tauri/hashgentic.js with the network
 // stood in for. The business is invented; its number is in the range kept
 // for fiction.
 //
@@ -89,7 +89,7 @@ console.log('\nDuckDuckGo\'s plain results page:');
   ok('a page with no results gives none', F.searchResults('<html>nothing</html>').length === 0);
 }
 
-console.log('\nHashCoder reads a page and searches through it:');
+console.log('\nHashGentic reads a page and searches through it:');
 {
   const fetched = [];
   const asked = [];
@@ -104,7 +104,7 @@ console.log('\nHashCoder reads a page and searches through it:');
     tavilyReady: () => false,
   };
   sandbox.fetch = async () => { throw new Error('no network in a check'); };
-  vm.runInContext(src('platform', 'tauri', 'hashcoder.js'), sandbox, { filename: 'hashcoder.js' });
+  vm.runInContext(src('platform', 'tauri', 'hashgentic.js'), sandbox, { filename: 'hashgentic.js' });
   const tool = (name) => sandbox.HC.code.TOOL_DEFINITIONS.find((t) => t.name === name);
   const out = JSON.parse(await tool('fetch_url').fn({ url: BASE }));
   ok('fetch_url asks first, then gives the text with the title, pictures, logo, colours, contact and links', asked[0] === `fetch ${BASE}` && out.title === 'Lantern Lane Pharmacy & Clinic' && out.images.length > 3 && out.logos[0] && out.colours[0] === '#1f6f5c' && out.contact.phones[0] === '+44 20 7946 0123' && out.links.length >= 2 && /Call us on/.test(out.text) && /the site's own/.test(out.note));
@@ -121,13 +121,13 @@ console.log('\nHashCoder reads a page and searches through it:');
   const walled = JSON.parse(await tool('fetch_url').fn({ url: 'https://www.linkedin.com/in/someone-made-up/' }));
   sandbox._H.fetchPage = fp0;
   ok('a page the site refused is an error, never text: for a professional network, that it shows pages only to people signed in, and the honest ways round', !('text' in walled) && /signed in/.test(walled.error) && /Save to PDF/.test(walled.error), walled.error);
-  ok('app.js hands HashCoder the reason a page was refused, and chat says it in the same words', /return raw \? \{ refused: String\(out\?\.reason \|\| ''\), status: Number\(out\?\.status\) \|\| 0 \} : null;/.test(src('js', 'app.js')) && /if \(!text\) return \{ error: HCPageText\.unreadNote\(url\) \};/.test(src('js', 'app.js')));
+  ok('app.js hands HashGentic the reason a page was refused, and chat says it in the same words', /return raw \? \{ refused: String\(out\?\.reason \|\| ''\), status: Number\(out\?\.status\) \|\| 0 \} : null;/.test(src('js', 'app.js')) && /if \(!text\) return \{ error: HCPageText\.unreadNote\(url\) \};/.test(src('js', 'app.js')));
   const found = JSON.parse(await tool('web_search').fn({ query: 'Lantern Lane Pharmacy' }));
   ok('web_search without a key reads DuckDuckGo\'s results through the same reader, after asking', found.source === 'duckduckgo' && found.results[0].url === BASE && asked.includes('fetch https://html.duckduckgo.com/html/') && /fetch_url/.test(found.note));
   const fd = tool('fetch_url'), ws = tool('web_search');
   ok('the tools say so to the model', /pictures with their addresses/.test(fd.description) && /offset/.test(JSON.stringify(fd.parameters)) && /DuckDuckGo's results/.test(ws.description) && /business, place, person or topic/.test(ws.description));
   const boot = src('boot.js');
-  ok('it loads before app.js and HashCoder', boot.indexOf("'/js/page-facts.js'") > 0 && boot.indexOf("'/js/page-facts.js'") < boot.indexOf("'/js/app.js'"));
+  ok('it loads before app.js and HashGentic', boot.indexOf("'/js/page-facts.js'") > 0 && boot.indexOf("'/js/page-facts.js'") < boot.indexOf("'/js/app.js'"));
   const app = src('js', 'app.js');
   ok('app.js hands over the page as it came, through the same checked reader', /async function fetchUrl\(url, \{ raw = false \} = \{\}\)/.test(app) && /if \(out\?\.ok\) return raw \? \{ html: String\(out\.text \|\| ''\), url: out\.finalUrl \|\| url \} : HCPageText\.stripHtml\(out\.text\);/.test(app) && /fetchPage: \(url\) => fetchUrl\(url, \{ raw: true \}\),/.test(app));
   ok('this check is part of npm run check', /npm run check:page-facts\b/.test(readFileSync(join(here, '..', '..', 'package.json'), 'utf8')));

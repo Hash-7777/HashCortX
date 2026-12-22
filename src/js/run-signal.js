@@ -1,5 +1,5 @@
 // ==============================================================
-// The run signal: one line for a HashCoder run
+// The run signal: one line for a HashGentic run
 //
 // The phases on the rail (js/run-view.js) say what a run did, one phase at a
 // time; nothing said the run's shape at a glance. This is one line across

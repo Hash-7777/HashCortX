@@ -2,7 +2,7 @@
 // A tool call, put right before it runs — checks
 //
 // Loads the REAL src/js/code/calls.js, src/js/agent-policy.js and the
-// HashCoder tools (src/platform/tauri/hashcoder.js), and holds that an
+// HashGentic tools (src/platform/tauri/hashgentic.js), and holds that an
 // argument under another usual name reaches the tool, that a call missing
 // what it needs is answered with the call written right, that a call is not
 // made again the way it already failed, that a read of what has not changed
@@ -26,7 +26,7 @@ sandbox.HC = {};
 vm.createContext(sandbox);
 vm.runInContext(src('js', 'code', 'calls.js'), sandbox, { filename: 'calls.js' });
 vm.runInContext(src('js', 'agent-policy.js'), sandbox, { filename: 'agent-policy.js' });
-vm.runInContext(src('platform', 'tauri', 'hashcoder.js'), sandbox, { filename: 'hashcoder.js' });
+vm.runInContext(src('platform', 'tauri', 'hashgentic.js'), sandbox, { filename: 'hashgentic.js' });
 const C = sandbox.HCCodeCalls;
 const P = sandbox.HCAgentPolicy;
 const tools = sandbox.HC.code.toolList();
@@ -242,7 +242,7 @@ console.log('\nA real run played through it: a folder asked for, no project open
 
 console.log('\nThe loop:');
 {
-  const mode = (src('modes', 'code', 'mode.js') + '\n' + src('js', 'agent-loop.js'))   /* HashCoder: the mode and its loop */;
+  const mode = (src('modes', 'code', 'mode.js') + '\n' + src('js', 'agent-loop.js'))   /* HashGentic: the mode and its loop */;
   ok('arguments are put right before the call is saved to the conversation', /c\.arguments = window\.HCCodePaths\.argsFromRoot\(window\.HCCodeCalls\.normalize\(c\.arguments, schemaOf\(c\.name\)\)\.args, sharedState\.projectRoot\)/.test(mode)
     && mode.indexOf('window.HCCodeCalls.normalize(') < mode.indexOf('H.appendAssistantToolCallTurn(messages, turn.content, turn.tool_calls, { thinking: turn.thinking, from: turn.thinkingFrom })', mode.indexOf('async function agentLoop')));
   ok('a repeat is answered from what the model is sent, whole, and a call missing what it needs, never a connected system\'s, is refused', /const early = \(!o\.scope && window\.HCCodePlanOnly\?\.refuse\(call\)\) \|\| window\.HCCodePrivate\?\.refuse\(call, \{[^}]*\}\) \|\| \(back && \{ ok: back\.ok, result: back\.text \}\) \|\| asked\.before\(call, \(id, text\) => compressHistory\(messages\)\.some\(\(m\) => m\.role === 'tool' && m\.tool_call_id === id && m\.content === text\), window\.HCMcp\?\.systemOf\?\.\(call\.name\) \? null : schemaOf\(call\.name\)\) \|\| /.test(mode));

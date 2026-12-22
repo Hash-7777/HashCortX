@@ -1,9 +1,9 @@
 /* ================================================================
-   HashCoder — the coding agent's panel
+   HashGentic — the coding agent's panel
 
    One bar, the conversation in the middle, the files on the left. History,
    the terminal and the execution trace open over the conversation when asked
-   for; everything used less often is in Settings, under HashCoder.
+   for; everything used less often is in Settings, under HashGentic.
 
    Drawn from the app's own tokens (css/vars.css), so it follows the theme:
    type, space and hairlines, flat controls, one accent.
@@ -286,7 +286,7 @@ body.coder-mode #app { display: none; }
 .cdr-lightbox-close:hover { border-color: var(--cdr-text-muted); }
 .cdr-lightbox-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* What HashCoder did and said. */
+/* What HashGentic did and said. */
 .cdr-msg.assistant { display: flex; flex-direction: column; gap: 8px; }
 .cdr-msg-role { color: var(--cdr-text-muted); font-size: 11.5px; letter-spacing: 0.04em; }
 .cdr-msg.boss .cdr-msg-role { color: var(--accent-2); }
@@ -692,7 +692,7 @@ body.coder-mode #app { display: none; }
 .cdr-run-btn:hover { background: var(--accent); border-color: var(--accent); filter: brightness(1.08); }
 .cdr-stop-btn { border: 1px solid var(--danger); background: transparent; color: var(--danger); }
 .cdr-input-actions { display: flex; align-items: center; gap: 6px; }
-/* How much HashCoder may do without asking: a small menu, quiet until hovered. */
+/* How much HashGentic may do without asking: a small menu, quiet until hovered. */
 .cdr-perm {
   height: 30px; max-width: 140px; padding: 0 6px; border: 1px solid transparent; border-radius: var(--radius-sm);
   background: transparent; color: var(--cdr-text-dim); font: inherit; font-size: 12px; cursor: pointer;

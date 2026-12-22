@@ -2,7 +2,7 @@
 // Messages sent while a model is working
 //
 // A message typed while a reply was being written was refused in chat, sent
-// on top of the running request in Finance, and in HashCoder it started a
+// on top of the running request in Finance, and in HashGentic it started a
 // new run, which stopped the one at work and threw its answer away.
 //
 // Now a message sent while a workspace is busy waits in a queue shown just
@@ -12,7 +12,7 @@
 //
 //   · where a reply is written in one go (chat, the ERP agent, Finance, 3D
 //     Forge), the queue is sent as one message when the reply finishes;
-//   · where a run takes several steps (HashCoder, and a chat agent on the
+//   · where a run takes several steps (HashGentic, and a chat agent on the
 //     shared loop, which says so in the queue while it runs: setWhen), the
 //     queue is handed to the model at the next step, after the results it is
 //     waiting for, so the run takes it into account without starting again
@@ -26,13 +26,13 @@
 // messages are sent as one, in the order they were written, so one reply
 // answers them all. What was attached when a message was sent waits with
 // it, shown on its row, and goes with it: sent with it, read with it at
-// HashCoder's next step, and back in the box with it when it is taken back
+// HashGentic's next step, and back in the box with it when it is taken back
 // or the work is stopped; the workspace says how its attachments are taken
 // out of the box and put back (`attachments`).
 //
 // "Send now", or Ctrl+Enter (Cmd+Enter on a Mac) while the work goes on,
 // does not wait. What is under way is cut where it does least harm, which
-// is the workspace's to say (`interrupt`): HashCoder drops only the step
+// is the workspace's to say (`interrupt`): HashGentic drops only the step
 // the model is still writing, and reads the message at once, its finished
 // steps and a command still running left as they are; where a reply is
 // written in one go, it stops where it has got to and is kept as written,

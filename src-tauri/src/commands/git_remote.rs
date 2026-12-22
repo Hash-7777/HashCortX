@@ -18,7 +18,7 @@
 // already unlocked), with no terminal to ask in, and the settings named like
 // a secret left out. The model never sees a credential; neither does the
 // page. The question the person answered before this showed where the code
-// goes, the branch and the commits (platform/tauri/hashcoder.js gitRemote,
+// goes, the branch and the commits (platform/tauri/hashgentic.js gitRemote,
 // asked every time).
 //
 // JS call: invoke("git_remote_run", { verb, remote, branch, cancelKey })

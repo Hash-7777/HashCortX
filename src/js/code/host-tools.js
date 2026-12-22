@@ -1,7 +1,7 @@
 // ==============================================================
 // Which programs this computer has, said to the model in one line
 //
-// A model was told the system (platform, shell, separator: hashcoder.js
+// A model was told the system (platform, shell, separator: hashgentic.js
 // platformLine) and not which programs were installed, so it found out by
 // running one and reading the error, a step each time, most often on Windows
 // where `rg`, `make` and `python3` are seldom there. Once a session the app

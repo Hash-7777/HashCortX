@@ -1,7 +1,7 @@
 // ==============================================================
 // The commands that worked in a project — checks
 //
-// Loads the real src/js/code/worked.js and holds what HashCoder writes down
+// Loads the real src/js/code/worked.js and holds what HashGentic writes down
 // by itself, from its own record of a run, about how a project is tested
 // and built on this computer: only checks that passed, never a command that
 // names a place on the disk or a home folder, a few per project and system,

@@ -1,5 +1,5 @@
 // ==============================================================
-// The preview: what a HashCoder run will do, shown before it starts
+// The preview: what a HashGentic run will do, shown before it starts
 //
 // Loads the real src/js/code/preview.js and holds when the card is shown
 // (the setting "Show me the plan first": Never, Big tasks, Always), what it
@@ -67,7 +67,7 @@ ok('each step brings its plan up to date, and the first change folds it to one l
 ok('the card becomes the brief: once the brief is drawn, its asks are said there and not twice; the brief goes under the card', /card\.classList\.toggle\('has-brief', !!contentEl\.querySelector\('\.cdr-brief'\)\);/.test(preview) && /\.cdr-preview\.has-brief \.cdr-preview-asks \{ display: none; \}/.test(css) && /contentEl\.insertBefore\(box, top \? top\.nextSibling : contentEl\.firstChild\)/.test(view));
 ok('...and while it waits for Start, the card alone says it: the brief under it is hidden until it starts', /card\.classList\.add\('is-waiting'\);/.test(preview) && /\.cdr-preview\.is-waiting ~ \.cdr-brief \{ display: none; \}/.test(css) && (preview.match(/card\.classList\.remove\('is-waiting'\)/g) || []).length === 2);
 ok('...and nothing turns while it waits: the phase mark stands still until Start', /\.cdr-msg\.running \.cdr-preview\.is-waiting ~ \.cdr-steps \.cdr-phase\.now \.cdr-reticle svg \{ animation: none; \}/.test(css));
-ok('Settings has the choice, kept with HashCoder\'s other settings', /id="cdrSetPreview"/.test(src('core', 'settings', 'panel.html')) && /window\.HCCodePreview\?\.wire\(\$\('cdrSetPreview'\), prefs\.preview, \(v\) => cdrSavePrefs\(\{ preview: v \}\)\);/.test(mode));
+ok('Settings has the choice, kept with HashGentic\'s other settings', /id="cdrSetPreview"/.test(src('core', 'settings', 'panel.html')) && /window\.HCCodePreview\?\.wire\(\$\('cdrSetPreview'\), prefs\.preview, \(v\) => cdrSavePrefs\(\{ preview: v \}\)\);/.test(mode));
 ok('nothing in it moves', !/\.cdr-preview[^{]*\{[^}]*(?:animation|transition)(?!: none)/.test(css));
 const boot = src('boot.js');
 ok('it is loaded after the run view and before the modes', boot.indexOf("'/js/code/preview.js'") > boot.indexOf("'/js/run-view.js'") && boot.indexOf("'/js/code/preview.js'") < boot.indexOf("'/modes/boot.js'"));

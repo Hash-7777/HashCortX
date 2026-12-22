@@ -33,7 +33,7 @@ HashCortX/
 │   │   │                            mode.css and panel.html)
 │   │   ├── systems/          3,242  ERP: the system full screen, and its agent
 │   │   ├── agent-maker/      2,463  chain / vote / failover
-│   │   ├── code/             2,141  HashCoder: what its agent loop shows, its
+│   │   ├── code/             2,141  HashGentic: what its agent loop shows, its
 │   │   │                            finishing checks, what it hands the loop
 │   │   ├── finance/          2,360  financial document analysis
 │   │   └── sandbox/            547  security scanner
@@ -47,7 +47,7 @@ HashCortX/
 │   │   │              + private-project.js (the open project
 │   │   │              marked private)
 │   │   │              + browser-pane.js (Chrome and the sites
-│   │   │              HashCoder may use, under HashCoder)
+│   │   │              HashGentic may use, under HashGentic)
 │   │   │              + model-temperature.js (each model's
 │   │   │              recommended temperature)
 │   │   │              + sub-agents.js (the switch for sub-agents,
@@ -182,7 +182,7 @@ HashCortX/
 │   │   │                            as it did, with marks where the app
 │   │   │                            checked in, you added a message or a step
 │   │   │                            failed
-│   │   ├── agent-loop.js       372  the HashCoder agent loop, from a request
+│   │   ├── agent-loop.js       372  the HashGentic agent loop, from a request
 │   │   │                            to its answer, with no screen of its own:
 │   │   │                            what it shows and needs is handed in, and
 │   │   │                            the sub-agents a strong model may start
@@ -271,7 +271,7 @@ HashCortX/
 │   │   │                            answer closes with, added by the app, and the
 │   │   │                            record a reply's view of an agent's work is
 │   │   │                            drawn from, written from its steps, and
-│   │   │                            where the conversations of Chats, HashCoder
+│   │   │                            where the conversations of Chats, HashGentic
 │   │   │                            and 3D Forge are kept (IndexedDB, moved
 │   │   │                            across once from localStorage, read back
 │   │   │                            before the old copy goes)
@@ -282,7 +282,7 @@ HashCortX/
 │   │   │                            both generations, the ready-made ones and
 │   │   │                            how a key is presented, the connections
 │   │   │                            with their Settings section, what the
-│   │   │                            HashCoder and a Swarm run are offered of them,
+│   │   │                            HashGentic and a Swarm run are offered of them,
 │   │   │                            and reading a system's records, which the
 │   │   │                            ERP and Finance share
 │   │   ├── typing/             407  suggestions in the message boxes: a likely
@@ -290,7 +290,7 @@ HashCortX/
 │   │   │                            phrase typed before in that box, kept on
 │   │   │                            this computer, and the faint layer over the
 │   │   │                            box that draws them
-│   │   ├── code/             12,619  HashCoder: terminal colour, export, file names,
+│   │   ├── code/             12,619  HashGentic: terminal colour, export, file names,
 │   │   │                            patch_file's text work and numbered reads,
 │   │   │                            the line endings a new file takes from
 │   │   │                            the project,
@@ -424,9 +424,9 @@ HashCortX/
 │   └── platform/
 │       ├── index.js                 detects browser vs Tauri
 │       └── tauri/
-│           ├── hashcoder.js         HC.code.* file and shell tools, the list
+│           ├── hashgentic.js        HC.code.* file and shell tools, the list
 │           │                        of them a model is offered, and how
-│           │                        HashCoder is set up for a model's size
+│           │                        HashGentic is set up for a model's size
 │           ├── guard.js             HC.guard.request() permission dialog, and
 │           │                        the check that never asks, for what the
 │           │                        app reads on its own
@@ -434,7 +434,7 @@ HashCortX/
 │           │                        and, for Redo, an undone change again
 │           ├── provider-bridge.js   the three providers a web page cannot call,
 │           │                        sent by the app and read back as a Response
-│           ├── browser.js           HashCoder's link to the person's own Chrome,
+│           ├── browser.js           HashGentic's link to the person's own Chrome,
 │           │                        nine commands by name
 │           └── keychain.js          API key bundle (localStorage, see SECURITY.md)
 │
@@ -487,9 +487,9 @@ HashCortX/
 │   │   │   ├── usage_log.rs   142   appends token counts to usage.jsonl
 │   │   │   ├── notch.rs       201   HashNotch live-activity ping
 │   │   │   ├── audit.rs       231   append-only audit log, bounded
-│   │   │   └── browser/              HashCoder in the person's own Chrome:
+│   │   │   └── browser/              HashGentic in the person's own Chrome:
 │   │   │       ├── mod.rs     239   the four messages the extension sends,
-│   │   │       │                    and the commands Settings and HashCoder use
+│   │   │       │                    and the commands Settings and HashGentic use
 │   │   │       ├── helper.rs   72   what Chrome starts: passes messages, no window
 │   │   │       ├── link.rs    281   the private link: a socket file, or on
 │   │   │       │                    Windows a pipe for this account only
@@ -498,7 +498,7 @@ HashCortX/
 │   │   │       │                    extension's files, carried in the app
 │   │   │       ├── sites.rs   258   the person's site list and its switches
 │   │   │       └── steps.rs   479   one step at a time, checked; answers cleaned
-│   │   ├── film/                    films HashCoder makes from a page it wrote:
+│   │   ├── film/                    films HashGentic makes from a page it wrote:
 │   │   │   ├── mod.rs          318   the four commands: a chapter of the guide, chosen
 │   │   │   │                       frames with checks, a whole film, and its music
 │   │   │   ├── render.rs       458   draws each instant in order, in several tabs
@@ -548,9 +548,9 @@ HashCortX/
 │   └── tauri.conf.json
 │
 ├── extension/                       the HashCortX extension for Chrome, so
-│   │                                HashCoder can work on sites the person lists
+│   │                                HashGentic can work on sites the person lists
 │   ├── manifest.json            20  four permissions; each site asked for apart
-│   ├── background.js           302  the link to the app and HashCoder's steps,
+│   ├── background.js           302  the link to the app and HashGentic's steps,
 │   │                                one at a time, in its own tabs only
 │   ├── page.js                 273  reads a page, types and presses; never into
 │   │                                a secret box; stops at a sign-in or a check
@@ -577,7 +577,7 @@ HashCortX/
 │   │                                shape, read by the app as what they are
 │   ├── lib/                         what several checks share: the assets
 │   │                                the page loads, invented runs, invented
-│   │                                provider replies, the order of HashCoder's
+│   │                                provider replies, the order of HashGentic's
 │   │                                finishing checks
 │   ├── agent-policy.mjs             what may run in parallel, when to stop
 │   ├── export.mjs                   CSV, PDF text, filenames, markdown
@@ -588,7 +588,7 @@ HashCortX/
 │   ├── dom-ids.mjs                  every element lookup resolves, or is
 │   │                                written down as deliberately absent
 │   ├── diff.mjs                     both files rebuild exactly from the diff
-│   │                                the HashCoder panel shows before you undo
+│   │                                the HashGentic panel shows before you undo
 │   ├── undo.mjs                     a change is put back, or refused — never
 │   │                                reported as undone while it still stands
 │   ├── rag-store.mjs                chunking covers every character of a
@@ -630,7 +630,7 @@ HashCortX/
 │   └── bridge.mjs                   window._H exposes what is called, and
 │                                    only what is called
 │
-├── scripts/bench/coder/             the HashCoder benchmark: twenty-two tasks
+├── scripts/bench/coder/             the HashGentic benchmark: twenty-two tasks
 │                                    with hidden checks, run in a sandbox
 │
 ├── .github/workflows/ci.yml         runs both, plus cargo check and test;
@@ -686,9 +686,9 @@ window._H = {
 
 This is the seam to respect when adding a mode: **never import across mode files directly** — go through `_H`. It holds 24 members: the 23 something calls, plus `registerMode`, which is the documented way for a mode to register itself even though every mode currently writes `window._registeredModes` directly.
 
-`scripts/checks/bridge.mjs` holds that to equality in both directions, because both ways of getting it wrong are silent. It was 38 members with 23 of them unused — and, worse, three names were *called and never exposed*: `memAdd`, `memRecall` and `memAutoExtract`. HashCoder agent's `remember_fact` and `recall_facts` tools call through this object and the system prompt tells the model it has them, but the call sites are written defensively, so the model was told "Memory not available" every time instead of anything failing. That feature had never worked.
+`scripts/checks/bridge.mjs` holds that to equality in both directions, because both ways of getting it wrong are silent. It was 38 members with 23 of them unused — and, worse, three names were *called and never exposed*: `memAdd`, `memRecall` and `memAutoExtract`. HashGentic agent's `remember_fact` and `recall_facts` tools call through this object and the system prompt tells the model it has them, but the call sites are written defensively, so the model was told "Memory not available" every time instead of anything failing. That feature had never worked.
 
-`modes/code/mode.js` additionally exposes `window.HC_CODE`, which the chat uses to open HashCoder's audit log. HashCoder runs in its own workspace with its own message box; the chat never sends to it.
+`modes/code/mode.js` additionally exposes `window.HC_CODE`, which the chat uses to open HashGentic's audit log. HashGentic runs in its own workspace with its own message box; the chat never sends to it.
 
 ---
 
@@ -707,9 +707,9 @@ This is the seam to respect when adding a mode: **never import across mode files
 ## Known architectural debt
 
 - `app.js` is still a 6,362-line monolith, down from 8,682. Out so far: the prompt library, the fallback model catalogue, two settings panes, the provider endpoints and model lists, the agent's context and request shapes, the reading of a streamed answer, and of a PubMed search's papers. What is left is mostly the send pipeline, message rendering and the agent loop, which are tied to the app's shared state rather than being separable pieces, and `scripts/checks/app-size.mjs` holds the ceiling so it cannot drift back.
-- The HashCoder mode is one closure of shared state holding most of its screen code; its separable pieces — terminal colour, export and file names — are out, and what is left needs restructuring rather than moving.
+- The HashGentic mode is one closure of shared state holding most of its screen code; its separable pieces — terminal colour, export and file names — are out, and what is left needs restructuring rather than moving.
 - The header rework only touched normal chat, and six modes restyle the topbar without having been checked against it.
-- The frontend's automated coverage is `scripts/checks/` — 13,977 checks over retrieval, the Permission Guard, the agent loop, exports, layout, idle power, the native surface, the usage log, element lookups, diffs, undo, knowledge-base chunking, fetch addresses, cloud providers, module imports, markdown safety, agent request shapes, model identifiers, memory, the vector map, names that are called, functions used as values, and each mode's extracted pieces — the Forge plan gate, the generated ERP books, agent scheduling, the Finance charts, HashCoder's terminal, export and patching, and stream reading. They load the real source.
+- The frontend's automated coverage is `scripts/checks/` — 13,981 checks over retrieval, the Permission Guard, the agent loop, exports, layout, idle power, the native surface, the usage log, element lookups, diffs, undo, knowledge-base chunking, fetch addresses, cloud providers, module imports, markdown safety, agent request shapes, model identifiers, memory, the vector map, names that are called, functions used as values, and each mode's extracted pieces — the Forge plan gate, the generated ERP books, agent scheduling, the Finance charts, HashGentic's terminal, export and patching, and stream reading. They load the real source.
 - **`npm run models` asks each provider what still exists.** The fallback
   catalogue in `src/data/cloud-models.js` is what the picker shows before any
   provider has been asked, and it is a table of other people's decisions.
@@ -725,7 +725,7 @@ This is the seam to respect when adding a mode: **never import across mode files
   nothing that reads the stylesheet could find it. This opens each mode and
   compares where a button's contents ended up with the box they had to sit in.
   Like the sweep it needs a real browser, so it is not in CI.
-- **`npm run bench:coder` measures HashCoder on real tasks.** Twenty small
+- **`npm run bench:coder` measures HashGentic on real tasks.** Twenty small
   projects and two large ones, each with a task and a hidden check the agent
   never sees: fix a bug a test exposes, add a feature to a written spec,
   rename across files, refactor with the tests kept green, edit a settings

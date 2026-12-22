@@ -4,7 +4,7 @@
 // A connected system can stop part-way through a request and ask: a short
 // form to fill ("which year?"), or a page of its own to open (to sign in, or
 // to agree to something). The app shows it as a card in the conversation
-// where the work is going on — Chats, the ERP's agent, HashCoder — or, where
+// where the work is going on — Chats, the ERP's agent, HashGentic — or, where
 // there is no conversation on screen, over the app.
 //
 // What the card holds to:

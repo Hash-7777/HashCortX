@@ -1,5 +1,5 @@
 // ==============================================================
-// The HashCoder benchmark: how well the coding agent does real work
+// The HashGentic benchmark: how well the coding agent does real work
 //
 //     node scripts/bench/coder/run.mjs --model qwen2.5-coder:7b
 //     node scripts/bench/coder/run.mjs --model qwen2.5-coder:3b --task js-fix-range
@@ -27,7 +27,7 @@
 // or holds while the cost falls.
 //
 // WHAT RUNS. The real app: src/ is served over HTTP and opened in headless
-// Chrome, the HashCoder panel is opened, a task is typed into it and Run is
+// Chrome, the HashGentic panel is opened, a task is typed into it and Run is
 // pressed. The model, the agent loop, the tools and the permission guard are
 // the ones people use. Only the native side is replaced, by the stand-in
 // below, and a permission question is answered the way a careful person
@@ -96,7 +96,7 @@
 // came back, the notes it was sent and what the person was shown, so a
 // change meant to leave the agent loop as it was can be held to that.
 //
-// --shot <folder> keeps a picture of the HashCoder panel as each run ends,
+// --shot <folder> keeps a picture of the HashGentic panel as each run ends,
 // at 1440 by 900 at twice the pixels, named after its task and run, so a
 // picture of the app at work is of a real run.
 // ==============================================================
@@ -607,9 +607,9 @@ const DRIVER = `<script>
       main.dispatchEvent(new Event('change', { bubbles: true }));
       // The tab answers once the app has finished starting; ask again until it does.
       for (let tries = 0; !shown($('cdrTaskInput')); tries++) {
-        if (tries === 6) throw new Error('timed out waiting for the HashCoder panel');
+        if (tries === 6) throw new Error('timed out waiting for the HashGentic panel');
         $('tabCode')?.click();   // not drawn yet on a busy machine: the next try asks again
-        try { await until(() => shown($('cdrTaskInput')), 10000, 'the HashCoder panel'); } catch {}
+        try { await until(() => shown($('cdrTaskInput')), 10000, 'the HashGentic panel'); } catch {}
       }
       const picker = $('cdrModelPicker');
       if (picker && [...picker.options].some((o) => o.value === job.model)) {
@@ -948,7 +948,7 @@ async function runTask(port, model, task, n) {
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 
 function printTable(model, rows) {
-  console.log(`\nHashCoder benchmark · ${model}`);
+  console.log(`\nHashGentic benchmark · ${model}`);
   console.log('  task                    result  min    reading s  steps  tools  failed  edits failed  tokens in / out');
   for (const r of rows) {
     console.log(`  ${r.task.padEnd(24)}${(r.notRun ? 'not run' : r.pass ? 'pass' : 'FAIL').padEnd(8)}${String(r.seconds == null ? '-' : (r.seconds / 60).toFixed(1)).padEnd(7)}` +
@@ -1018,7 +1018,7 @@ async function main() {
   const port = server.address().port;
   const started = new Date();
   const state = gitState();
-  console.log(`HashCoder benchmark · ${tasks.length} task${tasks.length === 1 ? '' : 's'} · ${opt.models.join(', ')}${opt.place ? ` on the ${opt.place === 'gpu' ? 'graphics chip' : 'processor'}` : ''} · ${state.commit}${state.changedSource ? ' with uncommitted changes to src/' : ''}`);
+  console.log(`HashGentic benchmark · ${tasks.length} task${tasks.length === 1 ? '' : 's'} · ${opt.models.join(', ')}${opt.place ? ` on the ${opt.place === 'gpu' ? 'graphics chip' : 'processor'}` : ''} · ${state.commit}${state.changedSource ? ' with uncommitted changes to src/' : ''}`);
   console.log(`Working in ${ROOT}`);
   const rows = [];
   let n = 0;
@@ -1048,7 +1048,7 @@ async function main() {
 
   for (const model of opt.models) {
     const mine = rows.filter((r) => r.model === model);
-    if (opt.runs > 1) { console.log(`\nHashCoder benchmark · ${model} · each task run ${opt.runs} times`); console.log(repeatedLines(mine).join('\n')); }
+    if (opt.runs > 1) { console.log(`\nHashGentic benchmark · ${model} · each task run ${opt.runs} times`); console.log(repeatedLines(mine).join('\n')); }
     else printTable(model, mine);
   }
   const report = { started: started.toISOString(), ...state, place: opt.place, minutesPerTask: opt.minutes, runsPerTask: opt.runs, models: opt.models, runs: rows };

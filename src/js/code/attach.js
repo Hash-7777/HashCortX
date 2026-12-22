@@ -1,5 +1,5 @@
 // ==============================================================
-// Files and pictures the person attaches to a HashCoder request
+// Files and pictures the person attaches to a HashGentic request
 //
 // A screenshot of what is wrong, a mockup, a spec in Markdown, a PDF: what a
 // person would hand a colleague with the request. A picture goes to the model
@@ -9,7 +9,7 @@
 //
 // Attached by the button in the box, by pasting, or by dropping onto the
 // panel. Chat listens for pasting and dropping on the whole window, so while
-// HashCoder is open those are handled here and not passed on.
+// HashGentic is open those are handled here and not passed on.
 //
 // A picture is drawn in the conversation, in the message it was sent with, as
 // a small preview that opens full size on a click. The picture sent to the
@@ -255,7 +255,7 @@
       onChange();
     });
     // Chat listens on the window; stop these here so a screenshot pasted or a
-    // file dropped into HashCoder does not land in chat's next message.
+    // file dropped into HashGentic does not land in chat's next message.
     input && input.addEventListener('paste', (e) => {
       const pics = Array.from((e.clipboardData && e.clipboardData.items) || [])
         .filter((it) => it.kind === 'file').map((it) => it.getAsFile()).filter(Boolean);

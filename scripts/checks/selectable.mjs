@@ -4,7 +4,7 @@
 // The app is built like a native one: nothing on it can be selected unless it
 // is opted in, so a button's label or a tab's name is never dragged into a
 // selection. The conversations are opted in, and a panel left off the list
-// cannot be copied from at all, with nothing to say why. HashCoder's was: its
+// cannot be copied from at all, with nothing to say why. HashGentic's was: its
 // messages, its steps and its errors could not be selected, and the right-click
 // menu that copies was blocked there too.
 //

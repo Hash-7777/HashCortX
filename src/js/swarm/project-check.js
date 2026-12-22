@@ -107,7 +107,7 @@
 
   /**
    * Where a stylesheet or a script stops parsing: `{ line, what }`, or null.
-   * Read by HashCoder's bracket reader (js/code/balance.js), which sets
+   * Read by HashGentic's bracket reader (js/code/balance.js), which sets
    * comments, strings, templates and patterns aside; an apostrophe in a
    * comment is not the start of a string. Without it, braces are counted
    * outside strings and comments, and only one left open is reported.

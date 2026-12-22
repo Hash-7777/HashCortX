@@ -1,5 +1,5 @@
 // ==============================================================
-// The sites HashCoder may use in Chrome, and what it may do on each
+// The sites HashGentic may use in Chrome, and what it may do on each
 //
 // The list is the person's own: it starts empty, and a site is on it only
 // because they added it in Settings. Each site carries three switches —
@@ -23,7 +23,7 @@ pub const MAX_SITES: usize = 100;
 /// A site is at most this long, port included.
 const MAX_SITE_LEN: usize = 253 + 6;
 
-/// What HashCoder may do on a page.
+/// What HashGentic may do on a page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Need {
     Read,
@@ -158,17 +158,17 @@ pub fn site_for<'a>(host: &str, sites: &'a [Site]) -> Option<&'a Site> {
     })
 }
 
-/// Ok when the list lets HashCoder do `need` on the page at `url`; otherwise why not.
+/// Ok when the list lets HashGentic do `need` on the page at `url`; otherwise why not.
 pub fn allowed(url: &str, need: Need, sites: &[Site]) -> Result<String, String> {
     let Some(host) = host_of(url) else {
         return Err("Only plain http and https web addresses can be used.".into());
     };
     match site_for(&host, sites) {
         None => Err(format!(
-            "{host} is not on the list of sites HashCoder may use. The person can add it in Settings, HashCoder, under Browser."
+            "{host} is not on the list of sites HashGentic may use. The person can add it in Settings, HashGentic, under Browser."
         )),
         Some(site) if !site.allows(need) => Err(format!(
-            "HashCoder may not {} on {host}: that switch is off for {} in Settings, HashCoder, under Browser.",
+            "HashGentic may not {} on {host}: that switch is off for {} in Settings, HashGentic, under Browser.",
             need.word(),
             site.host
         )),

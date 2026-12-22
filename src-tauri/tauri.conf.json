@@ -55,7 +55,7 @@
 
         // dragDropEnabled: false — files dropped on the window reach the page.
         // Left on, the window takes every drop for itself and the page never
-        // sees one, so a picture, a PDF or a file dropped on chat, HashCoder,
+        // sees one, so a picture, a PDF or a file dropped on chat, HashGentic,
         // Finance or 3D Forge did nothing (js/drop.js).
         "dragDropEnabled": false,
 

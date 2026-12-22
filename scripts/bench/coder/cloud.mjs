@@ -1,5 +1,5 @@
 // ==============================================================
-// Cloud models in the HashCoder benchmark
+// Cloud models in the HashGentic benchmark
 //
 // A cloud model is run the way a local one is: the real app in a headless
 // browser, every command the agent runs inside the macOS sandbox, in a

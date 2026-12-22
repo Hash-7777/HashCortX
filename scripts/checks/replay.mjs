@@ -11,7 +11,7 @@
 //
 // This check loads the real src/js/agent-context.js, with the run's ledger that
 // writes its note on earlier requests (src/js/run-ledger.js), and replays each invented
-// run in lib/conversations.mjs as the HashCoder loop does: compressHistory on
+// run in lib/conversations.mjs as the HashGentic loop does: compressHistory on
 // every prefix that ends where the model is called, with the options for each
 // size of model (optionsFor). For each step it measures the characters sent,
 // and whether the request is the previous one with more on the end.
@@ -56,7 +56,7 @@ function ok(label, cond, detail = '') {
   else { fail++; console.log(`  FAIL  ${label}${detail ? ' — ' + detail : ''}`); }
 }
 
-/** The sizes of model the loop sizes its options for: hashcoder.js sizeOf, and where it runs. */
+/** The sizes of model the loop sizes its options for: hashgentic.js sizeOf, and where it runs. */
 const SIZES = {
   small: () => optionsFor('small', true),
   mid: () => optionsFor('mid', true),

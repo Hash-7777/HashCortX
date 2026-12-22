@@ -1,7 +1,7 @@
 // ==============================================================
 // The env_names tool — checks
 //
-// Loads the real src/platform/tauri/hashcoder.js and src/js/code/git.js and
+// Loads the real src/platform/tauri/hashgentic.js and src/js/code/git.js and
 // holds the tool that tells a model the settings a project's environment
 // file names: it asks the native side, which reads the file and keeps every
 // value (src-tauri/src/commands/env_names.rs, with its own Rust tests); it
@@ -29,7 +29,7 @@ const sandbox = { console, JSON, Object, Array, String, Number, Math, Promise, E
 sandbox.window = sandbox;
 sandbox.HC = {};
 vm.createContext(sandbox);
-for (const f of [['js', 'model-profile.js'], ['js', 'code', 'paths.js'], ['js', 'code', 'git.js'], ['platform', 'tauri', 'hashcoder.js']]) vm.runInContext(src(...f), sandbox, { filename: f.at(-1) });
+for (const f of [['js', 'model-profile.js'], ['js', 'code', 'paths.js'], ['js', 'code', 'git.js'], ['platform', 'tauri', 'hashgentic.js']]) vm.runInContext(src(...f), sandbox, { filename: f.at(-1) });
 const code = sandbox.HC.code;
 const ROOT = '/work/harbour-shop';
 const asked = [];
@@ -59,5 +59,5 @@ console.log('\nOffered only where the person spoke of settings or secrets:');
   ok('this check is part of npm run check', /npm run check:code-env\b/.test(readFileSync(join(here, '..', '..', 'package.json'), 'utf8')));
 }
 
-console.log(`\n${pass} passed, ${fail} failed  (env_names, platform/tauri/hashcoder.js)`);
+console.log(`\n${pass} passed, ${fail} failed  (env_names, platform/tauri/hashgentic.js)`);
 process.exit(fail ? 1 : 0);

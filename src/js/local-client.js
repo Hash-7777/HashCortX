@@ -11,7 +11,7 @@
 // A model is kept loaded for as long as Ollama keeps any model after a
 // request — five minutes unless the person set it otherwise, here in Settings
 // (js/local-keep.js) or on the server — and never for good. A caller working
-// through steps, such as HashCoder or an agent, may ask for longer when the
+// through steps, such as HashGentic or an agent, may ask for longer when the
 // person has not chosen (`keepFor`): Ollama keeps what it has read of a
 // conversation only while the model is loaded, and a pause to read an answer
 // or wait on a test otherwise starts the next step from nothing. Held for good, a model marked to make room for another was kept by the
@@ -31,7 +31,7 @@
 // A REPLY THAT ENDS WITH NOTHING IN IT IS A SERVER THAT STOPPED. When a model
 // runs out of memory part-way, Ollama ends the reply at once: no word, and
 // none of the closing line it ends every reply with. That was read as a model
-// with nothing to say, and HashCoder stopped with "No response from model".
+// with nothing to say, and HashGentic stopped with "No response from model".
 // A model asked to sit on the graphics chip alone runs out of it at a window
 // that holds more than the chip does, so such a request is made once more
 // with Ollama placing the model itself, once the model that failed has been

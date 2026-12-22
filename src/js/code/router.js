@@ -1,5 +1,5 @@
 // ==============================================================
-// Where a HashCoder run goes when its model will not answer
+// Where a HashGentic run goes when its model will not answer
 //
 // The Coder had a router of its own: a list of every provider the person had a
 // key for, tried one after another, and at the end the LAST failure thrown. So

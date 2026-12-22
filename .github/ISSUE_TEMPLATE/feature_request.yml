@@ -15,7 +15,7 @@ body:
       options:
         - Chats
         - Agents
-        - Code (HashCoder)
+        - Code (HashGentic)
         - Split
         - 3D Forge
         - Finance AI

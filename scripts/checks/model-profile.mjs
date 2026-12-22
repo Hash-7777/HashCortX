@@ -127,7 +127,7 @@ console.log('\nEach model\'s recommended temperature, by the person\'s choice:')
   ok('a store that cannot be read leaves it off', M.familyTemperature({ getItem: () => { throw new Error('x'); } }) === false);
   const panel = src('core', 'settings', 'panel.html');
   const pane = (() => { try { return src('core', 'settings', 'model-temperature.js'); } catch { return ''; } })();
-  ok('Settings, HashCoder has the switch, off to begin with', /<input type="checkbox" id="cdrSetFamilyTemp" class="check-box" \/>/.test(panel) && /Use each model's recommended temperature/.test(panel));
+  ok('Settings, HashGentic has the switch, off to begin with', /<input type="checkbox" id="cdrSetFamilyTemp" class="check-box" \/>/.test(panel) && /Use each model's recommended temperature/.test(panel));
   ok('...which reads and writes it here, loaded with the other settings panes', /box\.checked = M\(\)\.familyTemperature\(\)/.test(pane) && /M\(\)\.setFamilyTemperature\(box\.checked\)/.test(pane) && src('boot.js').indexOf("'/core/settings/model-temperature.js'") > src('boot.js').indexOf("'/js/model-profile.js'"));
 }
 

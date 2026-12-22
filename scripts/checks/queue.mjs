@@ -5,7 +5,7 @@
 // message sent while a workspace is busy waits in a queue rather than being
 // refused or starting work over the work under way; that the queue is sent
 // as one message when the work finishes, and handed back to the box when it
-// was stopped or failed; that a draft being typed is kept; that HashCoder
+// was stopped or failed; that a draft being typed is kept; that HashGentic
 // reads a queued message at its next step and holds the run to it; and that
 // each workspace that takes messages is wired to it.
 //
@@ -193,7 +193,7 @@ console.log('\nWhat was attached:');
   d.add('look at these', [{ name: 'x.png', kind: 'picture' }]);
   d.add('', [{ name: 'y.pdf', kind: 'pdf' }]);
   const now = d.takeNow();
-  ok('HashCoder takes them with the message at its next step', now.text === 'look at these' && JSON.stringify(now.files.map((f) => f.name)) === '["x.png","y.pdf"]');
+  ok('HashGentic takes them with the message at its next step', now.text === 'look at these' && JSON.stringify(now.files.map((f) => f.name)) === '["x.png","y.pdf"]');
   const stub = box('');
   const e = Q.forComposer({ input: stub, send: () => {}, attachments: att });
   held = [{ name: 'z.png', kind: 'picture' }];
@@ -202,7 +202,7 @@ console.log('\nWhat was attached:');
   ok('a send that did not take it leaves what was attached in the box', held.length === 1 && held[0].name === 'z.png');
   ok('only a picture the app made is drawn, never an address', /SAFE_THUMB = \/\^data:image\\\/\(\?:png\|jpe\?g\|gif\|webp\);base64,/.test(src('js', 'queue.js')));
   const coderAttach = src('js', 'code', 'attach.js');
-  ok('HashCoder\'s attachments can be held and put back, and a message added mid-run built as a request is', /function hold\(\) \{/.test(coderAttach) && /function put\(list\) \{/.test(coderAttach) && /function packed\(task, taken\) \{/.test(coderAttach));
+  ok('HashGentic\'s attachments can be held and put back, and a message added mid-run built as a request is', /function hold\(\) \{/.test(coderAttach) && /function put\(list\) \{/.test(coderAttach) && /function packed\(task, taken\) \{/.test(coderAttach));
   const fin = src('modes', 'finance', 'mode.js');
   ok('Finance reads and empties its box before it waits on anything, and puts it back on a refusal', /input\.value = ""; pendingFiles = \[\]; renderFileList\(\);   \/\/ read and emptied/.test(fin) && /if \(prep\.refusal\) \{ send\.disabled = false; putBack\(\);/.test(fin) && /const text  = typed \|\| /.test(fin));
 }
@@ -216,7 +216,7 @@ console.log('\nWhat the queue says about when it is sent, changed while a run re
   ok('the label on screen is the one it holds', /head\.querySelector\('\.hc-queue-when'\)\.textContent = whenNow;/.test(src('js', 'queue.js')) && /const label = box && box\.querySelector\('\.hc-queue-when'\); if \(label\) label\.textContent = whenNow;/.test(src('js', 'queue.js')));
 }
 
-console.log('\nHashCoder reads it at the next step:');
+console.log('\nHashGentic reads it at the next step:');
 {
   const c = Q.forComposer({ input: box(''), when: 'Read at the next step' });
   c.add('also make the header blue');
@@ -255,7 +255,7 @@ console.log('\nHashCoder reads it at the next step:');
   w.hold(); w.add('second'); w.takeNow();
   ok('the workspace is told each time what is waiting changes, so it can keep it', JSON.stringify(seen) === '["first","first|second",""]', JSON.stringify(seen));
   const mode = src('modes', 'code', 'mode.js');
-  ok('HashCoder keeps the words waiting with its state, and is told to keep them again on each change', /queued: \(coderQueue\?\.items \|\| \[\]\)\.map\(\(m\) => m\.text\)\.filter\(Boolean\)/.test(mode) && /changed: \(\) => saveCoderState\(\)/.test(mode));
+  ok('HashGentic keeps the words waiting with its state, and is told to keep them again on each change', /queued: \(coderQueue\?\.items \|\| \[\]\)\.map\(\(m\) => m\.text\)\.filter\(Boolean\)/.test(mode) && /changed: \(\) => saveCoderState\(\)/.test(mode));
   ok('...and when the app opens again they come back to the box, unless something is being written there', /if \(Array\.isArray\(state\.queued\) && state\.queued\.length\) \{ const box = \$\('cdrTaskInput'\); if \(box && !box\.value\.trim\(\)\) \{ box\.value = state\.queued\.join\('\\n\\n'\);/.test(mode));
   ok('the chooser offers each kind and Now, in plain words', JSON.stringify(Q.CHOICES.map((c) => c[0])) === '["correct","add","after","now"]' && Q.CHOICES.every((c) => c[1].length > 2));
   const qsrc = src('js', 'queue.js');
@@ -283,8 +283,8 @@ console.log('\nThe workspaces:');
   ok('chat: Enter while a reply is written queues the message', /async function send\(\) \{\n\s*if \(state\.streaming\) \{ chatQueue\.hold\(\); return; \}/.test(app));
   ok('...and when a reply ends, the queue is sent or handed back, for one model and two side by side', (app.match(/state\.streaming = false;\n\s*sendBtn\.textContent = "Send"; chatQueue\.settle\(\);/g) || []).length === 2);
   ok('...stopped and failed read from the reply\'s own stop and error', /outcome: \(\) => \(\{ stopped: !!state\.abort\?\.signal\?\.aborted, failed: !!errorSlot\?\.childElementCount \}\)/.test(app));
-  const coder = (src('modes', 'code', 'mode.js') + '\n' + src('js', 'agent-loop.js'))   /* HashCoder: the mode and its loop */;
-  ok('HashCoder: a run started while one works queues instead, and starts no second run', /async function startRun\(\) \{\n\s*if \(running \|\| runAbort\) \{ coderQueue\?\.hold\(\); return; \}\n\s*running = true; outcome = \{\};\n\s*try \{ await beginRun\(\); \} finally \{ running = false; coderQueue\?\.settle\(\);/.test(coder));
+  const coder = (src('modes', 'code', 'mode.js') + '\n' + src('js', 'agent-loop.js'))   /* HashGentic: the mode and its loop */;
+  ok('HashGentic: a run started while one works queues instead, and starts no second run', /async function startRun\(\) \{\n\s*if \(running \|\| runAbort\) \{ coderQueue\?\.hold\(\); return; \}\n\s*running = true; outcome = \{\};\n\s*try \{ await beginRun\(\); \} finally \{ running = false; coderQueue\?\.settle\(\);/.test(coder));
   ok('...the run reads it at the top of each step, the person\'s message kept in the conversation and the request', /const added = messages === conversation\(\) \? queue\(\)\?\.takeNow\(\) : null;/.test(coder) && /queue: \(\) => coderQueue, conversation: \(\) => conversationMsgs/.test(coder)
     && /if \(added\) \{ const A = window\.HCCodeAttach, pack = A \? A\.packed\(added\.text, added\.files\) : \{ content: added\.text, images: \[\], thumbs: \[\] \}; messages\.push\(\{ role: 'user', content: pack\.content, added: true, \.\.\.\(added\.kinds \? \{ kinds: added\.kinds \} : \{\}\), \.\.\.\(pack\.images\.length \? \{ images: pack\.images, thumbs: pack\.thumbs \} : \{\}\) \}\); if \(HC\?\.code\) \{ HC\.code\.request = /.test(coder)
     && coder.indexOf('const added = messages === conversation()') < coder.indexOf("turn = forced || await call("));
@@ -301,7 +301,7 @@ console.log('\nThe workspaces:');
   const ws = src('js', 'swarm', 'workspace.js');
   ok('the Agent Swarm: a message sent while an agent answers waits for that answer', /if \(raw && state\.asking && !state\.asking\.team\) \{ queue\?\.hold\(\); return; \}/.test(ws) && /queue\?\.settle\(\);/.test(ws));
   ok('Send now: chat stops the reply, kept as written', /interrupt: \(\) => abort\(\), attachments: chatHeld \}\);/.test(app));
-  ok('...HashCoder stops only the model step under way, which the run gives up for the message and goes on', /send: \(\) => startRun\(\), outcome: \(\) => outcome, interrupt: \(\) => stepAbort\?\.abort\(\), [^\n]*attachments: /.test(coder)
+  ok('...HashGentic stops only the model step under way, which the run gives up for the message and goes on', /send: \(\) => startRun\(\), outcome: \(\) => outcome, interrupt: \(\) => stepAbort\?\.abort\(\), [^\n]*attachments: /.test(coder)
     && /const step = new AbortController\(\), give = \(\) => step\.abort\(\); if \(signal\?\.aborted\) step\.abort\(\); else signal\?\.addEventListener\('abort', give\); stepAbort = step;/.test(coder)
     && /signal: step\.signal,/.test(coder) && /\.finally\(\(\) => \{ signal\?\.removeEventListener\('abort', give\); if \(stepAbort === step\) stepAbort = null; \}\);/.test(coder)
     && /\} catch \(e\) \{\n\s*if \(queue\(\)\?\.urgent && !signal\?\.aborted\) \{ thinkEl\?\.remove\(\); thinkEl = ui\.wait\(\);[^\n]*continue; \}/.test(coder) && /queue: \(\) => coderQueue, conversation: \(\) => conversationMsgs/.test(coder));

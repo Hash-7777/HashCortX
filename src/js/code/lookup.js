@@ -2,13 +2,13 @@
 // Looking something up for a model that cannot
 //
 // Asked to look up a business and build its page, a small model on this
-// computer, which HashCoder gives no web tools, wrote that it had searched
+// computer, which HashGentic gives no web tools, wrote that it had searched
 // the internet and found the details, and wrote made-up ones. It had no way
 // to search, and nothing in its answer said so.
 //
 // When the request gives a web address, or asks for something to be
 // searched or looked up, and the model was not given web_search and
-// fetch_url, HashCoder makes the call itself before the model's first turn:
+// fetch_url, HashGentic makes the call itself before the model's first turn:
 // it reads the addresses given, two at most, or searches once for what the
 // request names. The model starts from what came back. Each call still asks
 // the person first, as any fetch or search does.
@@ -57,7 +57,7 @@
   }
 
   /**
-   * The calls HashCoder makes before the model's first turn, `[{ name,
+   * The calls HashGentic makes before the model's first turn, `[{ name,
    * arguments }]`, or none. `offered` is the names of the tools the model was
    * given; a model given web_search and fetch_url does its own looking up.
    * `earlier` is what the person said before, newest first: "search on the
@@ -82,7 +82,7 @@
   }
 
   /**
-   * The turn HashCoder takes for the model before its first, from the run's
+   * The turn HashGentic takes for the model before its first, from the run's
    * conversation, its request and the tools offered, or null. The calls are
    * given ids of their own, as a turn's calls must have.
    */

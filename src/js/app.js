@@ -1005,7 +1005,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
   function saveChats() { HCChatStore.setItem("atelier_chats", JSON.stringify(state.chats)); }
   function saveCodeChats() { HCChatStore.setItem("atelier_code_chats", JSON.stringify(state.codeChats)); }
   function saveForgeChats() { HCChatStore.setItem("atelier_forge_chats", JSON.stringify(state.forgeChats)); }
-  HCSaveWatch.backupFor("conversations", () => ({ name: `hashcortx-conversations-${new Date().toISOString().slice(0, 10)}.json`, text: JSON.stringify({ app: "HashCortX", saved: new Date().toISOString(), chats: state.chats, hashcoder: state.codeChats, forge: state.forgeChats }) }));
+  HCSaveWatch.backupFor("conversations", () => ({ name: `hashcortx-conversations-${new Date().toISOString().slice(0, 10)}.json`, text: JSON.stringify({ app: "HashCortX", saved: new Date().toISOString(), chats: state.chats, hashgentic: state.codeChats, forge: state.forgeChats }) }));
   function isCodeMode() { return state.tab === "code"; }
   function isForgeMode() { return state.tab === "forge"; }
   function activeChatList() {
@@ -2156,7 +2156,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
       apis: { tab: stabApis, pane: apisPane, title: "API keys", onShow: renderApisPane },
       memory: { tab: stabMemory, pane: memoryPane, title: "Memory", onShow: renderMemoryPane },
       connected: { tab: $("stab-connected"), pane: $("connectedPane"), title: "Connections", onShow: () => window.HCMcp?.render() },
-      hashcoder: { tab: $("stab-hashcoder"), pane: $("hashcoderPane"), title: "HashCoder", onShow: () => { window.HCPrivateProjectPane?.refresh(); window.HCBrowserPane?.refresh(); window.HCSkillsPane?.refresh(); } },
+      hashgentic: { tab: $("stab-hashgentic"), pane: $("hashgenticPane"), title: "HashGentic", onShow: () => { window.HCPrivateProjectPane?.refresh(); window.HCBrowserPane?.refresh(); window.HCSkillsPane?.refresh(); } },
       about: { tab: stabAbout, pane: aboutPane, title: "About" },
     };
     const activeKey = tabs[which]?.tab && tabs[which]?.pane ? which : "settings";
@@ -2169,7 +2169,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     $("settingsTitle").textContent = tabs[activeKey]?.title || "Settings";
     tabs[activeKey]?.onShow?.();
   }
-  ["settings", "local", "apis", "memory", "connected", "hashcoder", "about"].forEach((key) => $(`stab-${key}`)?.addEventListener("click", () => activateSettingsTab(key)));
+  ["settings", "local", "apis", "memory", "connected", "hashgentic", "about"].forEach((key) => $(`stab-${key}`)?.addEventListener("click", () => activateSettingsTab(key)));
   activateSettingsTab("settings");
 
   // ── API keys: filter the list ─────────────────────────────────────────
@@ -2927,7 +2927,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     if (docs.length) handleFiles(docs);
   });
   window.addEventListener("paste", (e) => {
-    const items = document.body.classList.contains("coder-mode") ? [] : Array.from(e.clipboardData?.items || []);   // HashCoder attaches its own
+    const items = document.body.classList.contains("coder-mode") ? [] : Array.from(e.clipboardData?.items || []);   // HashGentic attaches its own
     const imgs = items.filter(it => it.type.startsWith("image/")).map(it => it.getAsFile()).filter(Boolean);
     if (imgs.length) handleImages(imgs);
   });
@@ -5070,7 +5070,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
    * first: that refuses a literal private one with no round trip, and in a
    * browser build it is the only check there is.
    */
-  async function fetchUrl(url, { raw = false } = {}) {   // raw: the markup and the address it was read from, for HashCoder (js/page-facts.js)
+  async function fetchUrl(url, { raw = false } = {}) {   // raw: the markup and the address it was read from, for HashGentic (js/page-facts.js)
     if (!isSafeExternalUrl(url)) return null;
     if (!hostnameOf(url)) return null;
 
@@ -5079,7 +5079,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
         const out = await HC.invoke("net_fetch_text", { url });
         if (out?.ok) return raw ? { html: String(out.text || ''), url: out.finalUrl || url } : HCPageText.stripHtml(out.text);
         console.warn("[fetch_url] refused:", out?.reason || "the page could not be read");
-        return raw ? { refused: String(out?.reason || ''), status: Number(out?.status) || 0 } : null;   // HashCoder says why (js/page-text.js unreadNote)
+        return raw ? { refused: String(out?.reason || ''), status: Number(out?.status) || 0 } : null;   // HashGentic says why (js/page-text.js unreadNote)
       } catch (e) {
         // A failed read is a refusal, never permission.
         console.warn("[fetch_url] failed:", e?.message || e);
@@ -5575,7 +5575,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     const body = {
       model, messages: requestMessages,
       ...(temperature === null ? {} : { temperature: typeof temperature === "number" ? temperature : 0.7 }),   // null: a model that takes no sampling settings is sent none (js/model-profile.js)
-      stream: !!onText, ...(onText ? { stream_options: { include_usage: true } } : {}),   // streamed when watched, as HashCoder does
+      stream: !!onText, ...(onText ? { stream_options: { include_usage: true } } : {}),   // streamed when watched, as HashGentic does
     };
     if (tools.length) { body.tools = tools; body.tool_choice = "auto"; }
     fitRequest("openai", provider, model, HCAgentShape.withEffort(body, `cloud:${provider}:${model}`, messages));   // the effort it takes, by the task (js/model-profile.js), dropped on a refusal
@@ -5826,7 +5826,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
       const sysIdx0 = baseMessages.findIndex(m => m.role === "system");
       if (sysIdx0 >= 0) baseMessages[sysIdx0].content = `${baseMessages[sysIdx0].content}\n\n${memNote}`;
       else baseMessages.unshift({ role: "system", content: memNote });
-      // What a tool returns is material, not instructions (platform/tauri/hashcoder.js).
+      // What a tool returns is material, not instructions (platform/tauri/hashgentic.js).
       const rule = window.HC?.code?.TOOL_TEXT_RULE;
       if (rule) baseMessages[baseMessages.findIndex(m => m.role === "system")].content += `\n\n${rule}`;
     }
@@ -6257,10 +6257,10 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
   document.addEventListener('keydown', (e) => {
     const mod = e.metaKey || e.ctrlKey;
     if (!mod) return;
-    // Cmd/Ctrl + Shift + C → open or leave HashCoder
+    // Cmd/Ctrl + Shift + C → open or leave HashGentic
     if (e.shiftKey && e.key.toLowerCase() === 'c') {
       e.preventDefault();
-      if (isCodeMode()) setTab(state._precodeTab || 'chats');   // where activateRegisteredMode kept the tab HashCoder was opened from
+      if (isCodeMode()) setTab(state._precodeTab || 'chats');   // where activateRegisteredMode kept the tab HashGentic was opened from
       else setTab('code');
       return;
     }
@@ -6289,7 +6289,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
   // reachable from a mode for no reason.
   //
   // NOTHING CALLED THAT IS NOT EXPOSED. This is the one that cost something.
-  // hashcoder.js has offered the Coder agent two memory tools — save a fact,
+  // hashgentic.js has offered the Coder agent two memory tools — save a fact,
   // recall a fact — since they were written. Both call through this object, and
   // neither name was ever on it. Both were written defensively, so the model
   // was told the tools existed, called them, and got back "Memory not
@@ -6306,7 +6306,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     // had no access to it and fell back to DuckDuckGo's instant-answer
     // endpoint, which returns nothing for most developer queries.
     tavilySearch,
-    tavilyReady: () => !!(tavilyKeyEl.value || "").trim(),   // a key is set: HashCoder's search says which service it asks about
+    tavilyReady: () => !!(tavilyKeyEl.value || "").trim(),   // a key is set: HashGentic's search says which service it asks about
     runOneTool,
     // The knowledge base, for modes that are not chat. The Coder called the
     // last two of these, and the one after them, before the bridge had them.

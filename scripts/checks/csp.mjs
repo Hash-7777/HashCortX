@@ -164,7 +164,7 @@ const NOT_A_REQUEST = new Map([
  * policy must not be widened for them.
  */
 const READ_BY_THE_PAGE_READER = new Map([
-  ['html.duckduckgo.com', 'HashCoder\'s web search without a key reads the results page through the page reader (platform/tauri/hashcoder.js)'],
+  ['html.duckduckgo.com', 'HashGentic\'s web search without a key reads the results page through the page reader (platform/tauri/hashgentic.js)'],
 ]);
 
 /**
@@ -221,7 +221,7 @@ console.log('\nA page the page reader reads is not one the page may fetch:');
 for (const host of READ_BY_THE_PAGE_READER.keys()) {
   ok(`${host} is not in connect-src`, !connectHosts.has(host), 'it is read through net_fetch_text, which checks where it goes; the page has no reason to call it directly');
   const naming = sourceFiles(join(root, 'src')).filter((f) => f.endsWith('.js') && readFileSync(f, 'utf8').includes(host)).map(rel);
-  ok(`${host} is requested only through the page reader`, naming.join() === 'src/platform/tauri/hashcoder.js' && /window\._H\.fetchPage\(`https:\/\/html\.duckduckgo\.com\/html\/\?q=/.test(readFileSync(join(root, 'src', 'platform', 'tauri', 'hashcoder.js'), 'utf8')), `named in ${naming.join(', ') || 'no file'}`);
+  ok(`${host} is requested only through the page reader`, naming.join() === 'src/platform/tauri/hashgentic.js' && /window\._H\.fetchPage\(`https:\/\/html\.duckduckgo\.com\/html\/\?q=/.test(readFileSync(join(root, 'src', 'platform', 'tauri', 'hashgentic.js'), 'utf8')), `named in ${naming.join(', ') || 'no file'}`);
 }
 
 console.log('\nA connected system is reached by the native side, never by the page:');

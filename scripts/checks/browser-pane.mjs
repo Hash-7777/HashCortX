@@ -1,10 +1,10 @@
 // ==============================================================
-// Settings → HashCoder → Browser, and the bridge to Chrome — checks
+// Settings → HashGentic → Browser, and the bridge to Chrome — checks
 //
 // Holds what the Browser part of Settings says about Chrome in each state,
 // that it shows a site's name as text and never as markup, that a new site
 // starts with reading only, and how it is wired: the slot in the panel, the
-// bridge loaded before the settings, refreshed when HashCoder's settings
+// bridge loaded before the settings, refreshed when HashGentic's settings
 // open, and every native command it names registered in Rust.
 //
 // Run with: npm run check:browser-pane
@@ -46,10 +46,10 @@ ok('typing and pressing cannot be switched on while reading is off', /box\.disab
 ok('a site is checked by the app before it is added, and the list again before it is kept', /await B\(\)\.checkSite\(/.test(pane) && /sites = await B\(\)\.saveSites\(next\)/.test(pane));
 
 console.log('\nWhere it is wired:');
-ok('the slot is in Settings → HashCoder, under Browser', /<div class="set-sec">Browser<\/div>\s*<div class="field" id="cdrBrowser"><\/div>/.test(src('core', 'settings', 'panel.html')));
+ok('the slot is in Settings → HashGentic, under Browser', /<div class="set-sec">Browser<\/div>\s*<div class="field" id="cdrBrowser"><\/div>/.test(src('core', 'settings', 'panel.html')));
 const boot = src('boot.js');
 ok('the bridge loads with the platform, and the pane with the other settings panes', boot.indexOf("'/platform/tauri/browser.js'") > 0 && boot.indexOf("'/platform/tauri/browser.js'") < boot.indexOf("'/core/settings/browser-pane.js'") && boot.indexOf("'/core/settings/private-project.js'") < boot.indexOf("'/core/settings/browser-pane.js'"));
-ok('it is drawn again whenever HashCoder\'s settings open', /hashcoder: \{[^\n]*window\.HCBrowserPane\?\.refresh\(\)/.test(src('js', 'app.js')));
+ok('it is drawn again whenever HashGentic\'s settings open', /hashgentic: \{[^\n]*window\.HCBrowserPane\?\.refresh\(\)/.test(src('js', 'app.js')));
 const lib = readFileSync(join(root, 'src-tauri', 'src', 'lib.rs'), 'utf8');
 const named = [...bridge.matchAll(/invoke\('(browser_[a-z_]+)'/g)].map((m) => m[1]);
 ok('the bridge names nine commands, each once', named.length === 9 && new Set(named).size === 9, named.join(', '));

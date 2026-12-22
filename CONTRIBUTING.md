@@ -61,7 +61,7 @@ npm run tauri build
   is where the defects here have actually been. `npm run align` is the same
   idea for how a control looks: it measures every button in every mode and
   reports any whose mark or label does not sit on the button's own centre line.
-  For a change to HashCoder's tools, instructions or loop, run
+  For a change to HashGentic's tools, instructions or loop, run
   `npm run bench:coder -- --model <a local model>` before and after it and
   compare the two with `--compare`, or `--compare last` for the latest
   earlier run of the same model: a change there is kept when more tasks

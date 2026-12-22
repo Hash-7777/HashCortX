@@ -6,7 +6,7 @@
 // the modules they read, and runs a chat agent with a scripted model, a
 // stand-in for the chat's tool runner and a stand-in for the reply's record
 // of the run. It holds which agents run on it, that the chat's tools are the
-// ones run and recorded as before, that nothing of HashCoder's is read or
+// ones run and recorded as before, that nothing of HashGentic's is read or
 // changed, that the conversation is no longer cut to a fixed size, that the
 // answer is held to the chat's checks and to Python it says ran, and that a
 // model refusing tools, a stop, and a run ending with nothing said behave.
@@ -67,7 +67,7 @@ const shaped = (names) => names.map((name) => ({ type: 'function', function: { n
 
 /** One chat run: `script(messages, n, tools)` is the model, `results[name]` what each tool answers. */
 async function chatRun({ script, queue = null, added = null, assistant = {}, agent = { id: 'builtin_url_reader' }, names = ['fetch_url', 'web_search'], results = {}, history = [], signal, fallback, request = 'Read https://site.example/hours and tell me when the bakery opens.' } = {}) {
-  const coder = { request: 'HashCoder request', asks: ['x', 'y', 'z'], plan: { steps: [] }, said: 'HashCoder said', TOOL_DEFINITIONS: [] };
+  const coder = { request: 'HashGentic request', asks: ['x', 'y', 'z'], plan: { steps: [] }, said: 'HashGentic said', TOOL_DEFINITIONS: [] };
   const coderBefore = json(coder);
   sandbox.HC = { code: coder, guard: { noteBlocked: () => {} }, undo: { lastFor: () => null } };
   const events = [], statuses = [], typed = [], tracker = [], ran = [], sent = [];
@@ -91,7 +91,7 @@ await (async () => {
   const r = await chatRun({ script: (m, n) => (n === 1 ? turnOf(callOf('fetch_url', { url: 'https://site.example/hours' })) : words('The bakery opens at seven.')) });
   ok('the agent\'s tool is run by the chat\'s own runner, and its answer typed into the reply', json(r.ran) === '["fetch_url"]' && r.out === 'The bakery opens at seven.' && json(r.typed) === '["The bakery opens at seven."]', json({ ran: r.ran, out: r.out }));
   ok('the reply\'s record of the run holds the call, its result and the answer, as before', json(r.events.map((e) => e[0])) === '["tool_call","tool_result","final"]' && r.events[0][1] === 'fetch_url' && r.events[1][2] && r.events[1][2].text === 'fetch_url result', json(r.events));
-  ok('nothing of HashCoder\'s is read or changed', json(r.coder) === r.coderBefore);
+  ok('nothing of HashGentic\'s is read or changed', json(r.coder) === r.coderBefore);
   ok('the model is offered only the agent\'s tools', r.sent.every((x) => json(x.tools.sort()) === '["fetch_url","web_search"]' || x.tools.length === 0));
 })();
 

@@ -11,7 +11,7 @@
 // `~/.hashcortx/checkpoints/` — a directory the agent's own denylist refuses,
 // so an agent cannot reach or erase the history of what it overwrote.
 //
-// WHY THIS IS NOT IN hashcoder.js
+// WHY THIS IS NOT IN hashgentic.js
 // -------------------------------
 // Everything in `HC.code` is a tool a language model can call, and every one of
 // them must pass HC.guard.request before it touches the machine —
@@ -19,9 +19,9 @@
 // is not a tool: nothing here is reachable from a model, every call starts with
 // the user clicking a button, and the capture happens on a path the user has
 // already approved writing. Keeping it in its own file means the rule over
-// hashcoder.js stays as strict as it was rather than being relaxed to fit.
+// hashgentic.js stays as strict as it was rather than being relaxed to fit.
 //
-// Loaded after guard.js and before hashcoder.js, published as window.HC.undo.
+// Loaded after guard.js and before hashgentic.js, published as window.HC.undo.
 // ==============================================================
 
 (function () {

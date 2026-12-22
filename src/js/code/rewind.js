@@ -1,5 +1,5 @@
 // ==============================================================
-// Rewinding a HashCoder conversation: Edit and Regenerate
+// Rewinding a HashGentic conversation: Edit and Regenerate
 //
 // Edit used to bring a request back to the box and leave everything after
 // it standing, and Regenerate took away the newest answer wherever it was

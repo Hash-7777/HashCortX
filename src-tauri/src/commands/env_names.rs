@@ -12,7 +12,7 @@
 // folder boundary as every other file the agent reaches.
 //
 // JS call: invoke("env_names", { path }) -> [{ name, empty }].
-// Called only by HC.code's env_names tool (platform/tauri/hashcoder.js).
+// Called only by HC.code's env_names tool (platform/tauri/hashgentic.js).
 // ==============================================================
 
 use serde::Serialize;

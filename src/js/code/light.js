@@ -18,7 +18,7 @@
 // proven. It also turns the conversation's calls and results back into the
 // plain text the model reads, so it never sees a tool call at all.
 //
-// Which models: those the app finds small (js/platform hashcoder sizeOf), by
+// Which models: those the app finds small (js/platform hashgentic sizeOf), by
 // what the model app reports of a model on this computer, and otherwise by the
 // size in the model's name. A setting can turn it off, or give it to
 // mid-sized models too.
@@ -36,7 +36,7 @@
 
   /** What a model in light mode is told. Short, since a small model reads all of it at every step. */
   const SYSTEM = [
-    'You are HashCoder, a coding assistant working on the person\'s project, which is shown below. You answer in plain text and do not call tools.',
+    'You are HashGentic, a coding assistant working on the person\'s project, which is shown below. You answer in plain text and do not call tools.',
     '',
     'To create or change a file, write the whole file, like this:',
     '',

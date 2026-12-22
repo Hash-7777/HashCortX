@@ -1,5 +1,5 @@
 // ==============================================================
-// The live line under a HashCoder reply while the model works
+// The live line under a HashGentic reply while the model works
 //
 // Three dots said only that something was waiting. This says what: the model
 // thinking, or reading what the last step brought back (the page it fetched,

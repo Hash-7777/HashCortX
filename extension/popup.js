@@ -1,9 +1,9 @@
 // ==============================================================
 // HashCortX extension: the small window from Chrome's toolbar
 //
-// Says whether the HashCortX app is linked, what HashCoder is doing, and
+// Says whether the HashCortX app is linked, what HashGentic is doing, and
 // offers Stop. Lists the sites the person allowed in HashCortX, with what
-// HashCoder may do on each, and lets Chrome be asked, once per site, to let
+// HashGentic may do on each, and lets Chrome be asked, once per site, to let
 // the extension read that site's pages: Chrome only asks after a press, which
 // is why that press is here and not in the app.
 // ==============================================================
@@ -33,7 +33,7 @@ async function sitesList(sites) {
     const host = document.createElement('span');
     host.className = 'host';
     host.textContent = site.host;
-    host.title = `HashCoder may ${can(site)} here. Typing and pressing are asked about each time.`;
+    host.title = `HashGentic may ${can(site)} here. Typing and pressing are asked about each time.`;
     li.append(host);
     const has = await chrome.permissions.contains({ origins: originsFor(site) });
     if (has) {
@@ -70,7 +70,7 @@ async function show() {
     state.textContent = 'Not linked';
     $('work').hidden = true;
     $('help').hidden = false;
-    $('helpText').textContent = 'Open HashCortX. If it is open, go to Settings, HashCoder, Browser, and press Connect Chrome; then close this window and open it again.';
+    $('helpText').textContent = 'Open HashCortX. If it is open, go to Settings, HashGentic, Browser, and press Connect Chrome; then close this window and open it again.';
     $('sitesBox').hidden = true;
     return;
   }
@@ -79,7 +79,7 @@ async function show() {
   $('work').hidden = !s.count;
   $('doing').textContent = s.text || 'Working';
   $('help').hidden = s.sites.length > 0;
-  $('helpText').textContent = 'No sites yet. Add the sites HashCoder may use in HashCortX, in Settings, HashCoder, under Browser.';
+  $('helpText').textContent = 'No sites yet. Add the sites HashGentic may use in HashCortX, in Settings, HashGentic, under Browser.';
   await sitesList(s.sites || []);
 }
 

@@ -85,7 +85,7 @@
 
   /**
    * The options for a model of this size ('small', 'mid' or 'full', as
-   * hashcoder.js sizeOf gives it), `local` when it runs on this computer.
+   * hashgentic.js sizeOf gives it), `local` when it runs on this computer.
    *
    * A large model is sized from what it can take when `limits` says
    * (js/model-limits.js forContext: `window`, `answer` and `perMinuteIn` in

@@ -1,7 +1,7 @@
 // ==============================================================
 // What a fetched web page holds besides its words
 //
-// HashCoder's fetch_url handed a model the text of a page and nothing else.
+// HashGentic's fetch_url handed a model the text of a page and nothing else.
 // Asked to build a site for a real business from its own pages, a model
 // could read the words but had no way to the pictures, the logo, the
 // colours, the contact details or the other pages of the site, so it drew
@@ -17,10 +17,10 @@
 // address is made absolute from the page's own.
 //
 // searchResults() reads the plain results page of DuckDuckGo, the search
-// HashCoder falls back to when no search key is set.
+// HashGentic falls back to when no search key is set.
 //
 // Pure: takes strings, returns records. No DOM, no network.
-// Loaded before app.js and HashCoder and published as window.HCPageFacts.
+// Loaded before app.js and HashGentic and published as window.HCPageFacts.
 // Checked by scripts/checks/page-facts.mjs.
 // ==============================================================
 

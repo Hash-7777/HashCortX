@@ -1,5 +1,5 @@
 // ============================================================
-// What HashCoder adds to one request — src/js/code/context.js.
+// What HashGentic adds to one request — src/js/code/context.js.
 // Run with: npm run check:code-context
 // ============================================================
 import { readFileSync } from 'node:fs';
@@ -116,9 +116,9 @@ console.log('\nThe latest commits, from the HEAD log:');
   const unreadable = await C.readProject('/p', { list: async () => [{ name: '.git', is_dir: true }], read: async () => '', whole: async () => { throw new Error('over two megabytes'); } });
   ok('a log that cannot be read whole gives no commits, and no error', !('commits' in unreadable));
   const mode = readFileSync(join(here, '..', '..', 'src', 'modes', 'code', 'mode.js'), 'utf8');
-  ok('HashCoder reads the project whole and without asking, the log whole, and keys and addresses left out',
+  ok('HashGentic reads the project whole and without asking, the log whole, and keys and addresses left out',
     /const io = \{ list: \(d\) => HC\.code\.listQuietly\(d\), read: \(f\) => HC\.code\.readQuietly\(f\), whole: \(f\) => HC\.code\.readWholeQuietly\(f\), drop: window\.HCCodeLessons\?\.looksPrivate \};/.test(mode));
-  const tools = readFileSync(join(here, '..', '..', 'src', 'platform', 'tauri', 'hashcoder.js'), 'utf8');
+  const tools = readFileSync(join(here, '..', '..', 'src', 'platform', 'tauri', 'hashgentic.js'), 'utf8');
   ok('the whole read asks the check that never asks, and is refused over two megabytes rather than cut',
     /async readWholeQuietly\(path\) \{\n\s+if \(!\(await HC\.guard\.allowedWithoutAsking\('read', path\)\)\) throw new Error/.test(tools) && /HC\.invoke\('fs_read_base64', \{ path, maxBytes: 2000000 \}\)/.test(tools));
 }
@@ -159,7 +159,7 @@ console.log('\nA small project, whole, for a model on this computer:');
   const turn = C.systemTurn('INSTRUCTIONS', null, 'small', (t) => `<marked>${t}</marked>`, '', whole);
   ok('it goes with the notes, marked as text from the project', turn.notes === `<marked>${whole}</marked>`);
   const mode = readFileSync(join(here, '..', '..', 'src', 'modes', 'code', 'mode.js'), 'utf8');
-  ok('HashCoder makes it for a model on this computer, as a conversation begins, read without asking, and gives it to that model only',
+  ok('HashGentic makes it for a model on this computer, as a conversation begins, read without asking, and gives it to that model only',
     /const mapped = \(size === 'full' \? !!window\.HCCodeMap : local \|\| light\) && !!root && !!HC\?\.code\?\.readQuietly && \(!conversationMsgs\.length \|\| sharedState\.codeMap\?\.root !== root\);/.test(mode)
     && /const quiet = \{ list: \(d\) => HC\.code\.listQuietly\(d\), read: \(f\) => HC\.code\.readQuietly\(f\) \};/.test(mode)
     && /\{ root, ranked: \[\], read: 0, whole: await window\.HCCodeContext\.wholeProject\(root, quiet, light \? 'mid' : size\)\.catch\(\(\) => ''\) \}/.test(mode)
@@ -189,7 +189,7 @@ console.log('\nA small project, whole, for a model on this computer:');
   ok('it stops reading when it has taken its time, and says how many were not read', /more folders not shown/.test(slow) && slow.split('\n').length < full.split('\n').length, slow.split('\n').slice(-2).join(' | '));
   ok('nothing when the project cannot be listed, has no files, or there is none', await C.projectOutline('/p', { list: async () => { throw new Error('Not listed without asking'); }, read: async () => '' }, 'mid') === ''
     && await C.projectOutline('/p', tree({ 'a/b/.keep': 'x' }), 'mid') === '' && await C.projectOutline('', tree(big), 'mid') === '');
-  ok('HashCoder makes it for every size when the project is not shown whole, and gives it beside the map', /if \(!sharedState\.codeMap\.whole\) sharedState\.codeMap\.outline = await window\.HCCodeContext\.projectOutline\(root, quiet, light \? 'small' : size, local\)\.catch\(\(\) => ''\);/.test(mode));
+  ok('HashGentic makes it for every size when the project is not shown whole, and gives it beside the map', /if \(!sharedState\.codeMap\.whole\) sharedState\.codeMap\.outline = await window\.HCCodeContext\.projectOutline\(root, quiet, light \? 'small' : size, local\)\.catch\(\(\) => ''\);/.test(mode));
 }
 
 console.log('\nHidden characters in what the project says:');

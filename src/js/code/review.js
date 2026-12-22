@@ -1,11 +1,11 @@
 // ==============================================================
-// A second look at HashCoder's work, with a clean slate
+// A second look at HashGentic's work, with a clean slate
 //
 // A model reviewing its own work in the conversation that produced it tends
 // to approve it: it reads what it meant rather than what it wrote. A reviewer
 // shown only the request, the changes and what was run to check them, with
 // none of the conversation, finds what the first pass missed. So after a
-// larger change by a large model, HashCoder asks the same model once more,
+// larger change by a large model, HashGentic asks the same model once more,
 // as a reviewer, and when it finds problems the agent is sent back once with
 // them (js/code/verify.js freshReviewNote). A small or mid-sized model on
 // this computer checks its work against the request instead (verify.js

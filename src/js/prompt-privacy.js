@@ -25,7 +25,7 @@
 //                            never judged or removed: a file a model writes
 //                            may share a line with an example it was shown
 //
-// Pure: strings in, strings out. Loaded early, before HashCoder, the Agent
+// Pure: strings in, strings out. Loaded early, before HashGentic, the Agent
 // Swarm and the chat, and published as window.HCPromptPrivacy. Checked by
 // scripts/checks/prompt-privacy.mjs.
 // ==============================================================

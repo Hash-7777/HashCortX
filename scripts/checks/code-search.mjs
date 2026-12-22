@@ -77,7 +77,7 @@ console.log('\nSized to the model:');
 
 console.log('\nWhere it is used:');
 {
-  const tools = src('platform', 'tauri', 'hashcoder.js');
+  const tools = src('platform', 'tauri', 'hashgentic.js');
   ok('grep_code gives its matches through it, with the project folder and the limit', /HCCodeSearch\.shape\(r, \{ pattern: p\.pattern, root: HC\.guard\?\.projectRoot\?\.\(\) \|\| '', dir: p\.dir, limit: HC\.code\.searchLimit \}\)/.test(tools));
   ok('both searches pass the folders the project ignores', /HC\.invoke\('fs_grep', \{ dir, pattern, fileExt, skip \}\)/.test(tools) && /HC\.invoke\('fs_grep', \{ dir, pattern, fileExt, regex: true, skip \}\)/.test(tools));
   ok('those are read from the top .gitignore, quietly, once a project', /HC\.code\.ignoredFolders = async/.test(tools) && /HCCodeMap\.ignoredBy\(await HC\.code\.readQuietly\(/.test(tools) && /if \(ignoredAt\.root === root\) return ignoredAt\.names;/.test(tools));

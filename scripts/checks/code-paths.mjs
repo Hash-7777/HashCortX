@@ -21,7 +21,7 @@ vm.createContext(sandbox);
 vm.runInContext(readFileSync(join(here, '..', '..', 'src', 'js', 'code', 'paths.js'), 'utf8'),
   sandbox, { filename: 'paths.js' });
 const P = sandbox.window.HCCodePaths;
-const modeSrc = (readFileSync(join(here, '..', '..', 'src', 'modes', 'code', 'mode.js'), 'utf8') + '\n' + readFileSync(join(here, '..', '..', 'src', 'js', 'agent-loop.js'), 'utf8'))   /* HashCoder: the mode and its loop */;
+const modeSrc = (readFileSync(join(here, '..', '..', 'src', 'modes', 'code', 'mode.js'), 'utf8') + '\n' + readFileSync(join(here, '..', '..', 'src', 'js', 'agent-loop.js'), 'utf8'))   /* HashGentic: the mode and its loop */;
 
 let pass = 0;
 let fail = 0;
@@ -70,7 +70,7 @@ console.log('\nA path written from the project\'s folder is the project\'s:');
   ok('and nothing else in it, and the call as given is not changed', out.search === 'src/b.js' && out.content === 'x' && args.path === 'src/a.js');
   ok('a call with nothing to write out comes back as it was', P.argsFromRoot({ path: '/work/app/a.js' }, root).path === '/work/app/a.js' && P.argsFromRoot(null, root) === null);
   const writesOut = /for \(const c of turn\.tool_calls\) if \(!window\.HCMcp\?\.systemOf\?\.\(c\.name\)\) c\.arguments = window\.HCCodePaths\.argsFromRoot\(window\.HCCodeCalls\.normalize\(c\.arguments, [^\n]*?\)\.args, sharedState\.projectRoot\);[^\n]*\n\s*H\.appendAssistantToolCallTurn\(messages, turn\.content, turn\.tool_calls, \{ thinking: turn\.thinking, from: turn\.thinkingFrom \}\);/g;
-  ok('HashCoder writes out its own tools\' places before they are kept or run, in the one place tools run, and never a connected system\'s',
+  ok('HashGentic writes out its own tools\' places before they are kept or run, in the one place tools run, and never a connected system\'s',
     (modeSrc.match(writesOut) || []).length === 1 && (modeSrc.match(/H\.appendAssistantToolCallTurn\(/g) || []).length === 1);
 }
 
@@ -105,7 +105,7 @@ console.log('\nNames Windows cannot write a file under:');
   ok('a name ending in a dot or a space, which Windows takes off', ['C:\\p\\notes.', 'src/readme ', 'C:\\p\\dir.\\a.txt'].every((p) => /ends in a dot or a space/.test(why(p))));
   ok('ordinary names and the drive pass', ['C:\\p\\console.js', 'C:\\p\\src\\Context.tsx', 'src/com10.js', 'lpt.txt', 'C:\\p\\.env.example', './a/../b.txt'].every((p) => why(p) === ''));
   ok('the same words as the Rust side, which has the last word', (() => { const rust = readFileSync(join(here, '..', '..', 'src-tauri', 'src', 'commands', 'fs.rs'), 'utf8'); return /keeps for a device \(\{stem\}\), so no file can be written under it\. Choose another name\./.test(rust) && /which Windows takes off, so the file would be written under another name\. Choose a name without it\./.test(rust); })());
-  const tools = readFileSync(join(here, '..', '..', 'src', 'platform', 'tauri', 'hashcoder.js'), 'utf8');
+  const tools = readFileSync(join(here, '..', '..', 'src', 'platform', 'tauri', 'hashgentic.js'), 'utf8');
   ok('on Windows, a write, a patch and a move refuse such a name before anything is asked', /const badName = \/\^windows\$\/i\.test\(String\(HC\.code\.platform\?\.os \|\| ''\)\) && window\.HCCodePaths\?\.windowsNameProblem\?\.\(path\);\s*if \(badName\) throw new Error\(`write_file was not run: \$\{badName\}`\);/.test(tools) && /window\.HCCodePaths\?\.windowsNameProblem\?\.\(to\);\s*if \(badTo\) throw new Error\(`move_file was not run: \$\{badTo\}`\);/.test(tools));
 }
 

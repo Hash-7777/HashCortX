@@ -1,7 +1,7 @@
 // ==============================================================
-// Where HashCoder keeps its conversations
+// Where HashGentic keeps its conversations
 //
-// HashCoder kept the open conversation and its Sessions in localStorage:
+// HashGentic kept the open conversation and its Sessions in localStorage:
 // the store that also holds the provider keys, with a few megabytes for the
 // whole app, which throws when it is full. A run that reads and writes whole
 // files fills it in a few requests, and from then on every save was refused
@@ -74,7 +74,7 @@
 
   /** Each write after the store has opened and after the one before it, so the last one made is the one kept. */
   function behind(job) {
-    chain = chain.then(ready).then(job).then(() => { error = ''; }, (e) => { error = String((e && e.message) || e); console.warn('[HashCoder] not kept:', error); });
+    chain = chain.then(ready).then(job).then(() => { error = ''; }, (e) => { error = String((e && e.message) || e); console.warn('[HashGentic] not kept:', error); });
     return chain;
   }
 

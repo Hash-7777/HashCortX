@@ -23,7 +23,7 @@ same side you chose: this computer, or the cloud.
 
 
 ──────────────────────────────────────────────────────────────
-2. HASHCODER
+2. HASHGENTIC
 ──────────────────────────────────────────────────────────────
 A coding agent on your real project: file tree, diffs with
 Keep and Undo, a terminal, and attachments by paste or drop.
@@ -121,7 +121,7 @@ ready-made. Reading asks once; every change asks every time.
     every address.
 
   • Shortcuts: Cmd/Ctrl + Shift + C opens or leaves
-    HashCoder, Cmd/Ctrl + Shift + N starts a new chat, and
+    HashGentic, Cmd/Ctrl + Shift + N starts a new chat, and
     Cmd/Ctrl + K opens the model menu.
 
 ══════════════════════════════════════════════════════════════

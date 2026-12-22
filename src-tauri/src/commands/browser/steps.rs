@@ -1,12 +1,12 @@
 // ==============================================================
-// HashCoder's steps in Chrome, one at a time
+// HashGentic's steps in Chrome, one at a time
 //
 //   Coder run  -> browser_act (checked here) -> the slot
 //   extension  -> "poll" (waits up to POLL_WAIT) -> the step
 //   extension  -> "result" { id, result }        -> the run, cleaned here
 //
 // The slot holds at most one step. A step names an action this file knows,
-// a tab HashCoder opened, an address on a site the person listed, or a
+// a tab HashGentic opened, an address on a site the person listed, or a
 // control by the number the last reading gave it. Typing and pressing go
 // only to a tab whose page is on a site with that switch on, and only when
 // the run says the person agreed to this one (the card in the conversation);
@@ -26,7 +26,7 @@ use super::sites::{self, Need, Site};
 
 /// What a step may ask of a tab.
 pub const ACTIONS: [&str; 9] = ["tabs", "open", "go", "read", "scroll", "type", "press", "close", "show"];
-/// HashCoder keeps no more tabs open than this.
+/// HashGentic keeps no more tabs open than this.
 pub const MAX_TABS: usize = 4;
 /// What may be typed into one box.
 pub const MAX_TYPED: usize = 2_000;
@@ -61,7 +61,7 @@ struct State {
     polling: usize,
     /// Runs that were stopped, newest last; a few are kept.
     stopped: VecDeque<String>,
-    /// The run HashCoder last worked for, so Stop in Chrome knows which to end.
+    /// The run HashGentic last worked for, so Stop in Chrome knows which to end.
     current: Option<String>,
     /// Set when the work in Chrome is over, until the extension has heard it.
     ended: Option<String>,
@@ -92,7 +92,7 @@ impl Slot {
             return Err("Stop was pressed. Do not use the browser again in this run.".into());
         }
         if !(s.polling > 0 || s.last_poll.is_some_and(|t| t.elapsed() < LINKED)) {
-            return Err("Chrome is not linked. The person opens Chrome with the HashCortX extension and connects it in Settings, HashCoder, under Browser.".into());
+            return Err("Chrome is not linked. The person opens Chrome with the HashCortX extension and connects it in Settings, HashGentic, under Browser.".into());
         }
         if s.pending.is_some() {
             return Err("Another browser step is still running. Wait for its answer.".into());
@@ -192,7 +192,7 @@ impl Slot {
         }
     }
 
-    /// Stop pressed in Chrome: the run HashCoder is working for ends.
+    /// Stop pressed in Chrome: the run HashGentic is working for ends.
     pub fn stop_from_page(&self) {
         if let Ok(mut s) = self.state.lock() {
             let run = s.pending.as_ref().map(|p| p.run.clone()).or_else(|| s.current.clone());

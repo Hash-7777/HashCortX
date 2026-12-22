@@ -4,10 +4,10 @@
 // The chat's agents had a loop of their own: the conversation cut to a
 // fixed guess of eight thousand tokens by dropping the oldest messages,
 // tools run one at a time, calls taken as written, and no check of the
-// answer. HashCoder's loop (js/agent-loop.js) already sizes what a model is
+// answer. HashGentic's loop (js/agent-loop.js) already sizes what a model is
 // shown to the model itself, runs reads together, puts a call's arguments
 // right, and holds an answer to finishing checks. This hands a chat agent's
-// run to it, with a state of its own so nothing of HashCoder's is read or
+// run to it, with a state of its own so nothing of HashGentic's is read or
 // changed:
 //
 //   · its tools are the agent's, each made by the chat's own tool runner;

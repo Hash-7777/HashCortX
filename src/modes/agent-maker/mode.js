@@ -319,7 +319,7 @@ const SwarmMaker = (() => {
     const fenceNote = "\n\nFORMATTING RULE: Always wrap any code you produce in markdown fenced code blocks with the correct language tag. Examples: ```html, ```python, ```javascript, ```css, ```json, ```bash. Never output raw code outside of fences.";
     // The site's files by the team's own names, and who writes which — js/swarm/web-brief.js.
     const webFileNote = window.HCSwarmWebBrief.brief({ task, siteFiles: execOptions.siteFiles, isFinalOwner, bar: execOptions.bar, images: window.HCSwarmPhotos?.briefOf(execOptions.photos) });
-    // What a tool returns is material, not instructions (platform/tauri/hashcoder.js).
+    // What a tool returns is material, not instructions (platform/tauri/hashgentic.js).
     const toolNote = (agent.tools || []).length && window.HC?.code?.TOOL_TEXT_RULE ? `\n\n${window.HC.code.TOOL_TEXT_RULE}` : "";
     // Which deliverable is this agent's own, and which belong to the others —
     // js/swarm/deliverables.js. Every agent used to be handed the same list

@@ -123,7 +123,7 @@ console.log('\nA picture model is offered only where a picture can be made:');
   ok('the main menu marks each picture model, in both places it builds an option', (app.match(/opt\.dataset\.cloudOption = "1"; if \(m\.imageGen\) opt\.dataset\.pictures = "1";/g) || []).length === 2);
   ok('a chat agent leaves a picture model to make the picture', /else if \(activeAgent && !isImageGenModel\(modelEl\.value\)\) \{/.test(app));
   ok('Compare does not offer one', /if \(opt\.dataset\.separator === "1" \|\| opt\.dataset\.pictures\) opt\.remove\(\);/.test(app));
-  ok('HashCoder does not', /const gone = \(opt\) => [^\n]*\|\| opt\.dataset\.pictures === '1';/.test(read('modes', 'code', 'mode.js')));
+  ok('HashGentic does not', /const gone = \(opt\) => [^\n]*\|\| opt\.dataset\.pictures === '1';/.test(read('modes', 'code', 'mode.js')));
   ok('the Sandbox does not', /o\.value && !o\.disabled && !o\.dataset\.pictures &&/.test(read('modes', 'sandbox', 'mode.js')));
   ok('Finance does not', /if \(!val \|\| opt\.disabled \|\| opt\.dataset\.pictures\) return;/.test(read('modes', 'finance', 'mode.js')));
   ok('the ERP does not', /return Array\.from\(src\.options\)\.filter\(o => !o\.dataset\.pictures\)/.test(read('modes', 'systems', 'mode.js')));

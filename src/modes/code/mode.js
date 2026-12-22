@@ -1,9 +1,9 @@
 // =============================================================
-// modes/code/mode.js — HashCoder Coder Mode (Full-screen God Agent)
+// modes/code/mode.js — HashGentic Coder Mode (Full-screen God Agent)
 //
 // Loaded after app.js. Uses window._H bridge for API access.
 // Exposes window.CoderMode for app.js lifecycle calls.
-// Exposes window.HC_CODE for legacy hashcoder.js tool access.
+// Exposes window.HC_CODE for legacy hashgentic.js tool access.
 // =============================================================
 
 (function () {
@@ -70,7 +70,7 @@
     if (shown.length) messages.push(window._H.visionMessage(shown));
   }
 
-  // The tools as a model is offered them — platform/tauri/hashcoder.js.
+  // The tools as a model is offered them — platform/tauri/hashgentic.js.
   const buildLegacyTools = () => HC?.code?.toolList?.() || [];
 
   // ── Routing ────────────────────────────────────────────────
@@ -127,7 +127,7 @@
   // ══════════════════════════════════════════════════════════════
   const CoderMode = (() => {
     let mounted            = false;
-    let setUp              = false;   // wired once: HashCoder is mounted again each time it is opened
+    let setUp              = false;   // wired once: HashGentic is mounted again each time it is opened
     let runAbort           = null;
     let coderQueue = null, running = false, outcome = {};   // what is sent while a run works, and how the last run ended (js/queue.js)
     let conversationMsgs   = []; // persists across turns — full chat history
@@ -180,7 +180,7 @@
           // A folder moved or deleted since is not opened again, and nothing asks about it.
           Promise.resolve(HC?.guard?.setProjectRoot?.(state.projectRoot)).then((set) => (set || !HC?.isTauri ? renderExplorerTree(state.projectRoot) : projectGone(state.projectRoot))).catch(() => {});
         }
-        // A new launch starts a new conversation: the last is kept in Sessions and the project stays open (leaving HashCoder and coming back never comes here).
+        // A new launch starts a new conversation: the last is kept in Sessions and the project stays open (leaving HashGentic and coming back never comes here).
         if (Array.isArray(state.chatHistory) && state.chatHistory.length) { sharedState.lastRun = state.run || null; cdrTraceEntries = Array.isArray(state.trace) ? state.trace : []; sharedState.changeIds = Array.isArray(state.changes) ? state.changes : []; sharedState.changesUpTo = Array.isArray(state.changes) ? 0 : Date.now(); conversationMsgs = state.chatHistory; saveCurrentSession(); conversationMsgs = []; sharedState.lastRun = null; cdrTraceEntries = []; sharedState.changeIds = []; sharedState.changesUpTo = 0; saveCoderState(); }
       } catch (e) { console.warn('[CoderMode] restore state failed:', e); }
     }
@@ -222,7 +222,7 @@
           terminalLog(chunk.data ?? '', chunk.kind === 'stderr' ? 'cdr-terminal-error' : '');
         };
       }
-      // The knowledge base's own switch, shown in Settings under HashCoder.
+      // The knowledge base's own switch, shown in Settings under HashGentic.
       $('cdrKbState')?.addEventListener('change', (e) => {
         window._H?.ragSetOn?.(!!e.target.checked);
         updateCoderStatus();
@@ -242,7 +242,7 @@
       populateModelPicker();
       renderSessions();
       warnIfSmall();
-      // The terminal opens with HashCoder only when Settings say so.
+      // The terminal opens with HashGentic only when Settings say so.
       cdrShowTerminal(!!cdrPrefs().terminalOnOpen);
     }
 
@@ -279,12 +279,12 @@
       });
 
       // The top bar. Everything used less often than these is in Settings,
-      // under HashCoder, where the audit log, the trace, export, the number
+      // under HashGentic, where the audit log, the trace, export, the number
       // of agents and resetting permissions now live.
       $('cdrProjectBtn')?.addEventListener('click', openProject);
       $('cdrSettingsBtn')?.addEventListener('click', () => {
         $('openSettings')?.click();
-        $('stab-hashcoder')?.click();
+        $('stab-hashgentic')?.click();
       });
       const history = $('cdrSessionsPanel');
       const historyBtn = $('cdrSessionsBtn');
@@ -308,7 +308,7 @@
       if (traceBtn && tracePanel) {
         traceBtn.addEventListener('click', e => {
           e.stopPropagation();
-          // Asked for from Settings: close them and show the trace over HashCoder.
+          // Asked for from Settings: close them and show the trace over HashGentic.
           $('closeSettings')?.click();
           if (!document.body.classList.contains('coder-mode')) window._H?.setTab?.('code');
           tracePanel.classList.add('open');
@@ -347,13 +347,13 @@
 
       renderSessions();
 
-      // Settings, under HashCoder.
+      // Settings, under HashGentic.
       const prefs = cdrPrefs();
       const lessonsEl = $('cdrSetLessons');
       if (lessonsEl) { lessonsEl.checked = prefs.lessons === true; lessonsEl.addEventListener('change', () => cdrSavePrefs({ lessons: lessonsEl.checked })); }
       const lightEl = $('cdrSetLight'); if (lightEl) { lightEl.value = ['auto', 'always', 'off'].includes(prefs.light) ? prefs.light : 'auto'; lightEl.addEventListener('change', () => { cdrSavePrefs({ light: lightEl.value }); warnIfSmall(); }); } window.HCCodePreview?.wire($('cdrSetPreview'), prefs.preview, (v) => cdrSavePrefs({ preview: v }));   // which models get light mode (js/code/light.js)
-      const memEl = $('cdrSetMemory'); if (memEl) { memEl.checked = prefs.memory === true; memEl.addEventListener('change', () => { cdrSavePrefs({ memory: memEl.checked }); if (conversationMsgs[0]?.role === 'system') conversationMsgs[0] = systemTurn(); }); }   // off by default: HashCoder neither saves nor sends long-term memory
-      $('cdrForgetLessons')?.addEventListener('click', async () => { if (await window._H.themedConfirm('Forget every lesson HashCoder kept, for every project?', 'Lessons')) window.HCCodeLessons?.forgetAll(localStorage); });
+      const memEl = $('cdrSetMemory'); if (memEl) { memEl.checked = prefs.memory === true; memEl.addEventListener('change', () => { cdrSavePrefs({ memory: memEl.checked }); if (conversationMsgs[0]?.role === 'system') conversationMsgs[0] = systemTurn(); }); }   // off by default: HashGentic neither saves nor sends long-term memory
+      $('cdrForgetLessons')?.addEventListener('click', async () => { if (await window._H.themedConfirm('Forget every lesson HashGentic kept, for every project?', 'Lessons')) window.HCCodeLessons?.forgetAll(localStorage); });
       const proveEl = $('cdrSetProve');
       if (proveEl) {
         proveEl.checked = prefs.prove !== false;
@@ -800,14 +800,14 @@
       const msgs = $('cdrMessages');
       if (!msgs) return null;
       const el = document.createElement('div');
-      el.className = 'cdr-msg assistant' + (roleLabel && roleLabel !== 'HashCoder' ? ' boss' : '');
+      el.className = 'cdr-msg assistant' + (roleLabel && roleLabel !== 'HashGentic' ? ' boss' : '');
 
       const svgCopy  = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.5V3.9c0-.8-.6-1.4-1.4-1.4H3.9c-.8 0-1.4.6-1.4 1.4v5.2c0 .8.6 1.4 1.4 1.4h1.6"/></svg>`;
       const svgReply = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6.2 4 2.6 7.6l3.6 3.6"/><path d="M2.6 7.6h6.6c2.3 0 4.2 1.9 4.2 4.2v.7"/></svg>`;
       const svgRegen = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.2 6.6A5.4 5.4 0 0 0 3.3 5.2M2.8 9.4a5.4 5.4 0 0 0 9.9 1.4"/><path d="M3.1 2.6v2.8h2.8M12.9 13.4v-2.8h-2.8"/></svg>`;
 
       el.innerHTML = `
-        <div class="cdr-msg-role">${esc(roleLabel || 'HashCoder')}</div>
+        <div class="cdr-msg-role">${esc(roleLabel || 'HashGentic')}</div>
         <div class="cdr-msg-content"></div>
         <div class="cdr-msg-actions">
           <button class="cdr-action-btn cdr-act-copy">${svgCopy} Copy</button>
@@ -1079,7 +1079,7 @@
         if (m.role === 'user' && V?.isAppNote(m.content)) { if (reply) appendStep(reply, { verb: 'CHECK', object: V.noteStep(m.content), status: '' }); return; }
         if (m.role === 'user' && m.added && reply) { window.HCCodeSteps.added(reply, window.HCCodeAttach ? window.HCCodeAttach.shownRequest(m.content) : m.content, m.thumbs, m.kinds); return; }   // sent while the run worked, shown where it was read
         if (m.role === 'user' && !m.opened) { appendUserMsg(window.HCCodeAttach ? window.HCCodeAttach.shownRequest(m.content) : m.content, m.thumbs, m); reply = null; return; }
-        if (m.role !== 'assistant' || !(reply = reply || appendAssistantBubble('HashCoder'))) return;
+        if (m.role !== 'assistant' || !(reply = reply || appendAssistantBubble('HashGentic'))) return;
         if (m.content && m.tool_calls?.length && window.HCCodeLive.wordsOf(m.content).words) appendTextToBubble(reply, window.HCCodeLive.wordsOf(m.content).words);   // what it said before the step, without a call it wrote as text
         for (const c of m.tool_calls || []) {
           const fn = c.function || c, result = results.get(c.id);
@@ -1384,7 +1384,7 @@
             y += lineH;
           }
         };
-        write('HashCoder — Chat Export', { size: 14, bold: true });
+        write('HashGentic — Chat Export', { size: 14, bold: true });
         write(new Date().toLocaleString(), { size: 8, color: '#666' });
         if (sharedState.projectRoot) write('Project: ' + sharedState.projectRoot, { size: 8, color: '#666' });
         y += 6;
@@ -1423,7 +1423,7 @@ h1{font-size:18px;border-bottom:1px solid #ddd;padding-bottom:8px}
 pre{background:#f4f6f8;border:1px solid #e2e4e8;border-radius:5px;padding:10px;overflow:auto;font:11px/1.45 ui-monospace,Menlo,monospace}
 .meta{color:#888;font-size:11px}
 </style></head><body>
-<h1>HashCoder — Chat Export</h1>
+<h1>HashGentic — Chat Export</h1>
 <div class="meta">${esc(new Date().toLocaleString())}</div>
 ${sharedState.projectRoot ? `<div class="meta">Project: ${esc(sharedState.projectRoot)}</div>` : ''}
 ${conversationMsgs.filter(m => m.role !== 'system').map(m => `
@@ -1664,7 +1664,7 @@ ${conversationMsgs.filter(m => m.role !== 'system').map(m => `
       }
 
       const lines = [
-        'You are HashCoder — a precise coding agent.',
+        'You are HashGentic — a precise coding agent.',
         'Rules:',
         // A model on this computer under 15B told to write a sentence first often writes only the sentence.
         sharedState.size === 'small' || sharedState.size === 'mid' ? '1. One change at a time. Use tool calls for any file/shell action — do not narrate plans.'
@@ -1684,10 +1684,10 @@ ${conversationMsgs.filter(m => m.role !== 'system').map(m => `
       }
 
       // A model in light mode writes whole files in plain text, and is told that, where it runs and the project, not the tool rules (js/code/light.js).
-      if (sharedState.light && window.HCCodeLight) return [window.HCCodeLight.SYSTEM, window.HCCodeLight.testHint(sharedState.codeMap?.whole), HC?.code?.platformLine?.(sharedState.platform), ...lines.filter((l) => !/^(?:\d\.|You are HashCoder|Rules:)/.test(l)), extra, HC?.code?.dateLine?.().trim()].filter(Boolean).join('\n');
+      if (sharedState.light && window.HCCodeLight) return [window.HCCodeLight.SYSTEM, window.HCCodeLight.testHint(sharedState.codeMap?.whole), HC?.code?.platformLine?.(sharedState.platform), ...lines.filter((l) => !/^(?:\d\.|You are HashGentic|Rules:)/.test(l)), extra, HC?.code?.dateLine?.().trim()].filter(Boolean).join('\n');
       const richBase = (HC?.code?.promptFor?.(sharedState.size, cdrPrefs().memory === true) || '') + (HC?.code?.platformLine?.(sharedState.platform) || '') + (window.HCCodeHostTools?.line(sharedState.hostTools, sharedState.size, sharedState.platform?.os) || '');
       const out = (richBase ? richBase + '\n' : '') + lines.join('\n');
-      return out + (extra ? '\n' + extra : '') + (HC?.code?.dateLine?.() || '');   // today's date, after all that stays the same through the day (hashcoder.js dateLine)
+      return out + (extra ? '\n' + extra : '') + (HC?.code?.dateLine?.() || '');   // today's date, after all that stays the same through the day (hashgentic.js dateLine)
     }
 
     // The instructions, with the project's notes for the first request to carry (js/code/context.js).
@@ -1781,7 +1781,7 @@ ${conversationMsgs.filter(m => m.role !== 'system').map(m => `
       appendUserMsg(window.HCCodeAttach ? window.HCCodeAttach.shownRequest(request.content) : task, request.pictures);
 
       // Auto-extract memory from user message
-      if (cdrPrefs().memory === true) { try { window._H?.memAutoExtract?.(task); } catch {} }   // long-term memory only when HashCoder's own switch is on
+      if (cdrPrefs().memory === true) { try { window._H?.memAutoExtract?.(task); } catch {} }   // long-term memory only when HashGentic's own switch is on
 
       // The project's own test, lint and build commands, found once per project.
       const root = sharedState.projectRoot;
@@ -1792,7 +1792,7 @@ ${conversationMsgs.filter(m => m.role !== 'system').map(m => `
         if (conversationMsgs[0]?.role === 'system') conversationMsgs[0] = systemTurn();
       }
 
-      // A small or mid-sized local model gets fewer tools and shorter instructions (platform/tauri/hashcoder.js).
+      // A small or mid-sized local model gets fewer tools and shorter instructions (platform/tauri/hashgentic.js).
       const model = coderModel || window._H?.selectedModel?.() || '';
       const info = /^cloud:/.test(model) ? null : await Promise.resolve(window.HCLocalContext?.infoOf(window.HashCortxRuntime?.getHost?.(), model)).catch(() => null);
       const size = HC?.code?.sizeOf?.(info?.billions ?? window.HCCodeLight?.billionsInName(model)) || 'full', light = !!window.HCCodeLight?.applies(size, cdrPrefs().light);   // a size the model app does not report is read from the name
@@ -1843,7 +1843,7 @@ ${conversationMsgs.filter(m => m.role !== 'system').map(m => `
         window.HCAgentShape.closeInterruptedTurn(conversationMsgs, window.HCAgentShape.endedBy(e, window.HCCodeDebug?.redact));   // a failure keeps what it said, keys taken out
         saveCoderState();
         if (e.name === 'AbortError') {
-          const c = appendAssistantBubble('HashCoder');
+          const c = appendAssistantBubble('HashGentic');
           if (c) appendTextToBubble(c, '*Stopped.*');
           setStatus('Stopped', '');
         } else {
@@ -1855,7 +1855,7 @@ ${conversationMsgs.filter(m => m.role !== 'system').map(m => `
         if (runBtn)  runBtn.style.display = '';
         if (stopBtn) stopBtn.style.display = 'none';
         runAbort = null;
-        if (HC?.code?.shellCancelKey === stopKey) HC.code.shellCancelKey = null; window.HCCodeBrowser?.ended(stopKey);   // Chrome takes its frame and card off HashCoder's tabs
+        if (HC?.code?.shellCancelKey === stopKey) HC.code.shellCancelKey = null; window.HCCodeBrowser?.ended(stopKey);   // Chrome takes its frame and card off HashGentic's tabs
         sharedState.lastRun = window.HCCodeDebug.runFacts({ routing, coderModel, sharedState, H: window._H, temperature: HC?.code?.temperatureFor?.(sharedState.size, window._H?.selectedTemperature?.(), routing?.router?.model || coderModel || window._H?.selectedModel?.()) }); saveCoderState(); setRouterChip('Auto', ''); warnIfSmall();   // the run's facts kept with the conversation, for an export; the model is loaded now, so where it runs can be read
         // Light up HashNotch. app.js fires this for a chat turn, but Coder
         // has its own loop and never reached that line — so the one kind of run
@@ -1871,7 +1871,7 @@ ${conversationMsgs.filter(m => m.role !== 'system').map(m => `
       // Once a request in this conversation has built a site, its tools stay offered: a list that changes between requests is read again whole.
       const own = HC.code.toolsFor(sharedState.size, buildTools(), conversationMsgs.some((m) => m.site), conversationMsgs).filter((t) => (t.function.name !== 'save_lesson' || !!HC.code.lessonsFor) && (HC.code.memoryOn || !/^(remember_fact|recall_facts)$/.test(t.function.name))).filter(window.HCCodeFilm?.only(sharedState.size, conversationMsgs) || (() => true)).filter(window.HCCodeTv?.only(conversationMsgs) || (() => true)).filter(window.HCCodeSkills?.only(sharedState.skills) || (() => true)).filter(window.HCCodePlanOnly?.only(sharedState.planning) || (() => true));
       const tools = sharedState.light ? [] : [...(window.HCCodeBrowser ? await window.HCCodeBrowser.fitted(own, sharedState.size) : own), ...run.tools];   // light mode: no tools; the app reads files out of the answer (js/code/light.js); Chrome only when it can work (js/code/browser.js)   // light mode: no tools; the app reads files out of the answer (js/code/light.js)
-      const contentEl = appendAssistantBubble('HashCoder');
+      const contentEl = appendAssistantBubble('HashGentic');
       const bubble = contentEl?.closest('.cdr-msg'); window.HCCodeSteps.notesChanged?.(contentEl, sharedState.notesNew); sharedState.notesNew = null;   // first in the reply (js/code/notes-seen.js)
       bubble?.classList.add('running');   // copy, reply and regen wait for the answer
       HC.guard?.beginRun?.({ model: () => routing?.router?.model || coderModel || window._H?.selectedModel?.(), facts: () => window.HCCodeOutward?.facts(conversationMsgs, { root: sharedState.projectRoot, isSecret: window.HCSecretShapes?.isSecretFile, privateProject: window.HCCodeOutward?.isPrivate?.(sharedState.projectRoot) }) }); HC.guard?.setChecks?.(sharedState.projectChecks?.root === sharedState.projectRoot ? sharedState.projectChecks.checks : null);   // what may run unasked is judged for this run (js/code/permissions.js)
@@ -1979,9 +1979,9 @@ ${conversationMsgs.filter(m => m.role !== 'system').map(m => `
 
   const cdrClamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
-  // HashCoder's choices in Settings: whether it proves a change before
+  // HashGentic's choices in Settings: whether it proves a change before
   // finishing, and whether the terminal opens with it.
-  const CDR_PREFS_KEY = 'hashcoder_prefs_v1';
+  const CDR_PREFS_KEY = 'hashcoder_prefs_v1';   // the name it had up to 4.5, kept so what is saved is still found
   function cdrPrefs() {
     try { return JSON.parse(localStorage.getItem(CDR_PREFS_KEY) || '{}') || {}; } catch { return {}; }
   }
@@ -2120,7 +2120,7 @@ ${conversationMsgs.filter(m => m.role !== 'system').map(m => `
   window.CoderMode = CoderMode;
 
   (window._registeredModes = window._registeredModes || {})["code"] = {
-    label:     "HashCoder",
+    label:     "HashGentic",
     bodyClass: "coder-mode",
     appClass:  null,
     fullscreen: true,

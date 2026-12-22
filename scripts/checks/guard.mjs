@@ -381,7 +381,7 @@ console.log('\nReading the app does on its own never asks:');
   guard.clearProjectRoot();
   sandbox.HC.invoke = () => Promise.resolve(true);
   await check('with no project open, nothing is read', () => quiet('read', R + '/src/main.rs'), { allowed: false, asked: false });
-  // HashCoder reopens the last project only when its folder can be opened again.
+  // HashGentic reopens the last project only when its folder can be opened again.
   sandbox.HC.invoke = (cmd, args) => (cmd === 'fs_set_root' ? Promise.resolve(args.path) : Promise.resolve());
   assert('opening a project folder says so', !!(await guard.setProjectRoot(R)));
   sandbox.HC.invoke = (cmd) => (cmd === 'fs_set_root' ? Promise.reject(new Error('that folder cannot be opened')) : Promise.resolve());
@@ -437,14 +437,14 @@ console.log('\nA session grant on a fetch covers that host and no other:');
 
 // A move is asked about as two real paths, not as one joined string.
 //
-// This drives the REAL hashcoder.js against the REAL guard, because what is
+// This drives the REAL hashgentic.js against the REAL guard, because what is
 // checked is how the caller phrases the question rather than the guard's
 // answer: `move_file` asks about each end on its own. The guard reads a target
 // as a path to decide whether it is inside the project, and a joined
 // `from → to` string would be judged by its first part, the source.
 console.log('\nA move asks about where the file is going:');
 {
-  const coderSrc = readFileSync(join(here, '..', '..', 'src', 'platform', 'tauri', 'hashcoder.js'), 'utf8');
+  const coderSrc = readFileSync(join(here, '..', '..', 'src', 'platform', 'tauri', 'hashgentic.js'), 'utf8');
   const moved = [];
   sandbox.HC.isTauri = true;
   sandbox.HC.undo = { capture: () => Promise.resolve(null), seal: async () => {} };
@@ -455,7 +455,7 @@ console.log('\nA move asks about where the file is going:');
     if (cmd === 'fs_move_file') { moved.push(args); return Promise.resolve(); }
     return Promise.resolve();
   };
-  vm.runInContext(coderSrc, sandbox, { filename: 'hashcoder.js' });
+  vm.runInContext(coderSrc, sandbox, { filename: 'hashgentic.js' });
   const code = sandbox.HC.code;
 
   guard.clearSession();
@@ -509,7 +509,7 @@ console.log('\nA move asks about where the file is going:');
   guard.clearSession();
 
   // The agent is told which machine it is on. Checked here because the real
-  // hashcoder.js is already loaded above; it has no check file of its own.
+  // hashgentic.js is already loaded above; it has no check file of its own.
   //
   // The prompt names tools per platform — `sips` is macOS-only, `xxd` is not on
   // Windows — and before this the model was never told which it had, so the
@@ -636,7 +636,7 @@ console.log('\nA change Undo cannot take back is asked about:');
 
   // A refused or failed call has no record of its own; a row for it would
   // pick up the file's previous record, and its Undo reverse an earlier change.
-  const coder = (readFileSync(join(here, '..', '..', 'src', 'modes', 'code', 'mode.js'), 'utf8') + '\n' + readFileSync(join(here, '..', '..', 'src', 'js', 'agent-loop.js'), 'utf8'))   /* HashCoder: the mode and its loop */;
+  const coder = (readFileSync(join(here, '..', '..', 'src', 'modes', 'code', 'mode.js'), 'utf8') + '\n' + readFileSync(join(here, '..', '..', 'src', 'js', 'agent-loop.js'), 'utf8'))   /* HashGentic: the mode and its loop */;
   const rows = coder.slice(coder.indexOf('async function runOne(call)'), coder.indexOf('results.set(call, resultStr);'));
   // The rows themselves are drawn by the loop's ui.changed, which runOne calls only for a call that succeeded.
   const drawn = coder.slice(coder.indexOf('changed: (call, resultStr) =>'), coder.indexOf('const H = window._H;', coder.indexOf('changed: (call, resultStr) =>')));
@@ -850,7 +850,7 @@ console.log('\nA file that usually holds keys:');
   assert('with no run to name a model, it says it goes to the model in use', /would be sent to the model in use/.test(said()), said());
   assert('the app\'s own reading never takes one', await guard.allowedWithoutAsking('read', `${R}/.env`) === false && await guard.allowedWithoutAsking('read', `${R}/id_rsa`) === false && await guard.allowedWithoutAsking('read', `${R}/src/app.js`) === true);
   const mode = readFileSync(join(dirname(guardPath), '..', '..', 'modes', 'code', 'mode.js'), 'utf8');
-  assert('a HashCoder run tells it which model it is sending to', /HC\.guard\?\.beginRun\?\.\(\{ model: \(\) => routing\?\.router\?\.model \|\| coderModel \|\| window\._H\?\.selectedModel\?\.\(\), facts: /.test(mode));
+  assert('a HashGentic run tells it which model it is sending to', /HC\.guard\?\.beginRun\?\.\(\{ model: \(\) => routing\?\.router\?\.model \|\| coderModel \|\| window\._H\?\.selectedModel\?\.\(\), facts: /.test(mode));
 }
 
 console.log('\nThe whole command, never a cut middle:');
@@ -877,7 +877,7 @@ console.log('\nThe whole command, never a cut middle:');
   assert('...on a line of its own under the question, the width of the text, never a narrow column beside it', /flex:\s*1 0 100%/.test(rule) && /flex-wrap:\s*wrap/.test(ruleOf('.hc-perm-line')));
   assert('a short question keeps to one line, its target taking the rest of it rather than moving to the next', /flex:\s*1 1 0;/.test(ruleOf('.hc-perm-target')));
   assert('the question keeps room to be read: the buttons move to a row of their own before it is squeezed', /flex-wrap:\s*wrap/.test(ruleOf('.hc-perm-bar-inner')) && /flex:\s*1 1 460px/.test(ruleOf('.hc-perm-text')) && /flex-wrap:\s*wrap/.test(ruleOf('.hc-perm-actions')));
-  const tools = readFileSync(join(dirname(guardPath), 'hashcoder.js'), 'utf8');
+  const tools = readFileSync(join(dirname(guardPath), 'hashgentic.js'), 'utf8');
   assert('the model is told why a long command was refused', /HC\.guard\.whyRefused\?\.\(action, target\)/.test(tools) && /longer than 2,000 characters/.test(src));
 }
 
@@ -916,9 +916,9 @@ console.log('\nA run that has read from outside and holds private material:');
   assert('...and says what its conversation holds now', guard.holds().untrusted === true);
   guard.endRun();
   const mode = readFileSync(join(dirname(guardPath), '..', '..', 'modes', 'code', 'mode.js'), 'utf8');
-  const tools = readFileSync(join(dirname(guardPath), 'hashcoder.js'), 'utf8');
+  const tools = readFileSync(join(dirname(guardPath), 'hashgentic.js'), 'utf8');
   assert('...and with no run, it holds neither', JSON.stringify(guard.holds()) === '{"untrusted":false,"private":false}');
-  assert('a HashCoder run hands the guard what its conversation holds', /HC\.guard\?\.beginRun\?\.\(\{ model: [^\n]*, facts: \(\) => window\.HCCodeOutward\?\.facts\(conversationMsgs, \{ root: sharedState\.projectRoot, isSecret: window\.HCSecretShapes\?\.isSecretFile, privateProject: window\.HCCodeOutward\?\.isPrivate\?\.\(sharedState\.projectRoot\) \}\) \}\);/.test(mode));
+  assert('a HashGentic run hands the guard what its conversation holds', /HC\.guard\?\.beginRun\?\.\(\{ model: [^\n]*, facts: \(\) => window\.HCCodeOutward\?\.facts\(conversationMsgs, \{ root: sharedState\.projectRoot, isSecret: window\.HCSecretShapes\?\.isSecretFile, privateProject: window\.HCCodeOutward\?\.isPrivate\?\.\(sharedState\.projectRoot\) \}\) \}\);/.test(mode));
   assert('...and the model is told why an address was refused', /HC\.guard\.whyRefused\?\.\(action, target\)/.test(tools));
 }
 
@@ -935,8 +935,8 @@ console.log('\nInstalling a package:');
   await check('...and again the next time, a yes never kept for the session', () => guard.request('shell', `npm install left-pad (in ${R})`, 'Installing a package runs its code on this computer.', detail), ASKED);
   guard.endRun();
   guard.setMode('edits');
-  const tools = readFileSync(join(dirname(guardPath), 'hashcoder.js'), 'utf8');
-  assert('HashCoder tells an install apart before a command is wrapped to run, and says what it installs', /const install = window\.HCCodePermissions\?\.installOf\?\.\(command, args\);\n[^\n]*\n\s+\[command, args\] = throughCmd\(/.test(tools) && /install \? \{ install: true, npm: install\.npm \} : \{\}/.test(tools) && /await HC\.code\.installReason\(install, reason\)/.test(tools));
+  const tools = readFileSync(join(dirname(guardPath), 'hashgentic.js'), 'utf8');
+  assert('HashGentic tells an install apart before a command is wrapped to run, and says what it installs', /const install = window\.HCCodePermissions\?\.installOf\?\.\(command, args\);\n[^\n]*\n\s+\[command, args\] = throughCmd\(/.test(tools) && /install \? \{ install: true, npm: install\.npm \} : \{\}/.test(tools) && /await HC\.code\.installReason\(install, reason\)/.test(tools));
 }
 
 console.log('\nA commit:');
@@ -1016,8 +1016,8 @@ console.log('\nA command with the network closed, on macOS:');
     assert(`on Linux it is ${fenced ? 'offered where the sandbox works' : 'not offered where there is none'}`, offlineShownWhenAsked === fenced);
   }
   sandbox.HC.code = was;
-  const tools = readFileSync(join(dirname(guardPath), 'hashcoder.js'), 'utf8');
-  assert('HashCoder runs a command answered that way with the network closed', /const offline = HC\.guard\.takeOffline\?\.\(shown\) === true \|\| ok === 'offline';/.test(tools));
+  const tools = readFileSync(join(dirname(guardPath), 'hashgentic.js'), 'utf8');
+  assert('HashGentic runs a command answered that way with the network closed', /const offline = HC\.guard\.takeOffline\?\.\(shown\) === true \|\| ok === 'offline';/.test(tools));
   guard.clearSession();
   answer = 'allow-once';
 }
@@ -1050,9 +1050,9 @@ console.log('\nAn install of the npm family, without its install scripts:');
   assert('...and not offered for another installer', noScriptsShownWhenAsked === false);
   await guard.request('shell', `npm test (in ${R})`, 'x', { command: 'npm', args: ['test'], cwd: R });
   assert('...or for a command that installs nothing', noScriptsShownWhenAsked === false);
-  const tools = readFileSync(join(dirname(guardPath), 'hashcoder.js'), 'utf8');
+  const tools = readFileSync(join(dirname(guardPath), 'hashgentic.js'), 'utf8');
 
-  assert('HashCoder runs it with the install scripts left out', /if \(ok === 'no-scripts'\) args = \[\.\.\.args, '--ignore-scripts'\];/.test(tools) && /install \? \{ install: true, npm: install\.npm \} : \{\}/.test(tools));
+  assert('HashGentic runs it with the install scripts left out', /if \(ok === 'no-scripts'\) args = \[\.\.\.args, '--ignore-scripts'\];/.test(tools) && /install \? \{ install: true, npm: install\.npm \} : \{\}/.test(tools));
   assert('...and the guard makes the button beside Allow once, hidden until offered', /b\.textContent = 'Allow without install scripts';/.test(src) && /b\.hidden = true;/.test(src) && /onceBtn\.parentNode\.insertBefore\(b, onceBtn\)/.test(src));
 }
 
@@ -1070,8 +1070,8 @@ console.log('\nA command that throws work away:');
   assert('...with no Allow for session offered', sessionHiddenWhenAsked === true);
   guard.endRun();
   guard.setMode('edits');
-  const tools = readFileSync(join(dirname(guardPath), 'hashcoder.js'), 'utf8');
-  assert('HashCoder tells one apart before a command is wrapped to run, and says Undo cannot put it back', /const destroys = window\.HCCodePermissions\?\.destroys\?\.\(command, args\);/.test(tools) && /if \(destroys\) reason = `Undo cannot put back what this changes\.\$\{reason \? ` \(\$\{reason\}\)` : ''\}`;/.test(tools) && /\.\.\.\(destroys \? \{ destroys: true \} : \{\}\)/.test(tools));
+  const tools = readFileSync(join(dirname(guardPath), 'hashgentic.js'), 'utf8');
+  assert('HashGentic tells one apart before a command is wrapped to run, and says Undo cannot put it back', /const destroys = window\.HCCodePermissions\?\.destroys\?\.\(command, args\);/.test(tools) && /if \(destroys\) reason = `Undo cannot put back what this changes\.\$\{reason \? ` \(\$\{reason\}\)` : ''\}`;/.test(tools) && /\.\.\.\(destroys \? \{ destroys: true \} : \{\}\)/.test(tools));
 }
 
 console.log(`\n${pass} passed, ${fail} failed  (${guardPath.replace(/.*\/HashCortX\//, '')})`);

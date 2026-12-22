@@ -870,7 +870,7 @@ const TEXT_EXTS: &[&str] = &[
 ];
 
 /// The words a pattern this search cannot read is refused with. The agent's
-/// grep_code (src/platform/tauri/hashcoder.js) reads them to search the
+/// grep_code (src/platform/tauri/hashgentic.js) reads them to search the
 /// pattern as plain text instead, and says so.
 pub const NOT_A_PATTERN: &str = "Not a pattern this search reads";
 

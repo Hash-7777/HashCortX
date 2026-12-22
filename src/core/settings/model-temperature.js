@@ -1,7 +1,7 @@
 // ==============================================================
 // Settings — each model's recommended temperature
 //
-// The switch in Settings → HashCoder that sends a model whose maker
+// The switch in Settings → HashGentic that sends a model whose maker
 // recommends a temperature that temperature in place of the slider's. The
 // setting and the families' values are in js/model-profile.js; this only
 // shows the switch and changes it.

@@ -108,9 +108,9 @@
   function notOffered(facts) {
     const f = facts && typeof facts === 'object' ? facts : {};
     if (!f.asked || offered(f)) return '';
-    const why = !f.on ? 'they are switched off in Settings, HashCoder, "Let strong models start sub-agents"'
-      : f.size !== 'full' ? 'the model is not set to its full size in HashCoder'
-      : f.project === false ? 'no project folder is open, and a sub-agent works only inside one. Open the folder in HashCoder and ask again'
+    const why = !f.on ? 'they are switched off in Settings, HashGentic, "Let strong models start sub-agents"'
+      : f.size !== 'full' ? 'the model is not set to its full size in HashGentic'
+      : f.project === false ? 'no project folder is open, and a sub-agent works only inside one. Open the folder in HashGentic and ask again'
       : 'this run cannot start them';
     return `The request asks for sub-agents, and none can be started on this run: ${why}. Say so in those words, then do each part yourself, one after another.`;
   }
@@ -136,13 +136,13 @@
   }
 
   const INSTRUCTIONS = {
-    explore: `You are a sub-agent of HashCoder, started by the main agent for one part of a task. You only read: list folders, search, read parts of files, find a file by name, and look up every place that uses a name. You change nothing and run nothing.
+    explore: `You are a sub-agent of HashGentic, started by the main agent for one part of a task. You only read: list folders, search, read parts of files, find a file by name, and look up every place that uses a name. You change nothing and run nothing.
 
 How to work:
 - Keep a short list of the questions the task leaves open and work through it. Do not stop at the first file that looks right: check what uses it and what it uses.
 - Several calls in one turn run together. Read only the parts the task needs.
 - Never guess a path or a line number: name only places a tool result showed you. A place that is not in the project is removed from your report.`,
-    do: `You are a sub-agent of HashCoder, started by the main agent to make one change. You may change only the files the task names: a change to any other file is refused.
+    do: `You are a sub-agent of HashGentic, started by the main agent to make one change. You may change only the files the task names: a change to any other file is refused.
 
 How to work:
 - Read a file before you change it, and the places that use what you change.
@@ -337,7 +337,7 @@ How to work:
 
   // ── The switch ─────────────────────────────────────────────────────────
   //
-  // Off until a person turns it on in Settings → HashCoder: sub-agents are
+  // Off until a person turns it on in Settings → HashGentic: sub-agents are
   // not yet proven on real runs.
 
   const SWITCH_KEY = 'hc_subagents';

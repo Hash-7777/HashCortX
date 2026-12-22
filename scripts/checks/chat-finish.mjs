@@ -61,7 +61,7 @@ await (async () => {
   const c2 = F.checks({ messages: ask(request), sent: sent(), request });
   ok('an answer covering every part is not sent back for it', (await c2.finish[0].run('The harbour museum was founded in 1921; the architect who designed the building was Ada Vale; a family ticket costs twelve pounds.')) === null);
   ok('an answer that asks the person something is not sent back', (await F.checks({ messages: ask(request), sent: sent(), request }).finish[0].run('Which museum do you mean, the old harbour one or the new one?')) === null);
-  ok('questions run together in one sentence are not split: the same rule as HashCoder\'s checklist', (await F.checks({ messages: ask('x'), sent: sent(), request: 'When was it founded, who designed it, and what does a ticket cost?' }).finish[0].run('It is old.')) === null);
+  ok('questions run together in one sentence are not split: the same rule as HashGentic\'s checklist', (await F.checks({ messages: ask('x'), sent: sent(), request: 'When was it founded, who designed it, and what does a ticket cost?' }).finish[0].run('It is old.')) === null);
   ok('a request of one or two asks is not gone through part by part', (await F.checks({ messages: ask('What year was it founded?'), sent: sent(), request: 'What year was it founded?' }).finish[0].run('It is a museum.')) === null);
 })();
 

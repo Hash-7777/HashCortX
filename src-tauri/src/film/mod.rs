@@ -1,5 +1,5 @@
 // ==============================================================
-// Films: motion graphics HashCoder writes as a page and this makes into a movie
+// Films: motion graphics HashGentic writes as a page and this makes into a movie
 //
 // A film is one folder of the open project: index.html, which draws any
 // instant it is asked for, and the pictures, fonts and sounds it uses. The

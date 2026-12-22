@@ -39,7 +39,7 @@
 (function () {
   'use strict';
 
-  /** About how long the note is for each model size (hashcoder.js sizeOf). */
+  /** About how long the note is for each model size (hashgentic.js sizeOf). */
   const MOST = { small: 900, mid: 1600, full: 3000 };
   const NEWEST_READS = 20;
   const NEWEST_COMMANDS = 5;

@@ -83,7 +83,7 @@ input, textarea, [contenteditable="true"],
 }
 
 /* Every conversation and result a person may want to copy from: the chat's,
-   HashCoder's, Finance's, the ERP agent's and the Swarm's, and
+   HashGentic's, Finance's, the ERP agent's and the Swarm's, and
    Settings, whose notes hold commands, addresses and where to get keys. Kept in step with
    the list main.js lets the context menu open on (scripts/checks/selectable.mjs). */
 #messages *,

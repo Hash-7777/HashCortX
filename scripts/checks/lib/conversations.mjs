@@ -1,7 +1,7 @@
 // ==============================================================
 // Invented agent runs, for replaying through the real context rules
 //
-// Each builder returns one run of the HashCoder loop as its messages would
+// Each builder returns one run of the HashGentic loop as its messages would
 // stand at the end: the instructions, the person's requests, the model's
 // calls and the results that answered them, in the shapes the loop writes
 // (js/agent-shape.js appendAssistantToolCallTurn and appendToolResult). A
