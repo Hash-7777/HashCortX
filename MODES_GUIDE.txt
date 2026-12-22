@@ -104,8 +104,8 @@ and a builder for your own.
 Split: one prompt, answered by two models side by side.
 
 Connections: a business system connected over MCP, from
-Settings → Connections. Odoo, GitHub, Stripe, Supabase and
-AI/ML API are ready-made. Reading asks once; every change asks every time.
+Settings → Connections. Odoo, GitHub, Stripe and Supabase are
+ready-made. Reading asks once; every change asks every time.
 
 
 ══════════════════════════════════════════════════════════════

@@ -177,7 +177,6 @@ const REACHED_NATIVELY = new Map([
   ['api.githubcopilot.com', 'a ready-made connection (js/mcp/presets.js), requested by the native side only'],
   ['mcp.stripe.com', 'a ready-made connection (js/mcp/presets.js), requested by the native side only'],
   ['mcp.supabase.com', 'a ready-made connection (js/mcp/presets.js), requested by the native side only'],
-  ['mcp.aimlapi.com', 'a ready-made connection (js/mcp/presets.js), requested by the native side only'],
 ]);
 
 /** Every literal address the frontend builds, and where it was found. */

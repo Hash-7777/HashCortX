@@ -5245,7 +5245,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
       ownLimit: true,   // each search asks first, then keeps its own time: js/chat/web-search.js
       async execute({ query }) {
         if (!query) return { error: "query is required" };
-        const found = await HCWebSearch.search(query, { keys: { tavily: (tavilyKeyEl.value || "").trim(), aimlapi: (aimlapiKeyEl.value || "").trim(), google: googleKeyEl.value.trim(), cx: googleCxEl.value.trim() }, ...searchAsks });
+        const found = await HCWebSearch.search(query, { keys: { tavily: (tavilyKeyEl.value || "").trim(), google: googleKeyEl.value.trim(), cx: googleCxEl.value.trim() }, ...searchAsks });
         if (found.declined) return { error: "The user declined this search." };
         found.results.forEach(r => addToRAG(r.title, r.snippet, `${found.source}:${r.url}`));
         const { source, ...answer } = found;

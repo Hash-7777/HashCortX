@@ -42,7 +42,7 @@ If HashCortx is useful to you, a [star on GitHub](https://github.com/Hash-7777/H
 
 <table>
 <tr><td width="28%" valign="top"><b>Nothing phones home</b></td><td valign="top">No analytics, no crash reports, no update checks. Every connection is for work you asked for, and <a href="docs/SECURITY.md">SECURITY.md</a> lists each address.</td></tr>
-<tr><td width="28%" valign="top"><b>Every model, side by side</b></td><td valign="top">Twenty-one cloud providers, Ollama, and any local model app that speaks the common chat format, with your own keys. Fully local whenever you want, with a local model kept on your graphics chip and loaded between steps.</td></tr>
+<tr><td width="28%" valign="top"><b>Every model, side by side</b></td><td valign="top">Twenty-two cloud providers, Ollama, and any local model app that speaks the common chat format, with your own keys. Fully local whenever you want, with a local model kept on your graphics chip and loaded between steps.</td></tr>
 <tr><td width="28%" valign="top"><b>Your documents, searched on your machine</b></td><td valign="top">A local knowledge base (RAG): your PDFs and notes are indexed and searched on this computer, by meaning and by keyword, with the search model built into the app. <a href="#your-documents-a-local-knowledge-base-rag">How</a>.</td></tr>
 <tr><td width="28%" valign="top"><b>An agent that asks first</b></td><td valign="top">Commands, deletions, web pages and anything outside your project wait for your yes. Every file change is a diff you can keep or undo.</td></tr>
 <tr><td width="28%" valign="top"><b>Readable to the last line</b></td><td valign="top">MIT. Vanilla JavaScript and Rust, no bundler, no minified app code.</td></tr>
@@ -85,7 +85,7 @@ The companion app: your music, your Mac's vital signs and its notices in the Mac
 
 <img src="docs/assets/screenshots/chat.png" alt="Chats: a question about SQLite journal modes answered by an agent that searched the web and read two pages, a comparison table with a numbered source mark after the sentences each source backs, how many sentences come from what it read, and the two sources it read as cards" width="100%">
 
-Plus **Agents**, nine built-in specialists and a builder for your own, **Split**, one prompt answered by two models side by side, and **Connections**: a business system you connect over MCP (Odoo, GitHub, Stripe, Supabase and AI/ML API are ready-made), whose key never reaches a page or a model and whose every change asks you first. [How](docs/SECURITY.md#connected-systems).
+Plus **Agents**, nine built-in specialists and a builder for your own, **Split**, one prompt answered by two models side by side, and **Connections**: a business system you connect over MCP (Odoo, GitHub, Stripe and Supabase are ready-made), whose key never reaches a page or a model and whose every change asks you first. [How](docs/SECURITY.md#connected-systems).
 
 **Suggestions as you type**: in the message boxes of Chats, HashCoder, the ERP agent and the Agent Swarm, the rest of a phrase you used before in that box shows faint as you type, and in the first three, when a reply asks you something, a likely answer waits in the empty box. The arrow key takes it and nothing is sent by itself; what it learns stays on this computer. [How](docs/SECURITY.md#suggestions-as-you-type).
 

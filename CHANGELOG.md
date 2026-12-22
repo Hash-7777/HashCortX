@@ -13,13 +13,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **AI/ML API.** Settings, APIs takes an AI/ML API key, one key for the
   models of many labs. Its models appear in the menu once the key is saved,
   read from its own list, chat models only, each marked for tools and
-  pictures as the list says. Settings, Connections offers its hosted MCP
-  server ready-made, with the key as a bearer token or a browser sign-in;
-  nothing is connected until you add it. With that key, a chat agent's web
-  search can run Tavily through it, after your own Tavily key if you have
-  one and before Google, asked about first like every search, each run
-  billed to that account. Nothing changes
-  for anyone who does not set the key.
+  pictures as the list says. Nothing changes for anyone who does not set
+  the key.
 
 - **Suggestions as you type.** In the message boxes of Chats, HashCoder,
   the ERP agent and the Agent Swarm, the rest of a phrase you used before

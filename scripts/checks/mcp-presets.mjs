@@ -24,15 +24,13 @@ const byId = (id) => P.PRESETS.find((p) => p.id === id);
 
 console.log('The ready-made choices:');
 {
-  ok('each service a person can connect with a key today, and one for any other system', P.PRESETS.map((p) => p.id).join() === 'odoo,github,stripe,supabase,aimlapi,other');
+  ok('each service a person can connect with a key today, and one for any other system', P.PRESETS.map((p) => p.id).join() === 'odoo,github,stripe,supabase,other');
   ok('each says what key it needs and where to get it', P.PRESETS.every((p) => p.name && p.key && p.key.label && p.key.note));
   ok('a hosted service has its own address; a system a company runs asks for its address', P.PRESETS.every((p) => !!p.url !== !!p.address));
   // Pinned as each service's own documentation gives them, so a change is made on purpose.
   ok('GitHub, at its documented address, reading-only unless the person says otherwise', byId('github').url === 'https://api.githubcopilot.com/mcp/' && byId('github').readOnlyUrl === 'https://api.githubcopilot.com/mcp/readonly' && byId('github').auth === 'bearer');
   ok('Stripe, at its documented address, with an agent key as a bearer token', byId('stripe').url === 'https://mcp.stripe.com' && !byId('stripe').readOnlyUrl && byId('stripe').auth === 'bearer' && /agent key/i.test(byId('stripe').key.label));
   ok('Supabase, at its documented address, read-only unless the person says otherwise', byId('supabase').url === 'https://mcp.supabase.com/mcp' && byId('supabase').readOnlyUrl === 'https://mcp.supabase.com/mcp?read_only=true' && byId('supabase').auth === 'bearer');
-  ok('AI/ML API, at its documented address, with its key only ever as a bearer token', byId('aimlapi').url === 'https://mcp.aimlapi.com/mcp' && !byId('aimlapi').readOnlyUrl && byId('aimlapi').auth === 'bearer' && P.attempts(byId('aimlapi').auth, '', true).map((w) => w.auth).join() === 'bearer');
-  ok('...and it says which of its tools are billed', /billed/.test(byId('aimlapi').key.note) && /free/i.test(byId('aimlapi').key.note));
   ok('Odoo takes the address its connector shows, and its key tried the usual ways', !byId('odoo').url && byId('odoo').auth === 'auto' && /MCP server app in your Odoo/.test(byId('odoo').address.note));
   ok('every fixed address is https', P.PRESETS.filter((p) => p.url).every((p) => [p.url, p.readOnlyUrl].filter(Boolean).every((u) => u.startsWith('https://'))));
   ok('each ready-made choice signs in with a key; one that signs in through the browser needs no choice of its own', P.PRESETS.every((p) => ['bearer', 'auto'].includes(p.auth)));
