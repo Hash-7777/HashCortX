@@ -99,6 +99,7 @@
     '/js/code/by-code.js',
     '/js/code/browser.js',
     '/js/code/film.js',
+    '/js/code/tv.js',
     '/js/code/search.js',
     '/js/code/find.js',
     '/js/code/seen.js',

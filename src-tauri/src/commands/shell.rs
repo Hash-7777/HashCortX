@@ -304,7 +304,7 @@ fn prepare(command: &str, args: &[String], cwd: &Option<String>, caller: Caller)
 
 /// Start with no console window.
 #[cfg(windows)]
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+pub(crate) const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// The settings git is given for every git line an agent runs: a repository
 /// cannot make git start a program of its choosing for the agent's reading.

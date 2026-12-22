@@ -1833,7 +1833,7 @@ body.intro-exiting #intro-screen .logo-glow {
 .hc-perm-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; min-width: 0; font-size: 13px; }
 .hc-perm-title { color: var(--text-dim); flex: 0 0 auto; }
 .hc-perm-badge { flex: 0 0 auto; color: var(--accent); font-weight: 600; text-transform: lowercase; }
-.hc-perm-badge.shell, .hc-perm-badge.delete, .hc-perm-badge.erp-change { color: var(--danger); }
+.hc-perm-badge.shell, .hc-perm-badge.delete, .hc-perm-badge.erp-change, .hc-perm-badge.tv-change { color: var(--danger); }
 .hc-perm-target {
   flex: 1 1 0; min-width: 0;   /* the rest of the line, never pushed to a new one: a long path loses its middle (guard.js) */
   font-family: var(--mono);

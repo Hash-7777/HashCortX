@@ -101,6 +101,11 @@ fn runnable(p: &Path) -> bool {
     std::fs::metadata(p).map(|m| m.is_file()).unwrap_or(false)
 }
 
+/// Where a program the app itself starts is (FFmpeg for a film, a TV's helper), looked for as a command would be.
+pub(crate) fn program(name: &str) -> Option<PathBuf> {
+    find_in(name, &search_dirs(), &endings(), &runnable).filter(|p| p.is_absolute())
+}
+
 /// The names of `names` on the fixed list that are installed here, without running anything.
 #[tauri::command]
 pub async fn which_programs(names: Vec<String>) -> Result<Vec<String>, String> {

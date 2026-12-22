@@ -37,7 +37,7 @@ mod render;
 mod serve;
 
 use std::io::Cursor;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::Duration;
 
 use base64::Engine;
@@ -56,18 +56,12 @@ const SHOWN_BYTES: usize = 1_000_000;
 /// The most instants one look at a film may ask for.
 const MOST_TIMES: usize = 12;
 
-/// FFmpeg, where it is usually installed or on the path the app looks along.
+/// FFmpeg, looked for as a command would be, or where Windows' own installer puts it.
 fn ffmpeg() -> Option<PathBuf> {
-    let name = if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" };
-    let mut places: Vec<PathBuf> = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"].iter().map(|d| Path::new(d).join(name)).collect();
-    if cfg!(windows) {
-        places.clear();
-        places.extend(std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join(r"Microsoft\WinGet\Links").join(name)));
-        places.push(PathBuf::from(r"C:\ProgramData\chocolatey\bin").join(name));
-    }
-    let path = std::env::var_os("PATH").unwrap_or_default();
-    places.extend(std::env::split_paths(&path).filter(|d| d.is_absolute()).map(|d| d.join(name)));
-    places.into_iter().find(|p| p.is_file())
+    crate::commands::host::program("ffmpeg").or_else(|| {
+        let links = PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join(r"Microsoft\WinGet\Links\ffmpeg.exe");
+        links.is_file().then_some(links)
+    })
 }
 
 #[derive(Serialize)]

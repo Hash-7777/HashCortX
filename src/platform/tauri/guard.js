@@ -164,8 +164,8 @@
   // neither a yes nor a no is remembered: each one names different records.
   // A file that usually holds keys (js/secret-shapes.js) is read only with a
   // yes, every time, wherever it is: reading the project is free, this is not.
-  const ASKED_EVERY_TIME = new Set(['erp-change', 'read-secret']);
-  const BADGE = { 'erp-read': 'READ RECORDS IN', 'erp-change': 'CHANGE RECORDS IN', 'read-secret': 'READ A FILE OF KEYS' };
+  const ASKED_EVERY_TIME = new Set(['erp-change', 'read-secret', 'tv-change']);
+  const BADGE = { 'erp-read': 'READ RECORDS IN', 'erp-change': 'CHANGE RECORDS IN', 'read-secret': 'READ A FILE OF KEYS', tv: 'USE THE TV', 'tv-change': 'CHANGE THE TV' };
   const READS = new Set(['read', 'list', 'search']);
   // A command is asked about whole, so one too long to read is refused before any question.
   const MOST_COMMAND = 2000;
@@ -184,7 +184,7 @@
   const isSecret = (action, target) => READS.has(action) && !!window.HCSecretShapes && window.HCSecretShapes.isSecretFile(target);
 
   function isHardBlocked(action, target) {
-    if (String(action).startsWith('erp-')) return false;
+    if (/^(?:erp-|tv)/.test(String(action))) return false;   // a records system or a TV, not a path
     if (action === 'shell') {
       const lower = String(target || '').toLowerCase();
       const normalized = normalizeCommand(target);

@@ -154,7 +154,7 @@ ok('the page a film begins from is known as one, a site\'s page is not', F.isFil
 }
 const boot = src('boot.js'), mode = src('modes', 'code', 'mode.js');
 ok('loaded after the Coder\'s tools and before the modes', boot.indexOf("'/js/code/film.js'") > boot.indexOf("'/platform/tauri/hashcoder.js'") && boot.indexOf("'/js/code/film.js'") < boot.indexOf("'/mode"));
-ok('every run\'s tools go through it', /\.filter\(window\.HCCodeFilm\?\.only\(sharedState\.size, conversationMsgs\) \|\| \(\(\) => true\)\);/.test(mode));
+ok('every run\'s tools go through it', /\.filter\(window\.HCCodeFilm\?\.only\(sharedState\.size, conversationMsgs\) \|\| \(\(\) => true\)\)\.filter\(/.test(mode));
 
 console.log(`\n${pass} passed, ${fail} failed  (src/js/code/film.js)`);
 process.exit(fail ? 1 : 0);

@@ -216,6 +216,12 @@ tokio-tungstenite = { version = "0.26", default-features = false, features = ["c
 tokio = { version = "1", features = ["rt", "macros", "net", "process", "io-util", "sync", "time", "fs"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 base64 = "0.22"
+
+# Talking to a TV on the home network (src/tv): an encrypted link held to the
+# certificate the TV showed when it was paired. Both are already built into the
+# app, the first through ureq and the second through tokio-tungstenite.
+native-tls = "0.2"
+tungstenite = { version = "0.26", default-features = false, features = ["handshake"] }
 # grep_code's patterns (src/commands/fs.rs fs_grep): matched in time linear in
 # the line, Unicode classes read. Already built into the app through tauri;
 # naming it here adds no new code to it.
