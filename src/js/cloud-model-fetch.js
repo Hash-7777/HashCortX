@@ -127,7 +127,7 @@
         .map((m) => ({ m, id: String(m.name || '').replace(/^models\//, '') }))
         // The 1.x generation is retired; naming what is gone rather than what
         // is current means a new generation is never filtered out.
-        .filter(({ id }) => /^(gemini|gemma)-/i.test(id) && !/^gemini-1\./i.test(id) && !NOT_CHAT.test(id) && !/aqa|live|computer-use|robotics|learnlm|deep-research/i.test(id))
+        .filter(({ id }) => /^(gemini|gemma)-/i.test(id) && !/^gemini-1\./i.test(id) && !NOT_CHAT.test(id) && !/aqa|live|omni|computer-use|robotics|learnlm|deep-research/i.test(id))
         .map(({ m, id }) => entry('gemini', id, m.displayName || prettify(id), {
           ctx: m.inputTokenLimit,
           out: m.outputTokenLimit,
@@ -135,7 +135,7 @@
           tools: !/^gemma-/i.test(id),
           // Every Gemini model reads pictures; Gemma's are told by name.
           sees: /^gemini-/i.test(id) ? true : undefined,
-          imageGen: /image/i.test(id),
+          imageGen: /image|nano-banana/i.test(id),
         }))
         .sort(byName);
       // Text models first, image models last.
@@ -206,7 +206,7 @@
       const newest = (a, b) => (b.created || 0) - (a.created || 0) || String(a.id).localeCompare(String(b.id));
       const chat = (j.data || [])
         .filter((m) => m && typeof m.id === 'string' && /^(gpt-|o\d|chatgpt-)/i.test(m.id))
-        .filter((m) => !NOT_CHAT.test(m.id) && !/instruct|audio|transcribe|search|image|codex|computer-use|deep-research|(^|-)pro(-|$)/i.test(m.id))
+        .filter((m) => !NOT_CHAT.test(m.id) && !/instruct|audio|transcribe|translate|live|search|image|codex|computer-use|deep-research|(^|-)pro(-|$)/i.test(m.id))
         .sort(newest)
         .map((m) => entry('openai', m.id, prettify(m.id), { tools: true }));
       // The picture models, last: the GPT ones also change a picture they are given (js/picture-make.js).
@@ -384,5 +384,15 @@
     };
   }
 
-  window.HCCloudModelFetch = { create, NOT_CHAT };
+  /**
+   * Which of a provider's listed ids hold a conversation, those among `known`
+   * (menu values the app already offers) first.
+   */
+  function chatIds(provider, ids, known = []) {
+    const chat = (ids || []).filter((id) => !NOT_CHAT.test(id) && !(provider === 'nvidia' && NVIDIA_NOT_CHAT.test(id)));
+    const ours = (id) => (known.includes(`cloud:${provider}:${id}`) ? 0 : 1);
+    return chat.sort((a, b) => ours(a) - ours(b));
+  }
+
+  window.HCCloudModelFetch = { create, chatIds, NOT_CHAT };
 })();

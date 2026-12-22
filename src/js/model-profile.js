@@ -24,35 +24,47 @@
   const UNKNOWN = Object.freeze({
     family: 'unknown', thinks: 'unknown', carry: 'never', carryField: null,
     sampling: { send: true, temperature: null, top_p: null, top_k: null, own: false },
-    callsAtOnce: true, resultsTogether: false, markFailed: false, effort: null, strong: false,
+    callsAtOnce: true, resultsTogether: false, markFailed: false, effort: null, tools: 'field', strong: false,
   });
 
   /** A model on this computer keeps its own packaged settings (read only once own settings are switched on). */
   const LOCAL_OWN = { send: true, temperature: null, top_p: null, top_k: null, own: true };
   const NO_SAMPLING = { send: false, temperature: null, top_p: null, top_k: null, own: false };
+  const EFFORT = { field: 'reasoning_effort', levels: ['low', 'medium', 'high'] };
 
   /**
    * The rows, most specific first. `where` is 'cloud', 'local' or 'any';
    * `makers` are the providers through which thinking is sent back; a row's
    * `thinks: 'info'` takes it from what the model on this computer says it
-   * can do.
+   * can do. `tools` is how its own maker's chat address takes tools: in their
+   * field ('field', what every other row means), in the field with thinking
+   * turned off ('no effort'), or not at all, so they are given in the
+   * instructions ('words').
    */
   const ROWS = [
-    // DeepSeek's guide, "Thinking Mode": with tools, reasoning_content goes back in every later request; sampling settings are not used.
-    { family: 'deepseek', where: 'cloud', name: /deepseek[-/_.]?(?:reasoner|r1)|deepseek-v3\.[1-9].*think|deepseek-v4/i, makers: ['deepseek'], thinks: 'always', carry: 'required', carryField: 'reasoning_content', sampling: NO_SAMPLING },
+    // DeepSeek's guide, "Thinking Mode": with tools, reasoning_content goes back in every later request; sampling settings are not used. Flash thinks too.
+    { family: 'deepseek', where: 'cloud', name: /deepseek[-/_.]?(?:reasoner|r1|flash)|deepseek-v3\.[1-9].*think|deepseek-v4/i, makers: ['deepseek'], thinks: 'always', carry: 'required', carryField: 'reasoning_content', sampling: NO_SAMPLING },
     { family: 'deepseek', where: 'cloud', name: /deepseek/i, thinks: 'never' },
-    // Kimi's guide, "Use the Kimi K2 Thinking Model": send the whole reply back as it came, reasoning_content included.
-    { family: 'kimi', where: 'cloud', name: /kimi.*(?:thinking|k2\.[5-9])/i, makers: ['moonshot'], thinks: 'optional', carry: 'required', carryField: 'reasoning_content' },
+    // Kimi's guides, "Thinking Models" and "Model Parameter Reference": send the whole reply back as it came, reasoning_content
+    // included; the temperature is fixed, and any other value is refused. K3 always thinks.
+    { family: 'kimi', where: 'cloud', name: /kimi-k[3-9]/i, makers: ['moonshot'], thinks: 'always', carry: 'required', carryField: 'reasoning_content', sampling: NO_SAMPLING },
+    { family: 'kimi', where: 'cloud', name: /kimi.*(?:thinking|k2\.[5-9])/i, makers: ['moonshot'], thinks: 'optional', carry: 'required', carryField: 'reasoning_content', sampling: NO_SAMPLING },
     { family: 'kimi', where: 'cloud', name: /kimi|moonshot/i, thinks: 'never' },
     // Z.ai's guide, "Thinking Mode": kept thinking is a choice (clear_thinking), and goes back unchanged as reasoning_content.
     { family: 'glm', where: 'cloud', name: /glm-?(?:4\.[5-9]|[5-9])/i, makers: ['zai'], thinks: 'optional', carry: 'recommended', carryField: 'reasoning_content' },
     // MiniMax's guide, "Text: OpenAI-compatible": its thinking travels in the answer's text or its own field; neither is read here yet, so nothing changes.
     { family: 'minimax', where: 'cloud', name: /minimax/i, thinks: 'always' },
-    // Anthropic's guide, "Extended thinking": thinking takes no sampling settings, and none is asked of it here, so its
+    // Anthropic's guide, "Sampling parameters": from 4.7 on, a temperature other than 1 is refused, so none is sent.
+    { family: 'claude', where: 'cloud', name: /claude-(?:opus|sonnet|haiku|fable|mythos)-(?:4[-.](?:[7-9]|1\d)|[5-9]|1\d)/i, thinks: 'optional', carryField: 'blocks', resultsTogether: true, markFailed: true, sampling: NO_SAMPLING },
+    // Anthropic's guide, "Extended thinking": thinking takes no sampling settings, and none is asked of an earlier model here, so its
     // temperature is sent as today; results of one turn go back together. Its thinking blocks are not sent back (carry stays never).
     { family: 'claude', where: 'cloud', name: /claude/i, thinks: 'optional', carryField: 'blocks', resultsTogether: true, markFailed: true },
-    // OpenAI's guide, "Reasoning models": no temperature or top_p; reasoning_effort takes low, medium or high.
-    { family: 'gpt', where: 'cloud', name: /^(?:openai\/)?(?:o\d|gpt-5)/i, thinks: 'always', sampling: NO_SAMPLING, effort: { field: 'reasoning_effort', levels: ['low', 'medium', 'high'] } },
+    // OpenAI's guide, "Reasoning models": no temperature or top_p; reasoning_effort takes low, medium or high. The model pages of
+    // GPT-6 Sol and Luna say its chat address takes tools only with the effort at none; those of GPT-6 Astra, 6.1 Sol and
+    // 6.1 Terra that it takes none.
+    { family: 'gpt', where: 'cloud', name: /^(?:openai\/)?gpt-6-(?:sol|luna)/i, thinks: 'always', sampling: NO_SAMPLING, effort: EFFORT, tools: 'no effort' },
+    { family: 'gpt', where: 'cloud', name: /^(?:openai\/)?gpt-6(?:-astra|\.1-(?:sol|terra))/i, thinks: 'always', sampling: NO_SAMPLING, effort: EFFORT, tools: 'words' },
+    { family: 'gpt', where: 'cloud', name: /^(?:openai\/)?(?:o\d|gpt-(?:[5-9]|\d\d))/i, thinks: 'always', sampling: NO_SAMPLING, effort: EFFORT },
     { family: 'gpt', where: 'cloud', name: /gpt|^(?:openai\/)/i, thinks: 'never' },
     // Google's guide, "Gemini 3 Developer Guide": keep temperature at 1.0; thought signatures are already returned (js/agent-shape.js).
     { family: 'gemini', where: 'cloud', name: /gemini-?3/i, thinks: 'optional', sampling: { send: true, temperature: 1.0, top_p: null, top_k: null, own: false } },
@@ -80,11 +92,11 @@
   // sub-agents also stay switched off until a person turns them on.
   const STRONG_BILLIONS = 120;
   const STRONG = [
-    /claude.*(?:opus|sonnet)/i,                                     // Claude Opus and Sonnet, not Haiku
-    /^(?:openai\/)?(?:gpt-5|o[1-9])(?![\w.-]*(?:mini|nano))/i,      // GPT-5 and the o models, not mini or nano
-    /gemini[\w.-]*-pro\b/i,                                         // Gemini Pro, not Flash
+    /claude.*(?:opus|sonnet|fable|mythos)/i,                        // Claude Opus, Sonnet, Fable and Mythos, not Haiku
+    /^(?:openai\/)?(?:gpt-(?:[5-9]|\d\d)|o[1-9])(?![\w.-]*(?:mini|nano|luna|terra))/i,   // GPT from 5 and the o models, not the small and fast ones
+    /gemini[\w.-]*-(?:pro|carbon|neon)\b/i,                         // Gemini Pro, Carbon and Neon, not Flash, Helium or Hydrogen
     /deepseek[-_.]?(?:v(?:[3-9]|\d{2})|r1|reasoner|chat)(?![\w.-]*distill)/i,   // DeepSeek from V3, not a model distilled from it
-    /kimi/i,                                                        // Kimi
+    /kimi(?![\w.-]*flash)/i,                                        // Kimi, not its Flash
   ];
 
   /** `{ provider, id }` of a model value: `cloud:<provider>:<id>`, or a model on this computer. */
@@ -126,6 +138,8 @@
       resultsTogether: !!row.resultsTogether,
       markFailed: !!row.markFailed,
       effort: row.effort || null,
+      // Said of the maker's own address: a service reselling the model has one of its own.
+      tools: row.tools && provider === 'openai' ? row.tools : 'field',
       strong: false,
     }));
   }

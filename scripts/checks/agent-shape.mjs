@@ -713,6 +713,22 @@ console.log('\nEffort sent where a model takes it:');
   ok('the cloud turn adds it before its request is fitted, so a refusal drops it', /fitRequest\("openai", provider, model, HCAgentShape\.withEffort\(body, `cloud:\$\{provider\}:\$\{model\}`, messages\)\);/.test(app));
 }
 
+console.log('\nA model whose own address takes tools in another way, or not at all:');
+{
+  const tools = [{ type: 'function', function: { name: 'read_file', description: 'Read a file.', parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } } }];
+  const ask = [{ role: 'system', content: 'be brief' }, { role: 'user', content: '1. a.\n2. b.\n3. c.\n4. d.\n5. Read a.js.' }];
+  ok('one that takes them only with thinking off is told so, whatever the task', A.withEffort({ tools }, 'cloud:openai:gpt-6-luna', ask).reasoning_effort === 'none');
+  ok('... and thinks as usual when no tools go with it', A.withEffort({}, 'cloud:openai:gpt-6-luna', ask).reasoning_effort !== 'none');
+  ok('one that takes none is given them in words', A.wantsWords('cloud:openai:gpt-6.1-terra', tools) === true && A.wantsWords('cloud:openai:gpt-6.1-terra', []) === false && A.wantsWords('cloud:openai:gpt-6.2-sol', tools) === false && A.wantsWords('cloud:groq:x', tools) === false);
+  const said = A.toolsInWords(ask, tools);
+  ok('... in its instructions, where it can read them', /read_file\(path: string\)/.test(said[0].content) && /<tool_call>/.test(said[0].content));
+  const got = A.ollamaReply({ content: '<tool_call>{"name": "read_file", "arguments": {"path": "a.js"}}</tool_call>' }, tools);
+  ok('... and the call it writes is read as one', got.calls.length === 1 && got.calls[0].name === 'read_file' && got.calls[0].arguments.path === 'a.js' && got.content === '', JSON.stringify(got));
+  const app = readFileSync(join(here, '..', '..', 'src', 'js', 'app.js'), 'utf8');
+  const turn = app.slice(app.indexOf('async function agentTurnOpenAI'), app.indexOf('async function agentTurnAnthropic'));
+  ok('the cloud turn does all three', /if \(inWords\) messages = HCAgentShape\.toolsInWords\(messages, tools\);/.test(turn) && /if \(tools\.length && !inWords\) \{ body\.tools = tools;/.test(turn) && /const written = inWords \? HCAgentShape\.ollamaReply\(msg, tools\) : null;/.test(turn));
+}
+
 console.log('\nA picture reaches a model that sees it, and one that cannot is told where it was:');
 {
   const msgs = [

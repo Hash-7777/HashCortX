@@ -250,6 +250,12 @@
 
   /** Moonshot's own model ids, newest and most capable first. */
   const MOONSHOT_MODEL_ORDER = [
+    'kimi-k3.1-pro',
+    'kimi-k3.1-pro-highspeed',
+    'kimi-k3',
+    'kimi-k3.2-flash',
+    'kimi-k2.7-code',
+    'kimi-k2.7-code-highspeed',
     'kimi-k2.6',
     'kimi-k2.5',
     'kimi-k2-thinking-turbo',
@@ -379,9 +385,10 @@
     anthropic: (id) => !/claude-(?:2|instant)/i.test(id),
     // Every Gemini model reads pictures; of the Gemma ones, the pattern above decides.
     gemini: (id) => /^gemini-/i.test(id),
-    // The 4o, 4.1, 4.5 and 5 families, 4 Turbo, and the full o-series models. Not
-    // 3.5, the first GPT-4, the open-weight models, or the small o1 and o3.
-    openai: (id) => /^(?:chatgpt-4o|gpt-4o|gpt-4\.1|gpt-4\.5|gpt-4-turbo|gpt-5|o1(?!-mini)|o3(?!-mini)|o4)/i.test(id),
+    // The 4o, 4.1 and 4.5 families, every one from 5 on, 4 Turbo, and the full
+    // o-series models. Not 3.5, the first GPT-4, the open-weight models, the
+    // cyber ones, or the small o1 and o3.
+    openai: (id) => /^(?:chatgpt-4o|gpt-4o|gpt-4\.1|gpt-4\.5|gpt-4-turbo|gpt-(?:[5-9]|\d\d)(?!.*cyber)|o1(?!-mini)|o3(?!-mini)|o4)/i.test(id),
     // Flash reads pictures; the experimental name it replaced still answers.
     deepseek: (id) => /^deepseek-flash|vision/i.test(id),
     // Grok 4 and the Grok vision models. Not Grok 3 or the code model.
@@ -517,7 +524,7 @@
  */
 function messageFrom(body) {
   const raw = String(body || '').trim();
-  if (!raw) return '';
+  if (!raw || raw.startsWith('<')) return '';   // a web page is not a sentence
   let found = '';
   if (raw.startsWith('{') || raw.startsWith('[')) {
     try {

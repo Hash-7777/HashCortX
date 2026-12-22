@@ -4,9 +4,10 @@
 // What the model picker offers before any provider has been asked.
 //
 // The app fetches each provider's real catalogue from its /models endpoint as
-// soon as a key is present, and replaces these. They are what the user sees
-// when there is no key yet, when the network is down, or when a provider
-// answers with something unusable — which is most of the first run.
+// soon as a key is present, replaces these, and asks again every few hours
+// (js/cloud-catalogue.js). They are what the menu holds for the moment before
+// that first answer, when the network is down, or when a provider answers with
+// something unusable.
 //
 // It is a table, and it changes on someone else's schedule: providers add and
 // retire models constantly, and every one of those edits used to mean opening
@@ -23,98 +24,90 @@
   'use strict';
 
   const CLOUD_FALLBACK = {
-    // Groq — free, ultra-fast inference. IDs are the raw model slugs from console.groq.com/docs/models
-    // Two Groq models and two Gemini 2.0 models were taken out of these lists
-    // after their providers' deprecation pages listed them as shut down.
+    // Checked against each provider's own list or model page in December 2026.
+    // `npm run models` does it again, and needs no key for any of them.
+    //
+    // Groq — free, fast. The two Llama models that were here are for its
+    // enterprise accounts only now.
     groq: [
-      { value: "cloud:groq:openai/gpt-oss-120b",           label: "GPT OSS 120B · Groq",            shortLabel: "GPT OSS 120B" },
-      { value: "cloud:groq:openai/gpt-oss-20b",            label: "GPT OSS 20B · Groq",             shortLabel: "GPT OSS 20B (fast)" },
-      { value: "cloud:groq:llama-3.3-70b-versatile",       label: "Llama 3.3 70B · Groq",           shortLabel: "Llama 3.3 70B" },
-      { value: "cloud:groq:llama-3.1-8b-instant",          label: "Llama 3.1 8B · Groq",            shortLabel: "Llama 3.1 8B (fast)" },
+      { value: "cloud:groq:openai/gpt-oss-120b", label: "GPT OSS 120B · Groq", shortLabel: "GPT OSS 120B" },
+      { value: "cloud:groq:openai/gpt-oss-20b",  label: "GPT OSS 20B · Groq",  shortLabel: "GPT OSS 20B (fast)" },
+      { value: "cloud:groq:qwen/qwen3.8-27b",    label: "Qwen3.8 27B · Groq",  shortLabel: "Qwen3.8 27B" },
     ],
-    // Gemini — generous free tier. Stable non-preview model IDs only.
+    // Gemini — a free tier. Google sends requests for some older names on to these.
     gemini: [
-      { value: "cloud:gemini:gemini-2.5-flash",                          label: "Gemini 2.5 Flash · Google",     shortLabel: "Gemini 2.5 Flash" },
-      { value: "cloud:gemini:gemini-2.5-pro",                            label: "Gemini 2.5 Pro · Google",       shortLabel: "Gemini 2.5 Pro" },
-      { value: "cloud:gemini:gemini-2.5-flash-lite",                     label: "Gemini 2.5 Flash Lite · Google",shortLabel: "Gemini 2.5 Flash Lite (fast)" },
-      { value: "cloud:gemini:gemini-2.0-flash-preview-image-generation", label: "Gemini Image Gen · Google",     shortLabel: "Gemini Image Gen ✦", imageGen: true },
+      { value: "cloud:gemini:gemini-4-carbon",       label: "Gemini Carbon · Google",         shortLabel: "Gemini Carbon" },
+      { value: "cloud:gemini:gemini-4-neon",         label: "Gemini Neon · Google",           shortLabel: "Gemini Neon" },
+      { value: "cloud:gemini:gemini-helium",         label: "Gemini Helium · Google",         shortLabel: "Gemini Helium" },
+      { value: "cloud:gemini:gemini-3.8-flash",      label: "Gemini 3.8 Flash · Google",      shortLabel: "Gemini 3.8 Flash" },
+      { value: "cloud:gemini:gemini-3.5-flash-lite", label: "Gemini 3.5 Flash Lite · Google", shortLabel: "Gemini 3.5 Flash Lite (fast)" },
+      { value: "cloud:gemini:gemini-nano-banana-3",  label: "Nano Banana 3 · Google",         shortLabel: "Nano Banana 3 ✦", imageGen: true },
     ],
     // OpenRouter — free models, checked against the live list.
     //
-    // This list rots faster than anything else in the app: OpenRouter retires
-    // free models constantly, and seven of the eight here were already gone
-    // both times it has been checked. `npm run models` asks OpenRouter, which
-    // needs no key, and names the ones that have since died.
+    // This list rots faster than anything else in the app: free models are
+    // retired constantly, and several were gone each time it was checked. Left
+    // out on purpose are its "latest" names, which move from model to model,
+    // and any it already lists with an end date.
     openrouter: [
-      { value: "cloud:openrouter:nvidia/nemotron-3-ultra-550b-a55b:free",  label: "Nemotron 3 Ultra (free) · OpenRouter",   shortLabel: "Nemotron 3 Ultra (free)" },
-      { value: "cloud:openrouter:thinkingmachines/inkling:free",           label: "Inkling (free) · OpenRouter",            shortLabel: "Inkling (free)" },
-      { value: "cloud:openrouter:nvidia/nemotron-3-super-120b-a12b:free",  label: "Nemotron 3 Super (free) · OpenRouter",   shortLabel: "Nemotron 3 Super (free)" },
-      { value: "cloud:openrouter:google/gemma-4-31b-it:free",              label: "Gemma 4 31B (free) · OpenRouter",        shortLabel: "Gemma 4 31B (free)" },
-      { value: "cloud:openrouter:qwen/qwen3.8-27b:free",                   label: "Qwen3.8 27B (free) · OpenRouter",        shortLabel: "Qwen3.8 27B (free)" },
-      { value: "cloud:openrouter:google/gemma-4-26b-a4b-it:free",           label: "Gemma 4 26B (free) · OpenRouter",        shortLabel: "Gemma 4 26B (free)" },
-      { value: "cloud:openrouter:nvidia/nemotron-3.5-lightning:free",      label: "Nemotron 3.5 Lightning (free) · OpenRouter", shortLabel: "Nemotron 3.5 Lightning (free)" },
-      { value: "cloud:openrouter:poolside/laguna-s-2.1:free",              label: "Laguna S 2.1 (free) · OpenRouter",       shortLabel: "Laguna S 2.1 (free)" },
+      { value: "cloud:openrouter:nvidia/nemotron-3-ultra-550b-a55b:free", label: "Nemotron 3 Ultra (free) · OpenRouter",       shortLabel: "Nemotron 3 Ultra (free)" },
+      { value: "cloud:openrouter:nvidia/nemotron-3.5-super-vl:free",      label: "Nemotron 3.5 Super VL (free) · OpenRouter",  shortLabel: "Nemotron 3.5 Super VL (free)" },
+      { value: "cloud:openrouter:nvidia/nemotron-3.5-lightning:free",     label: "Nemotron 3.5 Lightning (free) · OpenRouter", shortLabel: "Nemotron 3.5 Lightning (free)" },
+      { value: "cloud:openrouter:google/gemma-4-31b-it:free",             label: "Gemma 4 31B (free) · OpenRouter",            shortLabel: "Gemma 4 31B (free)" },
+      { value: "cloud:openrouter:google/gemma-4-26b-a4b-it:free",         label: "Gemma 4 26B (free) · OpenRouter",            shortLabel: "Gemma 4 26B (free)" },
+      { value: "cloud:openrouter:prime-intellect/intellect-4:free",       label: "INTELLECT-4 (free) · OpenRouter",            shortLabel: "INTELLECT-4 (free)" },
     ],
-    // Cerebras — confirmed stable model IDs from cerebras.ai/models
+    // Cerebras — what its shared service runs.
     cerebras: [
-      { value: "cloud:cerebras:llama-3.3-70b", label: "Llama 3.3 70B · Cerebras",  shortLabel: "Llama 3.3 70B" },
-      { value: "cloud:cerebras:llama3.1-8b",   label: "Llama 3.1 8B · Cerebras",   shortLabel: "Llama 3.1 8B (fast)" },
+      { value: "cloud:cerebras:gpt-oss-120b", label: "GPT OSS 120B · Cerebras", shortLabel: "GPT OSS 120B" },
+      { value: "cloud:cerebras:qwen-3.8-27b", label: "Qwen 3.8 27B · Cerebras", shortLabel: "Qwen 3.8 27B" },
     ],
     // SambaNova. Its servers refuse a web page, so the app asks for it; the
     // live list (public, with each model's limits) replaces these at once.
     samba: [
-      { value: "cloud:samba:gpt-oss-120b",                label: "GPT-OSS 120B · SambaNova",   shortLabel: "GPT-OSS 120B" },
-      { value: "cloud:samba:DeepSeek-V3.1",               label: "DeepSeek V3.1 · SambaNova",  shortLabel: "DeepSeek V3.1" },
-      { value: "cloud:samba:Meta-Llama-3.3-70B-Instruct", label: "Llama 3.3 70B · SambaNova",  shortLabel: "Llama 3.3 70B" },
+      { value: "cloud:samba:gpt-oss-120b",       label: "GPT-OSS 120B · SambaNova",       shortLabel: "GPT-OSS 120B" },
+      { value: "cloud:samba:GLM-5.3",            label: "GLM 5.3 · SambaNova",            shortLabel: "GLM 5.3" },
+      { value: "cloud:samba:MiniMax-M3.1-Flash", label: "MiniMax M3.1 Flash · SambaNova", shortLabel: "MiniMax M3.1 Flash" },
+      { value: "cloud:samba:gemma-4-31B-it",     label: "Gemma 4 31B · SambaNova",        shortLabel: "Gemma 4 31B" },
     ],
     // NVIDIA. Reached through the app for the same reason; its live list
     // replaces these.
     nvidia: [
-      { value: "cloud:nvidia:openai/gpt-oss-20b",                       label: "GPT-OSS 20B · NVIDIA",            shortLabel: "GPT-OSS 20B" },
-      { value: "cloud:nvidia:nvidia/llama-3.1-nemotron-ultra-253b-v1",  label: "Nemotron Ultra 253B · NVIDIA",    shortLabel: "Nemotron Ultra 253B" },
-      { value: "cloud:nvidia:meta/llama-3.2-90b-vision-instruct",      label: "Llama 3.2 90B Vision · NVIDIA",   shortLabel: "Llama 3.2 90B Vision" },
+      { value: "cloud:nvidia:nvidia/nemotron-3-ultra-550b-a55b",     label: "Nemotron 3 Ultra · NVIDIA",       shortLabel: "Nemotron 3 Ultra" },
+      { value: "cloud:nvidia:moonshotai/kimi-k3.1-pro",              label: "Kimi K3.1 Pro · NVIDIA",          shortLabel: "Kimi K3.1 Pro" },
+      { value: "cloud:nvidia:z-ai/glm-5.3-flash",                    label: "GLM 5.3 Flash · NVIDIA",          shortLabel: "GLM 5.3 Flash" },
+      { value: "cloud:nvidia:nvidia/nemotron-3.5-lightning-30b-a3b", label: "Nemotron 3.5 Lightning · NVIDIA", shortLabel: "Nemotron 3.5 Lightning (fast)" },
     ],
-    // OpenAI — paid, frontier models
+    // OpenAI — paid. All four answer the chat address this app uses.
     openai: [
-      { value: "cloud:openai:gpt-4o",            label: "GPT-4o · OpenAI",            shortLabel: "GPT-4o" },
-      { value: "cloud:openai:gpt-4o-mini",       label: "GPT-4o Mini · OpenAI",       shortLabel: "GPT-4o Mini" },
-      { value: "cloud:openai:gpt-4-turbo",       label: "GPT-4 Turbo · OpenAI",       shortLabel: "GPT-4 Turbo" },
-      { value: "cloud:openai:o3-mini",           label: "o3 Mini · OpenAI",           shortLabel: "o3 Mini" },
+      { value: "cloud:openai:gpt-6.3-astra", label: "GPT-6.3 Astra · OpenAI", shortLabel: "GPT-6.3 Astra" },
+      { value: "cloud:openai:gpt-6.2-sol",   label: "GPT-6.2 Sol · OpenAI",   shortLabel: "GPT-6.2 Sol" },
+      { value: "cloud:openai:gpt-6.1-terra", label: "GPT-6.1 Terra · OpenAI", shortLabel: "GPT-6.1 Terra" },
+      { value: "cloud:openai:gpt-6-luna",    label: "GPT-6 Luna · OpenAI",    shortLabel: "GPT-6 Luna (fast)" },
     ],
-    // Anthropic Claude — paid, strong reasoning.
-    //
-    // Current ids carry no date suffix. The three that were here named the
-    // Claude 4 generation and one from 3.5, each with the dated spelling that
-    // generation used, so all three were two things at once: an older family
-    // and a form of id that is no longer how these are written.
+    // Anthropic Claude — paid, strong reasoning. Current ids carry no date.
     anthropic: [
-      { value: "cloud:anthropic:claude-opus-5",   label: "Claude Opus 5 · Anthropic",   shortLabel: "Claude Opus 5" },
-      { value: "cloud:anthropic:claude-sonnet-5", label: "Claude Sonnet 5 · Anthropic", shortLabel: "Claude Sonnet 5" },
-      { value: "cloud:anthropic:claude-haiku-4-5", label: "Claude Haiku 4.5 · Anthropic", shortLabel: "Claude Haiku 4.5 (fast)" },
+      { value: "cloud:anthropic:claude-opus-5-6",   label: "Claude Opus 5.6 · Anthropic",   shortLabel: "Claude Opus 5.6" },
+      { value: "cloud:anthropic:claude-sonnet-5-6", label: "Claude Sonnet 5.6 · Anthropic", shortLabel: "Claude Sonnet 5.6" },
+      { value: "cloud:anthropic:claude-fable-5-2",  label: "Claude Fable 5.2 · Anthropic",  shortLabel: "Claude Fable 5.2" },
+      { value: "cloud:anthropic:claude-haiku-5-5",  label: "Claude Haiku 5.5 · Anthropic",  shortLabel: "Claude Haiku 5.5 (fast)" },
     ],
-    // Moonshot AI (Kimi) — OpenAI-compatible API. The live /models call replaces
-    // this list whenever a key is available; keep the fallback on current public IDs.
+    // Moonshot AI (Kimi). The K2 models are closed to new accounts.
     moonshot: [
-      { value: "cloud:moonshot:kimi-k2.6",                 label: "Kimi K2.6 · Moonshot",              shortLabel: "Kimi K2.6" },
-      { value: "cloud:moonshot:kimi-k2.5",                 label: "Kimi K2.5 · Moonshot",              shortLabel: "Kimi K2.5" },
-      { value: "cloud:moonshot:kimi-k2-thinking-turbo",    label: "Kimi K2 Thinking Turbo · Moonshot", shortLabel: "Kimi K2 Thinking Turbo" },
-      { value: "cloud:moonshot:kimi-k2-thinking",          label: "Kimi K2 Thinking · Moonshot",       shortLabel: "Kimi K2 Thinking" },
-      { value: "cloud:moonshot:kimi-k2-turbo-preview",     label: "Kimi K2 Turbo Preview · Moonshot",  shortLabel: "Kimi K2 Turbo" },
-      { value: "cloud:moonshot:kimi-k2-0905-preview",      label: "Kimi K2 0905 Preview · Moonshot",   shortLabel: "Kimi K2 0905" },
-      { value: "cloud:moonshot:moonshot-v1-128k",          label: "Moonshot v1 128K · Kimi",           shortLabel: "Kimi 128K" },
-      { value: "cloud:moonshot:moonshot-v1-32k",           label: "Moonshot v1 32K · Kimi",            shortLabel: "Kimi 32K" },
-      { value: "cloud:moonshot:moonshot-v1-8k",            label: "Moonshot v1 8K · Kimi",             shortLabel: "Kimi 8K" },
+      { value: "cloud:moonshot:kimi-k3.1-pro",           label: "Kimi K3.1 Pro · Moonshot",           shortLabel: "Kimi K3.1 Pro" },
+      { value: "cloud:moonshot:kimi-k3.1-pro-highspeed", label: "Kimi K3.1 Pro Highspeed · Moonshot", shortLabel: "Kimi K3.1 Pro (fast)" },
+      { value: "cloud:moonshot:kimi-k3",                 label: "Kimi K3 · Moonshot",                 shortLabel: "Kimi K3" },
+      { value: "cloud:moonshot:kimi-k3.2-flash",         label: "Kimi K3.2 Flash · Moonshot",         shortLabel: "Kimi K3.2 Flash" },
     ],
-    // DeepSeek — strong reasoning, cheap
+    // DeepSeek — strong reasoning, cheap. "deepseek-flash" is always its newest Flash.
     deepseek: [
-      { value: "cloud:deepseek:deepseek-chat",     label: "DeepSeek V3 · DeepSeek",     shortLabel: "DeepSeek V3" },
-      { value: "cloud:deepseek:deepseek-reasoner", label: "DeepSeek R1 · DeepSeek",     shortLabel: "DeepSeek R1" },
+      { value: "cloud:deepseek:deepseek-flash",  label: "DeepSeek Flash · DeepSeek",  shortLabel: "DeepSeek Flash" },
+      { value: "cloud:deepseek:deepseek-v4-pro", label: "DeepSeek V4 Pro · DeepSeek", shortLabel: "DeepSeek V4 Pro" },
     ],
-    // Mistral AI — European provider, strong coding
+    // Mistral AI — European provider. Codestral and Medium are being retired.
     mistral: [
-      { value: "cloud:mistral:mistral-large-latest", label: "Mistral Large · Mistral", shortLabel: "Mistral Large" },
-      { value: "cloud:mistral:codestral-latest",     label: "Codestral · Mistral",     shortLabel: "Codestral" },
-      { value: "cloud:mistral:mistral-medium-latest", label: "Mistral Medium · Mistral", shortLabel: "Mistral Medium" },
+      { value: "cloud:mistral:mistral-large-latest", label: "Mistral Large · Mistral",   shortLabel: "Mistral Large" },
+      { value: "cloud:mistral:mistral-5-flash",      label: "Mistral 5 Flash · Mistral", shortLabel: "Mistral 5 Flash" },
     ],
 
     // ── Nine providers with no list written here, on purpose ──────────────
@@ -124,8 +117,8 @@
     // on a timer, and whenever the window comes back to the front
     // (js/model-refresh.js). A list typed in here would only be a guess at
     // what they offered on the day it was typed, and this file exists as a
-    // record of how quickly such a guess goes wrong: seven of the eight
-    // OpenRouter models above were already dead both times they were checked.
+    // record of how quickly such a guess goes wrong: most of the OpenRouter
+    // models above were already dead each time they were checked.
     //
     // So these carry nothing. A provider appears in the menu when its own
     // list arrives, a second or so after a key is saved, and what it shows is

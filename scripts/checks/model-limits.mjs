@@ -193,5 +193,19 @@ console.log('\nWhether a model can hold a whole job, before it starts:');
   ok('without a name, the model is named from its value', /^m-1 can read/.test(fit('cloud:openai:m-1', { tokens: 9000, window: 8192 }).why));
 }
 
+console.log('\nWhat a maker\'s guide says is refused is not sent the first time either:');
+{
+  for (const f of [['js', 'model-names.js'], ['js', 'code', 'light.js'], ['js', 'model-profile.js']]) vm.runInContext(src(...f), sandbox, { filename: f.at(-1) });
+  const empty = { getItem: () => null, setItem() {}, removeItem() {} };
+  const claude = L.fitBody('anthropic', 'cloud:anthropic:claude-opus-5-6', { messages: [], temperature: 0.7 }, 0, empty);
+  ok('no temperature to a Claude that refuses one', !('temperature' in claude) && claude.max_tokens > 0);
+  ok('... and to one that takes it, the one it was given', L.fitBody('anthropic', 'cloud:anthropic:claude-haiku-4-5', { messages: [], temperature: 0.2 }, 0, empty).temperature === 0.2);
+  const gpt = L.fitBody('openai', 'cloud:openai:gpt-6.2-sol', { messages: [], temperature: 0.7, top_p: 0.9 }, 0, empty);
+  ok('none of the sampling settings to a GPT that reasons', !('temperature' in gpt) && !('top_p' in gpt));
+  ok('... nor to a Kimi whose temperature is fixed', !('temperature' in L.fitBody('openai', 'cloud:moonshot:kimi-k3.1-pro', { messages: [], temperature: 0.7 }, 0, empty)));
+  ok('an unknown model is sent what it was given', L.fitBody('openai', 'cloud:groq:some-new-model', { messages: [], temperature: 0.7 }, 0, empty).temperature === 0.7);
+  ok('Gemini, which ignores it, keeps it', L.fitBody('gemini', 'cloud:gemini:gemini-4-carbon', { contents: [], generationConfig: { temperature: 0.7 } }, 0, empty).generationConfig.temperature === 0.7);
+}
+
 console.log(`\n${pass} passed, ${fail} failed  (model limits)`);
 if (fail) process.exit(1);

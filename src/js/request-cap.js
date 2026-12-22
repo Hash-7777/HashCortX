@@ -12,7 +12,7 @@
 // A request over the cap is refused at once with an error saying which part
 // was reached; it is not queued. It counts a request to a cloud provider's
 // own address that sends something (a POST), which is what asks a model for
-// an answer, and the three providers the app calls through Rust on their
+// an answer, and the four providers the app calls through Rust on their
 // "chat" route. Model lists, local models, web search and every other request
 // are not counted. A running request holds its place until its answer has
 // been read to the end, stopped, or failed — or for three minutes at most, so

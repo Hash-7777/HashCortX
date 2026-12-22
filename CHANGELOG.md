@@ -83,7 +83,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Star HashCortX on GitHub from the app.** A gold star in the toolbar,
   beside Reload, and a short card in Settings, About, open the project's
   GitHub page in your own browser, where the Star button is. The app shows
-  no star count, so it still reaches nothing on its own.
+  no star count, so nothing is asked of GitHub.
 
 - **Connected systems can ask you something, and you can use what they
   share.** A system that stops part-way to ask for a short form or for a
@@ -168,6 +168,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   kept as they are. A debug file it saves now begins with `hashgentic-debug`.
   Versions up to 4.5 are described below by the name they had.
 
+- **Model lists keep themselves up to date.** A provider's list was asked for
+  once, when the app started, and an app left open for days never offered a
+  model that had come out since. Each list is now asked for again once it is
+  six hours old, while the app is open. A provider that cannot be reached
+  leaves the list you had. The model you chose stays in the menu if its
+  provider stops listing it, marked **no longer listed**, instead of the menu
+  moving to another one. A provider you have no key for is no longer asked
+  for anything.
+- **The models the app knows before a list arrives are today's.** Most of the
+  ones it was built with had been retired. For the new Claude, GPT-6, Kimi K3,
+  DeepSeek and Gemini 4 models it also knows how each one works: which refuse
+  a temperature, which must get their thinking back with their tool work,
+  which take tools in another way, which read pictures, and which are strong
+  enough for big jobs.
+
 - **`npm run check` runs several checks at a time.** Each check's output is
   still printed whole, in the same order, and any failure still fails the run.
   Every check now runs even after one fails, and the end of the run names each
@@ -177,6 +192,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **Test, beside a key in Settings, tells a wrong key for every provider.**
+  Hugging Face, Novita, Venice, NVIDIA and SambaNova give their model list to
+  anybody, so a wrong key passed there, and Anthropic's was never tried. Each
+  is now asked something that needs the key, which costs nothing. A key that
+  failed keeps its red dot until it is changed or passes.
 - **On Windows, a command no longer opens a console window of its own** while
   it runs.
 - **Conversations have room, and a save that fails is said at once.** The

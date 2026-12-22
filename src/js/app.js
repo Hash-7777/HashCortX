@@ -2397,69 +2397,38 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     cloudflare: cloudflareKeyEl,
   };
 
+  // `testUrl` is an address that refuses a wrong key. A provider that gives its
+  // model list to anybody has another one here; `empty` says it is sent a
+  // question with nothing in it (js/key-test.js).
   const API_PROVIDERS = [
     { id: "groq",       name: "Groq",        keyId: "groqKey",       testUrl: "https://api.groq.com/openai/v1/models",           auth: "bearer" },
     { id: "gemini",     name: "Gemini",      keyId: "geminiKey",     testUrl: "https://generativelanguage.googleapis.com/v1beta/models", auth: "google" },
     { id: "openai",     name: "OpenAI",      keyId: "openaiKey",     testUrl: "https://api.openai.com/v1/models",               auth: "bearer" },
-    { id: "anthropic",  name: "Anthropic",   keyId: "anthropicKey",  testUrl: null,                                             auth: null }, // no public test endpoint
+    { id: "anthropic",  name: "Anthropic",   keyId: "anthropicKey",  testUrl: "https://api.anthropic.com/v1/models?limit=1", auth: "anthropic" },
     { id: "moonshot",   name: "Moonshot (Kimi)", keyId: "moonshotKey", testUrl: null,                                             auth: "moonshot" },
     { id: "deepseek",   name: "DeepSeek",    keyId: "deepseekKey",   testUrl: "https://api.deepseek.com/v1/models",             auth: "bearer" },
     { id: "mistral",    name: "Mistral",     keyId: "mistralKey",    testUrl: "https://api.mistral.ai/v1/models",               auth: "bearer" },
     { id: "cerebras",   name: "Cerebras",    keyId: "cerebrasKey",   testUrl: "https://api.cerebras.ai/v1/models",              auth: "bearer" },
-    { id: "samba",      name: "SambaNova",   keyId: "sambaKey",      testUrl: null,                                             auth: "bridge" },
+    { id: "samba",      name: "SambaNova",   keyId: "sambaKey",      testUrl: null,                                             auth: "bridge", empty: true },
     { id: "openrouter", name: "OpenRouter",  keyId: "openRouterKey", testUrl: "https://openrouter.ai/api/v1/auth/key",          auth: "bearer" },
-    { id: "nvidia",     name: "NVIDIA NIM",  keyId: "nvidiaKey",     testUrl: null,                                             auth: "bridge" },
+    { id: "nvidia",     name: "NVIDIA NIM",  keyId: "nvidiaKey",     testUrl: null,                                             auth: "bridge", empty: true },
     { id: "xai", name: "xAI (Grok)", keyId: "xaiKey", testUrl: "https://api.x.ai/v1/models", auth: "bearer" },
     { id: "together", name: "Together AI", keyId: "togetherKey", testUrl: "https://api.together.xyz/v1/models", auth: "bearer" },
     { id: "fireworks", name: "Fireworks AI", keyId: "fireworksKey", testUrl: "https://api.fireworks.ai/inference/v1/models", auth: "bearer" },
     { id: "zai", name: "Z.ai (GLM)", keyId: "zaiKey", testUrl: "https://api.z.ai/api/paas/v4/models", auth: "bearer" },
     { id: "qwen", name: "Alibaba Qwen", keyId: "qwenKey", testUrl: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/models", auth: "bearer" },
-    { id: "huggingface", name: "Hugging Face", keyId: "huggingfaceKey", testUrl: "https://router.huggingface.co/v1/models", auth: "bearer" },
+    { id: "huggingface", name: "Hugging Face", keyId: "huggingfaceKey", testUrl: "https://router.huggingface.co/v1/chat/completions", auth: "bearer", empty: true },
     { id: "deepinfra", name: "DeepInfra", keyId: "deepinfraKey", testUrl: "https://api.deepinfra.com/v1/openai/models", auth: "bearer" },
-    { id: "novita", name: "Novita", keyId: "novitaKey", testUrl: "https://api.novita.ai/v3/openai/models", auth: "bearer" },
-    { id: "venice", name: "Venice", keyId: "veniceKey", testUrl: "https://api.venice.ai/api/v1/models", auth: "bearer" },
+    { id: "novita", name: "Novita", keyId: "novitaKey", testUrl: "https://api.novita.ai/v3/openai/chat/completions", auth: "bearer", empty: true },
+    { id: "venice", name: "Venice", keyId: "veniceKey", testUrl: "https://api.venice.ai/api/v1/api_keys/rate_limits", auth: "bearer" },
     { id: "cloudflare", name: "Cloudflare", keyId: "cloudflareKey", testUrl: null, auth: "bridge" },
   ];
 
-  async function testProviderConnection(provider) {
-    const key = ($(provider.keyId)?.value || "").trim();
-    if (!key) return { ok: false, error: "No API key entered" };
-    // SambaNova and NVIDIA publish their lists to anyone, so a list proves the
-    // app can reach them and says nothing about the key; the first chat does.
-    const via = HCProviders.bridgeFor(provider.id, key);
-    if (via) {
-      try {
-        const r = await bridgedRequest(via, "models", { key, signal: makeSignal(8000) });
-        if (!r.ok) return { ok: false, error: cloudHttpError(provider.id, r.status, await r.text().catch(() => "")) };
-        return via === "kimi-code" ? { ok: true, note: "Connected to Kimi Code" } : { ok: true, note: "Reachable — the key is checked by the first chat" };
-      } catch (e) {
-        return { ok: false, error: e?.message || "Network error" };
-      }
-    }
-    if (provider.auth === "moonshot") {
-      try {
-        const { baseUrl } = await fetchMoonshotApi("/models", key, () => ({
-          method: "GET",
-          headers: { Authorization: `Bearer ${key}` },
-          signal: makeSignal(8000),
-        }));
-        return { ok: true, note: `Connected via ${moonshotEndpointLabel(baseUrl)}` };
-      } catch (e) {
-        return { ok: false, error: e?.message || "Network error" };
-      }
-    }
-    if (!provider.testUrl) return { ok: true, note: "Key present — test on first use" };
-    try {
-      // A key never goes in the address, which a failed request prints to the console.
-      const headers = provider.auth === "bearer" ? { Authorization: `Bearer ${key}` } : provider.auth === "google" ? { "x-goog-api-key": key } : {};
-      const r = await fetch(provider.testUrl, { method: "GET", referrerPolicy: "no-referrer", headers, signal: makeSignal(8000) });
-      if (r.ok) return { ok: true };
-      const txt = await r.text().catch(() => "");
-      return { ok: false, error: cloudHttpError(provider.id, r.status, txt) };
-    } catch (e) {
-      return { ok: false, error: e?.message || "Network error" };
-    }
-  }
+  const keyTest = window.HCKeyTest.create({
+    fetch: (url, init) => fetch(url, init), signal: makeSignal, bridge: bridgedRequest, bridgeFor: HCProviders.bridgeFor, httpError: cloudHttpError,
+    moonshot: async (key, signal) => moonshotEndpointLabel((await fetchMoonshotApi("/models", key, () => ({ method: "GET", headers: { Authorization: `Bearer ${key}` }, signal }))).baseUrl),
+    chatModels: (provider, ids) => window.HCCloudModelFetch.chatIds(provider, ids, writtenModelsFor(provider).map(m => m.value)),
+  });
 
   function renderApisPane() {
     window.HCSettingsModelLists?.render();
@@ -2485,10 +2454,10 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
         btn.addEventListener("click", async () => {
           btn.textContent = "…";
           btn.disabled = true;
-          const res = await testProviderConnection(p);
+          const res = await keyTest.test(p, input.value);
           btn.disabled = false;
           btn.textContent = res.ok ? "OK" : "Fail";
-          dot.className = "api-key-dot " + (res.ok ? "ok" : "err");
+          dot.className = "api-key-dot " + (res.ok ? "ok" : "err"); dot.title = res.ok ? res.note : "This key did not pass its test";
           if (!res.ok && res.error) showError(new Error(`${p.name}: ${res.error}`));
           setTimeout(() => { btn.textContent = "Test"; }, res.ok ? 1200 : 2500);
         });
@@ -2498,8 +2467,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
       }
       // Update dot based on current value
       const dot = row.querySelector(".api-key-dot");
-      const hasKey = !!(input.value || "").trim();
-      dot.className = "api-key-dot " + (hasKey ? "ok" : "");
+      dot.className = "api-key-dot " + keyTest.dot(p, input.value);
     }
   }
 
@@ -3129,7 +3097,13 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     limits: window.HCModelLimits,
   });
   const seedModelsFor = (provider) => _catalogue.seed(provider);
+  function writtenModelsFor(provider) { return _catalogue.written(provider); }
   const loadCloudModelsFor = (provider, keyEl, options) => _catalogue.load(provider, keyEl?.value, options);
+  // The model a person has chosen, when its provider's newest list leaves it
+  // out: it stays in the menu, marked, until they choose another. Dropped, the
+  // menu would move them to whichever model comes first without a word.
+  const withChosen = (models, provider, chosen) => (!String(chosen || "").startsWith(`cloud:${provider}:`) || models.some(m => m.value === chosen) ? models
+    : [...models, { value: chosen, shortLabel: `${(Array.from(modelEl.options).find(o => o.value === chosen)?.dataset.baseLabel || prettifyModelId(parseCloudModel(chosen).modelId)).replace(/ · no longer listed$/, "")} · no longer listed` }]);
   // The models a provider offers, less any its provider has said are gone.
   const offeredModels = (models) => visibleCloudModels(models).filter(m => !window.HCModelRoutes.isRetired(m.value));
 
@@ -3269,7 +3243,8 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
   // Rebuild the cloud optgroups in the model dropdown.
   // Called on page load (inside loadModels) and whenever a key changes.
   // Providers without an API key are hidden entirely (no optgroup shown).
-  function populateCloudModels() {
+  function populateCloudModels(chosen = modelEl.value) {
+    const lists = new Map(CLOUD_MODELS.map(grp => { const listed = offeredModels(grp.models); return [grp, listed.length ? withChosen(listed, grp.provider, chosen) : listed]; }));
     // Remove stale cloud optgroups first
     modelEl.querySelectorAll("optgroup[data-cloud]").forEach(g => g.remove());
     modelEl.querySelectorAll('option[data-separator="1"]').forEach(o => o.remove());
@@ -3285,7 +3260,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     CLOUD_MODELS.forEach(grp => {
       const hasKey = !!(grp.keyEl().value || "").trim();
       // Skip providers without a key, or with nothing that can be used — clean dropdown, no clutter
-      const models = offeredModels(grp.models);
+      const models = lists.get(grp);
       if (!hasKey || !models.length) return;
       const group = document.createElement("optgroup");
       group.dataset.cloud = "1";
@@ -3304,10 +3279,11 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
       });
       modelEl.appendChild(group);
     });
+    if (String(chosen || "").startsWith("cloud:") && Array.from(modelEl.options).some(o => o.value === chosen)) modelEl.value = chosen;
     updateCloudModelVisualState();
     syncCompareModelOptions();
     renderChatList();   // each chat names its model as this menu now does
-    // Cheap on every rebuild: a list that arrived is kept for its key and one
+    // Cheap on every rebuild: a list that arrived lately is kept for its key and one
     // that failed waits before it is asked again. This ran once per launch, so
     // a key added or changed later never got its provider's own list.
     refreshCloudModelsFromAPIs();
@@ -3336,7 +3312,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     newGrp.dataset.baseLabel = grp.group;
     newGrp.dataset.missingKey = "0";
     newGrp.label = grp.group;
-    offeredModels(grp.models).forEach(m => {
+    withChosen(offeredModels(grp.models), grp.provider, sel).forEach(m => {
       const opt = document.createElement("option");
       opt.value = m.value;
       opt.dataset.cloudOption = "1"; if (m.imageGen) opt.dataset.pictures = "1";   // a picture model: only a plain chat can use it
@@ -3363,8 +3339,8 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     if (sel && Array.from(modelEl.options).some(o => o.value === sel)) modelEl.value = sel;
   }
 
-  // Fetch live model list for every provider that has a key (or is keyless like OpenRouter).
-  // Safe to call repeatedly — loadCloudModelsFor caches by key and deduplicates inflight fetches.
+  // Fetch the live model list of every provider that has a key. Safe to call repeatedly:
+  // js/cloud-catalogue.js keeps a list for its key until it is hours old, and asks once at a time.
   async function refreshCloudModelsFromAPIs(options) {
     await Promise.all(CLOUD_MODELS.map(async (grp) => {
       try {
@@ -3653,7 +3629,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
         setStatus("ok", `Connected · ${models.length} model${models.length === 1 ? "" : "s"}`);
       }
       // Add cloud model optgroups below local models
-      populateCloudModels();
+      populateCloudModels(current || SAVED.model);
       markSearchOnly(safeHost(), models);
       const canSelectModel = (value) =>
         !!value && Array.from(modelEl.options).some(opt => opt.value === value && !opt.disabled);
@@ -3671,7 +3647,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
       const refused = window.HCLocal.refusedHint(err?.status ?? (err?.name !== "AbortError" && await window.HCLocal.probe(`${safeHost()}/api/tags`) ? 403 : 0), location.origin), down = refused ? "Local host refused this app" : "Local host offline";
       if (refused) showError(new Error(refused), "The local model app refused HashCortx");
       modelEl.innerHTML = `<option value="" disabled>(${down})</option>`;
-      populateCloudModels();
+      populateCloudModels(SAVED.model);
       // Restore a saved cloud model selection if any
       const savedModel = SAVED.model || "";
       if (savedModel.startsWith("cloud:")) {
@@ -5555,6 +5531,9 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     // A run that moved here from Gemini carries its signatures; strict
     // providers refuse a field they do not know.
     messages = HCAgentShape.withoutSignatures(messages);
+    // A model whose address takes no tools is given them in its instructions, and its calls are read from its answer.
+    const inWords = HCAgentShape.wantsWords(`cloud:${provider}:${model}`, tools);
+    if (inWords) messages = HCAgentShape.toolsInWords(messages, tools);
     const hasImages = messages.some(m => m.images?.length);
     const textMessages = messages.map(m => {
       if (m.role === 'assistant' && Array.isArray(m.tool_calls) && m.tool_calls.length) {
@@ -5577,7 +5556,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
       ...(temperature === null ? {} : { temperature: typeof temperature === "number" ? temperature : 0.7 }),   // null: a model that takes no sampling settings is sent none (js/model-profile.js)
       stream: !!onText, ...(onText ? { stream_options: { include_usage: true } } : {}),   // streamed when watched, as HashGentic does
     };
-    if (tools.length) { body.tools = tools; body.tool_choice = "auto"; }
+    if (tools.length && !inWords) { body.tools = tools; body.tool_choice = "auto"; }
     fitRequest("openai", provider, model, HCAgentShape.withEffort(body, `cloud:${provider}:${model}`, messages));   // the effort it takes, by the task (js/model-profile.js), dropped on a refusal
     let r;
     if (provider === "moonshot" && !isKimiCodeKey(key)) {
@@ -5595,7 +5574,8 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     // failure in its body is judged as the status it names (js/stream/sse.js).
     const data = await window.HCStreamSSE.openAIReply(r, { onText, onThinking, fail: (f) => HCProviders.bodyFailure(provider, f) });
     const msg = data.choices?.[0]?.message || {};
-    const calls = Array.isArray(msg.tool_calls) ? msg.tool_calls.map((c, i) => ({
+    const written = inWords ? HCAgentShape.ollamaReply(msg, tools) : null;
+    const calls = written ? written.calls : Array.isArray(msg.tool_calls) ? msg.tool_calls.map((c, i) => ({
       id: c.id || `call_${Date.now()}_${i}`,
       name: c.function?.name,
       arguments: typeof c.function?.arguments === "string"
@@ -5605,7 +5585,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     // Coder mode runs through here, and none of these paths recorded a
     // single token before — so every agent turn was missing from the log.
     { const u = usageFrom(data); if (u) recordUsage(model, u.input, u.output, u.cacheRead, u.cacheWrite); }
-    return { content: msg.content || null, tool_calls: calls && calls.length ? calls : null, raw: msg, finish: data.choices?.[0]?.finish_reason, thinking: msg.reasoning_content ?? msg.reasoning ?? undefined };
+    return { content: (written ? written.content : msg.content) || null, tool_calls: calls && calls.length ? calls : null, raw: msg, finish: data.choices?.[0]?.finish_reason, thinking: msg.reasoning_content ?? msg.reasoning ?? undefined };
   }
 
   async function agentTurnAnthropic({ model, messages, tools, temperature, signal, onText, onThinking, cache }) {
@@ -6155,8 +6135,8 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
 
   // The lists keep themselves current from here: on a timer, when the window
   // comes back to the front, and the moment the machine is online again —
-  // js/model-refresh.js. A provider that already answered is not asked again,
-  // so this costs nothing until one of them actually needs asking.
+  // js/model-refresh.js. A provider that answered in the last few hours is not
+  // asked, so this costs nothing until one of them actually needs asking.
   window.HCModelRefresh.create({
     refresh: () => refreshCloudModelsFromAPIs(),
     failed: () => _catalogue.report().some((r) => r.state === "error" || r.state === "empty"),

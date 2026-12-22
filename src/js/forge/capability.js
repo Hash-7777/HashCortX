@@ -58,7 +58,7 @@
     let score = 0;
     const size = sizeOf(value, label);
     if (/gpt[-_\s]?oss/.test(s)) score += 95;
-    if (/pro|opus|sonnet|gpt-4|gpt-5|o3|o4|r1|v3|405b|235b|120b|70b|large|max|maverick|nemotron|hermes|qwen3|deepseek/.test(s)) score += 70;
+    if (/pro|opus|sonnet|fable|mythos|carbon|neon|gpt-[4-9]|o3|o4|r1|v3|kimi-k3|glm-5|405b|235b|120b|70b|large|max|maverick|nemotron|hermes|qwen3|deepseek/.test(s)) score += 70;
     if (size >= 120) score += 52;
     else if (size >= 100) score += 38;
     else if (size >= 70) score += bigTask ? 12 : 18;
@@ -66,7 +66,7 @@
     if (/coder|code|dev|reason|thinking|instruct|chat/.test(s)) score += 18;
     if (/vision|vl|multi/.test(s)) score += 10;
     // Whole words: "mini" inside "gemini" marked every Gemini model small, Pro included.
-    if (/\b(?:flash|lite|mini|small|tiny|instant|1b|1\.5b|3b|7b|8b)\b/.test(s)) score -= bigTask ? 35 : 12;
+    if (/\b(?:flash|lite|mini|luna|small|tiny|instant|1b|1\.5b|3b|7b|8b)\b/.test(s)) score -= bigTask ? 35 : 12;
     if (isFree(value, label)) score -= bigTask ? 28 : 10;
     if (/local/.test(s)) score -= bigTask ? 12 : 0;
     if (/nvidia|samba|openrouter|gemini|groq|cerebras/.test(s)) score += 8;
@@ -88,7 +88,7 @@
   function geometryVerdict(value, label) {
     const s = text(value, label);
     const size = sizeOf(value, label);
-    if (/\b(?:flash|lite|mini|small|tiny|instant)\b/.test(s) || (size > 0 && size < 8)) {
+    if (/\b(?:flash|lite|mini|luna|small|tiny|instant)\b/.test(s) || (size > 0 && size < 8)) {
       return { verdict: "no", why: "small models describe a shape well and rarely place one" };
     }
     if (size >= GEOMETRY_SIZE) {

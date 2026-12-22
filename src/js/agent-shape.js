@@ -345,6 +345,12 @@
     return `- ${f.name}(${args}): ${String(f.description || '').split('\n')[0]}`;
   };
 
+  /** Whether this model's address takes no tools, so they are given in words (js/model-profile.js). */
+  const wantsWords = (modelValue, tools) => {
+    const P = typeof window !== 'undefined' && window.HCModelProfile;
+    return !!P && !!(tools && tools.length) && P.of(modelValue).tools === 'words';
+  };
+
   function toolsInWords(messages, tools) {
     const list = toolList(tools);
     if (!list.length) return forOllama(messages);
@@ -498,11 +504,13 @@
    * The request body with the effort its model is asked for (js/model-profile.js
    * effortFor), counted from the asks of the newest request (js/code/asks.js).
    * A model that takes no effort setting, and an ordinary request, are sent none.
+   * One whose address takes tools only with thinking off is told so with them.
    */
   function withEffort(body, modelValue, messages) {
     const P = typeof window !== 'undefined' && window.HCModelProfile;
     const profile = P ? P.of(modelValue) : null;
     if (!body || !profile || !profile.effort) return body;
+    if (profile.tools === 'no effort' && Array.isArray(body.tools) && body.tools.length) { body[profile.effort.field] = 'none'; return body; }
     const asked = [...(messages || [])].reverse().find((m) => m && m.role === 'user' && !m.opened && !m.note);
     const S = typeof window !== 'undefined' && window.HCCodeAsks;
     const asks = asked && S ? S.split(String(asked.content || '')).length : 0;
@@ -866,6 +874,7 @@
     claimsItRan,
     forOllama,
     toolsInWords,
+    wantsWords,
     toolsAsShape,
     shapedReply,
     answerShape,
