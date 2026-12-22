@@ -692,6 +692,8 @@ console.log('\nA change Undo cannot take back is asked about:');
     /fn checkpoint_save[\s\S]{0,400}guard_agent_path\(&path\)/.test(checkpoint),
     'it reads a file into a record that checkpoint_read hands back, so it is a way around the boundary');
   const shell = readFileSync(join(repo, 'src-tauri', 'src', 'commands', 'shell.rs'), 'utf8');
+  const prepared = shell.slice(shell.indexOf('fn prepare('), shell.indexOf('\n}\n', shell.indexOf('fn prepare(')));
+  assert('on Windows every command starts without a console window of its own', /#\[cfg\(windows\)\]\s*\{[^}]*cmd\.creation_flags\(CREATE_NO_WINDOW\);/.test(prepared));
   assert('an agent\'s working directory is behind it too, and so is a commit the person agreed to',
     /Caller::Agent \| Caller::AgentOffline \| Caller::Signed => crate::commands::fs::guard_agent_path\(dir\)/.test(shell),
     'every relative path in a command is read from there, so a command run outside the folder works outside it');
