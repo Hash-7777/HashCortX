@@ -101,6 +101,7 @@
     '/js/code/film.js',
     '/js/code/tv.js',
     '/js/code/skills.js',
+    '/js/code/office.js',
     '/js/code/search.js',
     '/js/code/find.js',
     '/js/code/seen.js',

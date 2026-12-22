@@ -5,6 +5,7 @@
 mod app_menu;
 mod commands;
 mod film;
+mod office;
 mod security;
 mod tv;
 
@@ -21,8 +22,8 @@ use commands::{
         browser_site_check, browser_sites_save, browser_status, browser_stop,
     },
     checkpoint::{
-        checkpoint_changed, checkpoint_drop, checkpoint_list, checkpoint_read, checkpoint_save,
-        checkpoint_seal,
+        checkpoint_changed, checkpoint_drop, checkpoint_list, checkpoint_put_back, checkpoint_read,
+        checkpoint_save, checkpoint_seal,
     },
     embed::{embed_available, embed_texts},
     export::export_write_file,
@@ -33,6 +34,7 @@ use commands::{
         fs_set_root, fs_snapshot, fs_write_file,
     },
     env_names::env_names,
+    office::{office_change, office_text},
     skills::{skill_open, skills_find},
     erp_backup::{erp_backup_write, erp_backups_reveal},
     receipt::receipt_open,
@@ -132,6 +134,9 @@ pub fn run() {
             // A commit the person agreed to, made with their own git setup so it is signed (commands/git_commit.rs).
             // The names a project's environment file sets, never their values (commands/env_names.rs).
             env_names,
+            // Word and Excel files as lines, changed in place (commands/office.rs, src/office).
+            office_text,
+            office_change,
             // Guides for one kind of work, the project's and the person's (commands/skills.rs).
             skills_find,
             skill_open,
@@ -172,6 +177,7 @@ pub fn run() {
             checkpoint_save,
             checkpoint_list,
             checkpoint_read,
+            checkpoint_put_back,
             checkpoint_drop,
             // What the file looks like just after the change, and whether it
             // still does — so Undo asks before putting old contents back over

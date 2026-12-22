@@ -31,6 +31,14 @@
                  (await HC.invoke('fs_read_file', { path }));
         }
       }
+      // A Word or Excel file is read as lines, a paragraph or a cell each (js/code/office.js).
+      if (window.HCCodeOffice?.is(path)) {
+        let lines;
+        try { lines = await window.HCCodeOffice.text(path); }
+        catch (e) { throw new Error(`read_file could not read "${path}": ${e?.message || e}`); }
+        window.HCCodeSeen?.stamp(path, lines);
+        return window.HCCodeOffice.shown(path, lines, startLine, endLine);
+      }
       // A range asked for, or a long file, is read as numbered lines a window
       // at a time (js/code/patch.js). A whole long file filled a small model's
       // memory before it had read a line of the task; a window and the line
@@ -154,6 +162,7 @@
     /** The same, however long the file, whose end matters (js/code/context.js recentCommits): refused over two megabytes, never cut. */
     async readWholeQuietly(path) {
       if (!(await HC.guard.allowedWithoutAsking('read', path))) throw new Error(`Not read without asking: ${path}`);
+      if (window.HCCodeOffice?.is(path)) return window.HCCodeOffice.text(path);   // as the lines it reads as
       const file = await HC.invoke('fs_read_base64', { path, maxBytes: 2000000 });
       return new TextDecoder().decode(Uint8Array.from(atob(file.base64), (c) => c.charCodeAt(0)));
     },
@@ -378,15 +387,17 @@
       // written back over the file. The text work is in js/code/patch.js.
       const ok = await HC.guard.request('read', path, 'Reading file');
       if (!ok) throw await HC.code.refused('read', path);
+      const office = window.HCCodeOffice?.is(path) ? window.HCCodeOffice : null;   // changed by the lines it reads as (js/code/office.js)
       let file;
-      try { file = await HC.invoke('fs_read_base64', { path }); }
-      catch (e) { throw new Error(`patch_file failed: "${path}" could not be read (${e?.message || e}). Use write_file to create a new file.`); }
+      try { file = office ? await office.text(path) : await HC.invoke('fs_read_base64', { path }); }
+      catch (e) { throw new Error(`patch_file failed: "${path}" could not be read (${e?.message || e}).${office ? '' : ' Use write_file to create a new file.'}`); }
       const P = window.HCCodePatch;
       let next;
-      const before = P.textOf(P.bytesFromBase64(file.base64), path);
+      const before = office ? file : P.textOf(P.bytesFromBase64(file.base64), path);
       try { next = P.applyEdits(before, edits, path); }
       catch (e) { throw new Error(`patch_file failed: ${e?.message || e}`); }
-      const out = JSON.parse(await HC.code.writeFile(path, next.text, reason || `Patching ${path}`, { edited: true }));
+      const out = JSON.parse(office ? await office.change(path, before, next.text, reason || `Changing ${path}`) : await HC.code.writeFile(path, next.text, reason || `Patching ${path}`, { edited: true }));
+      if (office) next.text = HC.undo.lastFor(path)?.after ?? next.text;   // with the results the change reached
       // Said when a passage was found loosely, so the model can see the change
       // went where it meant; and the changed lines as they are now, so it need not read the file again to see them.
       if (edits.length > 1) out.edits = edits.length;
@@ -852,7 +863,7 @@
   HC.code.TOOL_DEFINITIONS = [
     {
       name: 'read_file',
-      description: 'Read a file\'s content. Handles text, code, config and data files, and reads a PDF as its text — so a .pdf can be read directly, no shell tool needed. A scanned PDF says so rather than coming back empty. Other binary files return a metadata summary. A file over 400 lines, or a range asked for with start_line and end_line, comes back as numbered lines, 200 at a time by default: find the line with grep_code, then read around it.',
+      description: 'Read a file\'s content. Handles text, code, config and data files, and reads a PDF as its text, a Word document (.docx) or an Excel workbook (.xlsx) as lines, a paragraph or a cell each — no shell tool needed. A scanned PDF says so rather than coming back empty. Other binary files return a metadata summary. A file over 400 lines, or a range asked for with start_line and end_line, comes back as numbered lines, 200 at a time by default: find the line with grep_code, then read around it.',
       parameters: {
         path: 'Absolute path to the file',
         result: { type: 'string', description: 'Optional: the id a cut result names, to read the lines it left out, with start_line and end_line. With it, path is not read: give the file or command the result came from.' },
@@ -885,7 +896,7 @@
       fn: async (p) => {
         // A Word, Excel or PDF file, an archive or a picture is packed, not text: written as text it never opens.
         const packed = /\.(?:docx|xlsx|pptx|pdf|odt|ods|zip|png|jpe?g|gif|webp|ico)$/i.exec(String(p.path || ''));
-        if (packed) throw new Error(`A ${packed[0]} file is packed, not text, so writing it as text makes a file that does not open. Make it with execute_python (python-docx for .docx, openpyxl for .xlsx, reportlab for .pdf) and save it to /output/<name>.`);
+        if (packed) throw new Error(`A ${packed[0]} file is packed, not text, so writing it as text makes a file that does not open. Make it with execute_python (python-docx for .docx, openpyxl for .xlsx, reportlab for .pdf) and save it to /output/<name>.${window.HCCodeOffice?.is(p.path) ? ' To change one that is already in the project, read it with read_file and change its lines with patch_file, which keeps the rest of it as it is.' : ''}`);
         // Added at the end of what the file holds, read as it really is, never as a numbered window (js/code/patch.js appended); no file yet is a new one.
         if (p.append === true && p.content != null) {
           if (!(await HC.guard.request('read', p.path, 'Reading file'))) throw await HC.code.refused('read', p.path);
@@ -897,7 +908,8 @@
     },
     {
       name: 'patch_file',
-      description: 'Replace a passage inside an existing file, keeping everything else. Copy the search text from read_file output, without the line numbers of a numbered read. It must appear once in the file: add neighbouring lines when it is not unique, or set all to true to change every place it appears, as in a rename. For several changes to one file, pass the rest in edits: all are made together, or none. When the passage is not found, the answer shows the lines most like it; when it is, the changed lines as they now are, so there is no need to read the file again to check.',
+      description: 'Replace a passage inside an existing file, keeping everything else. A .docx or .xlsx is changed the same way, by the lines read_file shows of it.'
+        + '  Copy the search text from read_file output, without the line numbers of a numbered read. It must appear once in the file: add neighbouring lines when it is not unique, or set all to true to change every place it appears, as in a rename. For several changes to one file, pass the rest in edits: all are made together, or none. When the passage is not found, the answer shows the lines most like it; when it is, the changed lines as they now are, so there is no need to read the file again to check.',
       parameters: {
         path:    'Absolute path to the file to edit',
         search:  'The passage to find, copied from the file',
@@ -1461,6 +1473,8 @@ TOOL ROUTING:
   /output/. reportlab, python-docx and openpyxl are installed. Do not write the
   file with shell_run or paste the code into the reply — call the tool, then say
   a file exists only for the ones the result reports as saved.
+• A .docx or .xlsx already in the project → read_file, then patch_file on its
+  lines. Never make it anew in Python: that loses its charts, pictures and looks.
 • Today's date is in these instructions, on the line that starts "Today is". current_datetime only for the time of day, or a date in another time zone.
 • A number that ends up in code or in a message → calculate
 • A site should show its subject (the shop's jewellery, the hotel's rooms) → find_photos(subject), and credit each photo in the footer. Only for a generic mock-up → placeholder_images(seed, count). Never invent an image URL: via.placeholder.com and source.unsplash.com no longer serve images.
@@ -1761,9 +1775,9 @@ ${HC.code.TOOL_TEXT_RULE}`;
 
   /** One line for each tool a smaller model is offered. */
   HC.code.SHORT_TOOL_WORDS = {
-    read_file: 'Read a file: text, code, data or a PDF. A long file comes back 200 numbered lines at a time; start_line and end_line read a part. Several files at once: paths.',
+    read_file: 'Read a file: text, code, data, a PDF, a Word document or an Excel workbook. A long file comes back 200 numbered lines at a time; start_line and end_line read a part. Several files at once: paths.',
     write_file: 'Create a new file, or replace an existing one whole with replace_whole: true. To change part of a file, use patch_file.',
-    patch_file: 'Change part of a file: search is text copied exactly from it, without line numbers; replace is the new text. More changes to the same file go in edits.',
+    patch_file: 'Change part of a file, a .docx or .xlsx too: search is text copied exactly from it, without line numbers; replace is the new text. More changes to the same file go in edits.',
     update_plan: 'List the steps of a request with three or more changes, then mark each one done.',
     list_dir: 'List the files and folders in a folder.',
     delete_file: 'Delete a file.',

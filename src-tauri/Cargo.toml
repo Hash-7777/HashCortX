@@ -217,6 +217,10 @@ tokio = { version = "1", features = ["rt", "macros", "net", "process", "io-util"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 base64 = "0.22"
 
+# Unpacking and packing the parts of Word and Excel files (src/office). Already
+# built into the app through image; naming it here adds no new code to it.
+flate2 = "1"
+
 # Talking to a TV on the home network (src/tv): an encrypted link held to the
 # certificate the TV showed when it was paired. Both are already built into the
 # app, the first through ureq and the second through tokio-tungstenite.

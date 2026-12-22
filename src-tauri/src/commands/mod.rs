@@ -14,6 +14,7 @@ pub mod keychain;
 pub mod mcp;
 pub mod net;
 pub mod notch;
+pub mod office;
 pub mod provider;
 pub mod receipt;
 pub mod shell;
