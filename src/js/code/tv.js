@@ -85,7 +85,7 @@
     if (r && r.ask) {
       const { target, reason } = question(step);
       const act = r.ask === 'change' ? 'tv-change' : 'tv';
-      if (!(await HC.guard.request(act, target, reason))) return JSON.stringify({ ok: false, error: 'The person said no to this. Do not try it again; ask them what they want instead.' });
+      if (!(await HC.guard.request(act, target, reason))) return JSON.stringify({ ok: false, error: HC.guard.whyRefused?.(act, target) || 'The person said no to this. Do not try it again; ask them what they want instead.' });
       r = await HC.invoke('tv_act', { ...step, approved: true, cancelKey: key() });
     }
     return JSON.stringify({ ok: true, said: clean(r && r.said).trim(), ...(['info', 'apps', 'playing'].includes(action) ? { note: NOTE } : {}) });

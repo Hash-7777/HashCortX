@@ -333,10 +333,40 @@ console.log('\nEach guard is what stops its mistake (remove it and the mistake h
   }
 }
 
+console.log('\nPlan only — nothing changes and nothing is asked about changing it:');
+{
+  startRun('plan');
+  const home = R.slice(0, R.indexOf('/Desktop'));
+  for (const a of ['read', 'list', 'search']) await check(`${a} in the project is free`, () => guard.request(a, `${R}/src`), FREE);
+  for (const a of ['write', 'patch', 'delete', 'move', 'replace', 'tv', 'tv-change', 'erp-change', 'an-action-added-later']) await check(`${a} is refused, not asked about`, () => guard.request(a, `${R}/src/a.js`), REFUSED);
+  await check('a web page still asks', () => guard.request('fetch', 'https://example.com/plan'), ASKED);
+  await check('reading a connected system still asks', () => guard.request('erp-read', 'Books'), ASKED);
+  await check('reading outside the project still asks', () => guard.request('read', `${home}/Documents/plan.txt`), ASKED);
+  for (const [c, a] of [['ls', ['-la', 'src']], ['git', ['log', '--oneline', '-5']], ['grep', ['-rn', 'TODO', 'src']], ['node', ['--check', 'src/a.js']]]) await check(`${[c, ...a].join(' ')} only reads, and runs`, () => shell(c, a), FREE);
+  for (const [c, a, x] of [['npm', ['test']], ['npm', ['run', 'lint']], ['mkdir', ['new']], ['git', ['commit', '-m', 'x'], { commit: true }], ['git', ['push'], { remote: true }], ['npm', ['install', 'left'], { install: true, npm: true }], ['rm', ['a.js']], ['python3', ['-m', 'py_compile', 'src/a.py']], ['cat', ['../other/a']], ['cat', ['linkout/a']], ['cat', ['.env']], ['find', ['.', '-delete'], { destroys: true }]]) await check(`${[c, ...a].join(' ')} is refused, not asked about`, () => shell(c, a, R, x), REFUSED);
+  await check('a command with nothing known about it is refused', () => guard.request('shell', 'ls'), REFUSED);
+  await check('a protected place is refused as in any mode', () => guard.request('read', `${home}/.ssh/id_rsa`), REFUSED);
+  ok('a refusal says it was the choice and that nobody was asked', /^Plan only is on: nothing is changed, and the person was not asked/.test(guard.whyRefused('write', `${R}/src/a.js`)) && /only a command that just reads/.test(guard.whyRefused('shell', `npm test (in ${R})`)));
+  ok('...only of what it refused', guard.whyRefused('fetch', 'https://example.com/plan') === '' && guard.whyRefused('write', `${R}/src/other.js`) === '');
+  ok('each is in the audit log', state.audits.includes('write:deny-plan') || state.audits.some((a) => /deny-plan/.test(a)), [...new Set(state.audits)].join(' '));
+  guard.setMode('ask');
+  await check('another choice during the run asks again', () => guard.request('write', `${R}/src/a.js`), ASKED);
+  guard.setMode('plan');
+  await check('...and Plan only chosen during a run stops the next change', () => guard.request('write', `${R}/src/b.js`), REFUSED);
+  guard.setMode('edits');
+  await shell('ls'); guard.setMode('plan');
+  await check('a command allowed for the session before is not a way round it', async () => { state.answer = 'allow-session'; guard.setMode('ask'); await shell('make', ['all']); guard.setMode('plan'); state.bars = 0; state.answer = 'allow-once'; const r = await shell('make', ['all']); state.bars = 0; return r; }, REFUSED);
+  endRun();
+  ok('a new run starts with nothing refused', (() => { guard.beginRun(); const w = guard.whyRefused('write', `${R}/src/b.js`); guard.endRun(); return w === ''; })());
+  guard.setMode('plan');
+  await check('and outside a run it holds nothing back', () => guard.request('write', `${R}/src/c.js`), FREE);
+  guard.setMode('edits');
+}
+
 console.log('\nThe choice itself:');
 {
   ok('a mode that is not one is refused and changes nothing', (() => { guard.setMode('edits'); return guard.setMode('yolo') === false && guard.mode() === 'edits'; })());
-  ok('each real mode is taken', ['ask', 'auto', 'edits'].every((m) => guard.setMode(m) === true && guard.mode() === m));
+  ok('each real mode is taken', ['plan', 'ask', 'auto', 'edits'].every((m) => guard.setMode(m) === true && guard.mode() === m));
   ok('and recorded', state.audits.filter((a) => a === 'mode:permissions').length >= 3);
   guard.setMode('edits');
 }

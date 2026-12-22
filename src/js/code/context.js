@@ -27,9 +27,10 @@
    * file open in the project, if any; `facts` remembered facts that bear on
    * the request, as `{ key, value }`; `asks` the request's asks as a list,
    * when it has several (js/code/asks.js checklist); `helpers` why the
-   * sub-agents a request asks for cannot be started (js/code/delegate.js).
+   * sub-agents a request asks for cannot be started (js/code/delegate.js);
+   * `plan` that Plan only is on (js/code/plan-only.js), said last.
    */
-  function forRequest({ site = '', activeFile = '', facts = [], asks = '', helpers = '' } = {}) {
+  function forRequest({ site = '', activeFile = '', facts = [], asks = '', helpers = '', plan = '' } = {}) {
     const lines = [];
     if (asks) lines.push(String(asks));
     if (helpers) lines.push(String(helpers));
@@ -41,6 +42,7 @@
       lines.push('What the app remembers about the person, to understand the request. Never write it into a file or a page unless the request asks for it:');
       known.forEach((f) => lines.push(`  - ${f.key}: ${String(f.value).slice(0, 120)}`));
     }
+    if (plan) lines.push(String(plan));
     return lines.length ? [FROM_APP, ...lines].join('\n') : '';
   }
 

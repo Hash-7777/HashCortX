@@ -1,12 +1,11 @@
 // ==============================================================
 // The choice of how much HashCoder may do without asking
 //
-// One small menu beside the box a request is written in: Manual, Accept edits
-// or Auto (js/code/permissions.js says what each allows, and the guard holds
+// One small menu beside the box a request is written in: Plan only, Manual,
+// Accept edits or Auto (js/code/permissions.js says what each allows, and the guard holds
 // it). The menu shows what is in force and says what it means when it is
 // hovered; choosing Auto says so once more in the notice bar, because it is
-// the one that asks less. Manual and Accept edits are kept for next time,
-// Auto is not.
+// the one that asks less. The others are kept for next time, Auto is not.
 //
 // Loaded before the Coder mode and published as window.HCCodePermissionBar.
 // Checked by scripts/checks/permissions.mjs.

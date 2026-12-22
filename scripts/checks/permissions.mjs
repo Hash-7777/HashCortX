@@ -48,13 +48,15 @@ const line = (c, a = []) => [c, ...a].join(' ');
 
 console.log('The modes:');
 {
-  ok('three, in the order a person reads them', P.IDS.join() === 'ask,edits,auto' && P.MODES.every((m) => m.label && m.help));
+  ok('four, the strictest first', P.IDS.join() === 'plan,ask,edits,auto' && P.MODES.every((m) => m.label && m.help));
   const s = memory();
   ok('with nothing ever chosen it is Manual, so a first use asks before it changes anything', P.readMode(s) === 'ask');
   P.writeMode('ask', s);
   ok('Ask is kept and read back', P.readMode(s) === 'ask');
   P.writeMode('edits', s);
   ok('and so is Accept edits', P.readMode(s) === 'edits');
+  P.writeMode('plan', s);
+  ok('and so is Plan only, the strictest: kept by forgetting, it only does less', P.readMode(s) === 'plan');
   P.writeMode('ask', s);
   P.writeMode('auto', s);
   ok('Auto is held for the session and written nowhere, so it is never in force by forgetting', P.readMode(s) === 'ask' && s.d.size === 0, JSON.stringify([...s.d]));
@@ -63,6 +65,7 @@ console.log('The modes:');
   ok('a mode that is not one is refused', P.writeMode('yolo', memory()) === false && P.writeMode('', memory()) === false);
   ok('a store that fails changes nothing', P.readMode({ getItem() { throw new Error('x'); } }) === 'ask' && P.writeMode('ask', { setItem() { throw new Error('x'); } }) === false);
   ok('Ask leaves reading free and nothing else', ['read', 'list', 'search'].every((a) => P.freeInProject('ask', a)) && ['write', 'patch', 'delete', 'move', 'shell', 'fetch'].every((a) => !P.freeInProject('ask', a)));
+  ok('Plan only leaves the same free, and a question for nothing but reading', ['read', 'list', 'search'].every((a) => P.freeInProject('plan', a)) && ['write', 'patch', 'delete', 'move', 'shell', 'fetch'].every((a) => !P.freeInProject('plan', a)) && [...P.PLAN_READS].sort().join() === 'erp-read,fetch,list,read,read-secret,search');
   ok('Accept edits and Auto make an edit free, and still not a deletion, a command or a page', ['edits', 'auto'].every((m) => P.freeInProject(m, 'write') && P.freeInProject(m, 'patch') && ['delete', 'move', 'shell', 'fetch'].every((a) => !P.freeInProject(m, a))));
   ok('an unknown mode is treated as Accept edits', P.freeInProject('nonsense', 'write') === true && P.freeInProject('nonsense', 'shell') === false);
 }
@@ -289,14 +292,14 @@ console.log('\nThe menu beside the box:');
   let mode = 'edits';
   const guard = { mode: () => mode, setMode: (m) => { mode = m; return true; }, notify: (text, kind) => told.push([text, kind]) };
   ok('it mounts on a menu', Bar.mount(select, guard) === true);
-  ok('with the three modes, in their words', select.children.map((o) => o.textContent).join() === 'Manual,Accept edits,Auto' && select.children.map((o) => o.value).join() === 'ask,edits,auto');
+  ok('with the four modes, in their words', select.children.map((o) => o.textContent).join() === 'Plan only,Manual,Accept edits,Auto' && select.children.map((o) => o.value).join() === 'plan,ask,edits,auto');
   ok('showing the one in force, and what it means', select.value === 'edits' && /Accept edits\b|What HashCoder may do without asking: Changes files/.test(select.title), select.title);
   select.value = 'auto'; select.listeners.change();
   ok('choosing one tells the guard and says what it means', mode === 'auto' && /What HashCoder may do without asking: Also runs commands/.test(select.title));
   ok('and Auto says so once more in the notice bar', told.length === 1 && /only read the project or run its own tests/.test(told[0][0]) && told[0][1] === 'info');
   select.value = 'ask'; select.listeners.change();
   ok('the others say nothing more', mode === 'ask' && told.length === 1);
-  ok('it mounts once', Bar.mount(select, guard) === false && select.children.length === 3);
+  ok('it mounts once', Bar.mount(select, guard) === false && select.children.length === 4);
   ok('with nothing to mount on, or no guard, it does nothing', Bar.mount(null, guard) === false && Bar.mount({ dataset: {} }, null) === false);
 }
 

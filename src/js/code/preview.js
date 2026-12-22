@@ -55,12 +55,12 @@
 
   /** What the run will ask the person before doing, in the mode it is in, for the tools it is given (js/code/permissions.js MODES); in light mode the app writes each file itself, and asks first (js/code/light.js). */
   function questions(mode, tools, light = false) {
-    if (light) return ['writing each file'];
-    const m = mode === 'edits' || mode === 'auto' ? mode : 'ask';
+    if (light) return mode === 'plan' ? [] : ['writing each file'];
+    const m = mode === 'edits' || mode === 'auto' || mode === 'plan' ? mode : 'ask';
     const out = [];
     if (m === 'ask' && has(tools, CHANGES)) out.push('changing a file');
-    if (has(tools, COMMANDS)) out.push(m === 'auto' ? 'running a command other than a read, a search or the project\'s own checks' : 'running a command');
-    if (m !== 'ask' && has(tools, ['delete_file', 'move_file'])) out.push('deleting a file, or moving one out of the project');
+    if (m !== 'plan' && has(tools, COMMANDS)) out.push(m === 'auto' ? 'running a command other than a read, a search or the project\'s own checks' : 'running a command');
+    if ((m === 'edits' || m === 'auto') && has(tools, ['delete_file', 'move_file'])) out.push('deleting a file, or moving one out of the project');
     if (has(tools, WEB)) out.push('reading a web page or a search');
     return out;
   }
@@ -70,7 +70,7 @@
     const list = Array.isArray(asks) && asks.length >= BIG_ASKS ? asks.map(String) : [];
     const files = [...new Set((found && Array.isArray(found.files) ? found.files : []).map((f) => String((f && f.path) || f || '')).filter(Boolean))].slice(0, MOST_FILES);
     const steps = (plan && Array.isArray(plan.steps) ? plan.steps : []).map((s) => ({ step: String((s && s.step) || ''), done: !!s && s.status === 'done' })).filter((s) => s.step);
-    return { asks: list, files, plan: steps, questions: questions(mode, tools, light), waits: mode !== 'edits' && mode !== 'auto' };
+    return { asks: list, files, plan: steps, questions: questions(mode, tools, light), waits: mode !== 'edits' && mode !== 'auto' && mode !== 'plan' };   // with Plan only there is nothing to hold back
   }
 
   const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
