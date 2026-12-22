@@ -10,6 +10,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **HashCoder can make short films.** Ask for a launch film, a reel or an
+  animated GIF and it writes the film as a page in a folder of your project,
+  looks at drawn frames and checks them for text that is cut off, too small
+  or gone too soon, writes original music and sound effects, and makes the
+  file: MP4 up to 4K, vertical and square, ProRes, WebM, GIF or pictures.
+  Everything is drawn on your computer, in a hidden browser of its own with
+  no internet. It uses the Chrome, Edge, Chromium or Brave you have, and
+  FFmpeg for movies. No voice yet.
 - **A sandbox around HashCoder's commands on Linux.** With bubblewrap
   installed, every command the agent runs is kept out of your keys,
   credentials, browser data, shell start-up files and the app's own data, as

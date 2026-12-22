@@ -1,0 +1,2 @@
+Stage the composition vertically from the start. Put the payoff in the first two seconds. Keep key text within 5 to 88 percent of width and 14 to 80 percent of height. Preview with controls and caption space reserved. Start with at least 34 logical pixels of type at a 1080-pixel short edge.
+Cut on a change in meaning. Try a close detail, a pullback to context and a single action with a visible result. Watch muted at phone size before mixing. For a loop, match the last motion vector to the first and listen across the audio seam.

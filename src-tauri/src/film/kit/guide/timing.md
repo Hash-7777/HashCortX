@@ -1,0 +1,2 @@
+Use seconds for marks and integer frame indices for edits. Convert a beat b to frame round(b * 60 * fps / bpm) from the origin every time. At 120 bpm and 30 fps each beat spans 15 frames. For a cut at frame 60, inspect 59, 60 and 61 divided by fps. Keep the last sample below duration.
+Try 12 to 15 distinct compositions across 30 seconds, then adjust for meaning and reading time. Anticipate a move, accelerate through it and settle before the next cue. Let one line of the score cross a cut. For a 2 s preview at 30 fps pass frames [0,60]. The end is exclusive.

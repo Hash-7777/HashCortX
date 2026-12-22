@@ -1,0 +1,2 @@
+Define what the viewer should be able to explain back. Sketch the final diagram first. Assign stable positions and names, then reveal only what each step needs. Draw the path in the direction of flow before highlighting the destination. Move the existing object when its state changes.
+Use one concrete example from start to finish. Keep units and axes visible. Check that the halfway frame can be understood on its own. End with the initial question answered by a visible change.

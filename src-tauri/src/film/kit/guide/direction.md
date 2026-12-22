@@ -1,0 +1,2 @@
+Pass a precise brief and a positive take number to film_guide with chapter start. Describe the subject, materials, mood and a real accent colour. Use the returned palette and timing as a starting point. Keep a recurring shape that connects scenes, such as a cursor line becoming a chart axis. Make the focal silhouette distinct at thumbnail size.
+For a second take change framing, light and choreography together. Keep brand details and verified facts fixed. Compare opening, middle and closing stills at equal scale before choosing.

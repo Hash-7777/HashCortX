@@ -1,0 +1,2 @@
+Do open on a complete composition in motion. Give each action a cause, an observable outcome and a moment to read it. Carry one edge or subject across a cut.
+Avoid repeated title cards, unrelated decoration, fake interfaces, flashes, bouncing type, camera shake, glow, glitch and blur entrances. Replace a slow dissolve with a matched cut or a short mask following a real edge. Inspect the halfway frame for doubled text. Keep the frame quiet while the viewer reads a new idea.

@@ -4,6 +4,7 @@
 
 mod app_menu;
 mod commands;
+mod film;
 mod security;
 
 // The build script's decision about the embedding runtime, run as tests here.
@@ -48,6 +49,7 @@ use commands::{
     swarm_site::swarm_site_open,
     usage_log::usage_log_append,
 };
+use film::{film_export, film_guide, film_score, film_stills};
 
 /// Some(exit code) when Chrome started this program for the HashCortX
 /// extension (src/commands/browser/helper.rs); the app itself is not started.
@@ -82,6 +84,11 @@ pub fn run() {
             // is the thing this app deliberately stopped doing.
             keychain_retrieve_bundle,
             keychain_delete,
+            // Films HashCoder makes (src/film)
+            film_guide,
+            film_stills,
+            film_export,
+            film_score,
             // Phase 3 — Audit log
             audit_log_append,
             audit_log_read,

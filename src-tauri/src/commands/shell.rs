@@ -531,13 +531,13 @@ fn stopped_keys() -> &'static Mutex<VecDeque<String>> {
 const STOPPED_KEYS_KEPT: usize = 32;
 
 /// One command's stop flag, listed under its key while it runs.
-struct StopFlag {
+pub(crate) struct StopFlag {   // also how a film being made is stopped (film/mod.rs)
     key: Option<String>,
     flag: Arc<AtomicBool>,
 }
 
 impl StopFlag {
-    fn register(key: Option<String>) -> Self {
+    pub(crate) fn register(key: Option<String>) -> Self {
         let key = key.filter(|k| !k.is_empty());
         let flag = Arc::new(AtomicBool::new(false));
         if let Some(k) = &key {
@@ -550,7 +550,7 @@ impl StopFlag {
         StopFlag { key, flag }
     }
 
-    fn is_set(&self) -> bool {
+    pub(crate) fn is_set(&self) -> bool {
         self.flag.load(Ordering::Relaxed)
     }
 }

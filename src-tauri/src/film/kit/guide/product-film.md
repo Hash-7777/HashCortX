@@ -1,0 +1,2 @@
+Open on a real result with sample data. Place one real interaction in context, move closer to the action, then let its output fill the frame. Retain enough surroundings to establish where the change happened. Distinguish a pointer click from the response, and align a sound with the response.
+For a release, verify the version, supported platforms and claims against the project. Give the end card enough time for the viewer to read the action. Label demonstration data. Ask for missing product footage instead of drawing a fictional screen.

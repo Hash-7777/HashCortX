@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  body { margin:0; background:#101725; color:#f6f8fc }
+  body.light { background:#f6f8fc; color:#101725 }
+  canvas { display:block }
+</style>
+<canvas></canvas>
+<script src=".kit/film.js"></script>
+<script>
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+window.__film = {
+  width:1920, height:1080, fps:60, duration:30, beats:[], marks:{}, cuts:[],
+  layout(shape) {
+    const scale = devicePixelRatio;
+    canvas.width = this.width * scale;
+    canvas.height = this.height * scale;
+    canvas.style.width = this.width + 'px';
+    canvas.style.height = this.height + 'px';
+    ctx.scale(scale,scale);
+    // Compose each shape separately.
+  },
+  async ready() {
+    await document.fonts.ready;
+    await Promise.all([...document.images].map(image => image.decode()));
+  },
+  render(t) {
+    Motion.seek(t);
+    ctx.clearRect(0,0,this.width,this.height);
+    // Draw this instant with the moves in Motion.
+  },
+  boxes(t) { return []; },
+  state(t) { return {}; }
+};
+</script>
