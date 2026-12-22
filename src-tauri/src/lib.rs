@@ -33,6 +33,7 @@ use commands::{
         fs_set_root, fs_snapshot, fs_write_file,
     },
     env_names::env_names,
+    skills::{skill_open, skills_find},
     erp_backup::{erp_backup_write, erp_backups_reveal},
     receipt::receipt_open,
     git_commit::git_commit_signed,
@@ -131,6 +132,9 @@ pub fn run() {
             // A commit the person agreed to, made with their own git setup so it is signed (commands/git_commit.rs).
             // The names a project's environment file sets, never their values (commands/env_names.rs).
             env_names,
+            // Guides for one kind of work, the project's and the person's (commands/skills.rs).
+            skills_find,
+            skill_open,
             // A quick record of the project's files, to tell what a command changed (commands/fs.rs).
             fs_snapshot,
             git_commit_signed,

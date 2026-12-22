@@ -39,6 +39,7 @@
     web_search: 'read',
     placeholder_images: 'read',
     film_guide: 'read',    // a chapter kept in the app
+    use_skill: 'read',
     recall_facts: 'read',
     update_plan: 'read',   // keeps a checklist; changes nothing on disk
     save_lesson: 'write',  // keeps a lesson in the app's own storage

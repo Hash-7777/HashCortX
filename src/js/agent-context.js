@@ -220,6 +220,14 @@
 
   const RESULT_TARGET_KEYS = ['path', 'dir', 'file', 'from', 'query', 'pattern', 'url', 'command'];
 
+  /**
+   * A skill's guide the model loaded (js/code/skills.js) is what it is working
+   * by, so a page of one stays where a file it has acted on gives way. A page
+   * is at most this many characters.
+   */
+  const GUIDE_CHARS = 20000;
+  const isGuide = (name, content) => name === 'use_skill' && content.length <= GUIDE_CHARS && !/^\s*\{\s*"error"/.test(content);
+
   /** What a call was about, in a few words: `read_file src/app.js`. */
   function callLabel(name, args) {
     let a = args;
@@ -296,6 +304,7 @@
         });
       } else if (m.role === 'tool' && typeof m.content === 'string') {
         const call = labels.get(m.tool_call_id) || { label: callLabel(m.name, null), name: m.name };
+        if (isGuide(call.name, m.content)) continue;
         const shown = readShown(call.name, m.content);
         out[i] = Object.assign({}, m, {
           content: shown

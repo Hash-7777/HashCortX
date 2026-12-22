@@ -63,7 +63,7 @@
       if (!m || m.role !== 'tool' || failed(m.content)) continue;
       const call = calls.get(m.tool_call_id) || { name: m.name, args: {} };
       const name = String(call.name || m.name || '');
-      if (FROM_OUTSIDE.has(name)) untrusted = true;
+      if (FROM_OUTSIDE.has(name) || name === 'use_skill') untrusted = true;   // a skill is written by others (js/code/skills.js)
       if (SYSTEM_TOOL.test(name)) { untrusted = true; held = true; }
       if (PRIVATE_TOOLS.has(name)) held = true;
       if (name === 'read_file') {

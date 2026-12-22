@@ -108,6 +108,7 @@ It works on your real files. Every edit is a diff with **Keep** and **Undo**, te
 - **Works in your own Chrome, if you connect it.** On sites you list in Settings, HashCoder reads pages through the HashCortX extension, and types or presses only after you allow that one step on a card in the conversation. A sign-in or a check that you are a person stops it and hands the tab back to you. [How](docs/SECURITY.md#hashcoder-in-your-own-chrome).
 - **Makes short films, when you ask for one.** HashCoder writes the film as a page in your project, looks at drawn frames to check its own work, writes original music for it, and hands you an MP4, a reel, a GIF or pictures, all made on your computer with no internet. It needs Chrome, Edge, Chromium or Brave, and FFmpeg for anything but a GIF or pictures. There is no voice. New, and tried so far on films written by hand, not yet on real runs. [How it is kept apart](docs/SECURITY.md#films-hashcoder-makes).
 - **Uses your TV, when you ask it to.** HashCoder finds the TVs on your home network and turns one down, opens an app, shows a message or turns it off, asking you first. Roku, LG and Samsung work as they are; Android TV and Apple TV need a small program of their own, which HashCortX does not install. New, and tried so far against stand-ins, not yet on a real TV. [What it can reach](docs/SECURITY.md#tvs-on-your-home-network).
+- **Follows your skills.** A skill is a folder with a `SKILL.md` that says how one kind of work is done, in the open format. Keep a project's in its `skills` folder and your own in `.agents/skills` in your home folder: HashCoder loads one when a task calls for it, or when you name it. A guide widens nothing it may do. [How](docs/SECURITY.md#skills-hashcoder-uses)
 - **Asks as much as you choose.** Plan only reads your project and answers with a plan, changing nothing; Manual asks before every change and is where it starts; Accept edits writes project files freely; Auto adds a fixed list of read, search and check commands.
 
 <img src="docs/assets/screenshots/coder.png" alt="HashCoder after a run on a scripted stand-in model: the request to make npm test pass, the run signal across its checking, reading, changing and checking phases, the answer, the edit to range.js with Keep and Undo, and the receipt saying npm test passed" width="100%">
@@ -199,8 +200,8 @@ cargo test --manifest-path src-tauri/Cargo.toml --no-default-features     # and 
 Before a pull request, run what CI runs: every source check on Linux, the ones that could depend on the system (`npm run check:windows`) on Windows too, and the Rust tests on all three:
 
 ```bash
-npm run check                                     # 13,927 source checks, several at a time
-cargo test --manifest-path src-tauri/Cargo.toml   # 359 Rust tests
+npm run check                                     # 13,977 source checks, several at a time
+cargo test --manifest-path src-tauri/Cargo.toml   # 363 Rust tests
 ```
 
 Tauri v2 · Rust · vanilla JavaScript with no bundler, served as written.

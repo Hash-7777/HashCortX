@@ -30,6 +30,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   changes, how to check it, and what needs your decision. Nothing is changed
   and nothing is asked about changing it, whatever the model tries. When you
   like the plan, choose another mode and say go ahead.
+- **Skills.** HashCoder can follow a skill: a folder with a `SKILL.md` that
+  says how one kind of work is done, in the open format. A project's are
+  read from its `skills` or `.agents/skills` folder, yours from
+  `.agents/skills` in your home folder. It loads one when a task calls for
+  it, or when you name it, with any size of model. A guide widens nothing:
+  changes and commands ask as you chose. **Use skills** in Settings,
+  HashCoder, turns it off.
 - **A sandbox around HashCoder's commands on Linux.** With bubblewrap
   installed, every command the agent runs is kept out of your keys,
   credentials, browser data, shell start-up files and the app's own data, as
