@@ -125,6 +125,7 @@
     '/js/code/translate.js',
     '/js/code/talk.js',
     '/js/code/permissions.js',
+    '/js/code/plan-only.js',
     '/js/code/command-changes.js',
     '/js/code/worked.js',
     '/js/code/delegate.js',

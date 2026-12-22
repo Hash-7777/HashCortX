@@ -127,6 +127,7 @@
    * which left the user unable to tell "finished" from "gave up". `changed`
    * says the run has changed files, and `planDone` that every step of its
    * plan is marked done: an agent in either state is told to finish.
+   * `planning` says Plan only is on (js/code/plan-only.js).
    */
   function shouldContinue(progress, options) {
     const budget = Object.assign({}, BUDGET, options || {});
@@ -161,7 +162,7 @@
     }
     if (stalled >= 2) {
       return { continue: true, reason: 'repeating',
-        nudge: progress.planDone
+        nudge: progress.planning ? window.HCCodePlanOnly.NUDGE : progress.planDone
           ? 'Every step of your plan is done, and your last steps changed nothing. Finish now: say in two or three sentences what you changed and what you checked. If something is still wrong, fix it instead.'
           : progress.changed
             ? 'Your last steps looked at files again and changed nothing. If the change is complete, finish now with what you changed and what you checked; if it is not, make the next change.'
@@ -263,8 +264,9 @@
   // changed, what it checked and what is left.
 
   /** The note asking for that account, or '' when the stop needs none. `changed` is how many files the run changed. */
-  function wrapUpNote(reason, changed) {
+  function wrapUpNote(reason, changed, planning = false) {
     const atLimit = reason === 'hard-limit' || reason === 'soft-limit';
+    if (planning && (atLimit || reason === 'stalled')) return window.HCCodePlanOnly.WRAP;
     if (!atLimit && !(reason === 'stalled' && changed > 0)) return '';
     return 'Note from HashCortX, not from the person: this request has used all the steps it is given, so the run stops here and no tool can be called. ' +
       'In a few short sentences, say what you changed and in which files, what you checked, and what is still not done, not checked or not confirmed. ' +
@@ -280,8 +282,8 @@
    * person made throws as it would anywhere; any other failure leaves the
    * stop as it was.
    */
-  async function wrapUp({ reason, changed = 0, signal = null, messages, check = null, ask, words = (r) => (r && r.content) || '' }) {
-    const note = signal && signal.aborted ? '' : wrapUpNote(reason, changed);
+  async function wrapUp({ reason, changed = 0, planning = false, signal = null, messages, check = null, ask, words = (r) => (r && r.content) || '' }) {
+    const note = signal && signal.aborted ? '' : wrapUpNote(reason, changed, planning);
     if (!note) return '';
     if (check) await Promise.resolve().then(check).catch(() => null);
     let said = '';

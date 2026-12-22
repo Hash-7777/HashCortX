@@ -25,6 +25,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   or Samsung is paired on its own screen; Android TV and Apple TV need `adb`
   or `atvremote`. Only TVs and streamers are ever listed, never your other
   devices.
+- **Plan only.** A fourth choice in the menu beside HashCoder's message box.
+  It reads your project and answers with a plan: each step, the file it
+  changes, how to check it, and what needs your decision. Nothing is changed
+  and nothing is asked about changing it, whatever the model tries. When you
+  like the plan, choose another mode and say go ahead.
 - **A sandbox around HashCoder's commands on Linux.** With bubblewrap
   installed, every command the agent runs is kept out of your keys,
   credentials, browser data, shell start-up files and the app's own data, as

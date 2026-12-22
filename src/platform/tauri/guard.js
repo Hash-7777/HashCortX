@@ -470,7 +470,7 @@
   // and listing only (allowedWithoutAsking).
   const QUIET_ACTIONS = new Set(['read', 'list']);
 
-  // How much HashCoder may do without asking (js/code/permissions.js): Manual,
+  // How much HashCoder may do without asking (js/code/permissions.js): Plan only, Manual,
   // Accept edits (the default, what AUTO_APPROVE_IN_ROOT is) or Auto. It
   // applies while a HashCoder run is going and only then, so nothing else in
   // the app, and nothing the person does themselves, is held to it. Every
@@ -481,6 +481,7 @@
   let _facts = null;   // what the run's conversation holds (js/code/outward.js facts), asked for at each request
   const factsNow = () => { try { return _facts ? _facts() : null; } catch { return null; } };
   let _checks = null;
+  const _planned = new Set();   // what Plan only refused in this run, so a refusal says it was that and not the person's no
   let _asker = '';   // the sub-agent whose step this is, named in its questions (js/code/delegate.js)
 
   /** Where what a file holds would go: the model's company, this computer, or the model in use when no run names one. */
@@ -500,6 +501,8 @@
     if (_mode === null) _mode = modes() ? modes().readMode() : 'edits';
     return _run ? _mode : 'edits';
   };
+  /** What a command is judged with, in Auto and in Plan only: the project, this run, and where each place it names really leads. */
+  const judged = (detail) => ({ ...detail, root: _projectRoot, run: _run, inside: isInProjectRoot, blocked: (p) => isHardBlocked('read', p), os: HC.code?.platform?.os });
   const freeInProject = (action) => (modes() ? modes().freeInProject(modeNow(), action) : AUTO_APPROVE_IN_ROOT.has(action));
 
   // Directory of a path, for coarse session grants.
@@ -620,13 +623,13 @@
       return _projectRoot;
     },
 
-    /** The mode HashCoder runs in: 'ask', 'edits' or 'auto'. */
+    /** The mode HashCoder runs in: 'plan', 'ask', 'edits' or 'auto'. */
     mode() {
       if (_mode === null) _mode = modes() ? modes().readMode() : 'edits';
       return _mode;
     },
 
-    /** Choose the mode. Manual and Accept edits are kept; Auto is for this session only. */
+    /** Choose the mode. All but Auto are kept; Auto is for this session only. */
     setMode(mode) {
       if (!modes() || !modes().IDS.includes(mode)) return false;
       _mode = mode;
@@ -636,7 +639,7 @@
     },
 
     /** A HashCoder run begins or ends: what it has done is counted from here, and the mode applies while it lasts. */
-    beginRun({ model = null, facts = null } = {}) { _run = modes() ? modes().createRun() : null; _offline.clear(); _model = typeof model === 'function' ? model : null; _facts = typeof facts === 'function' ? facts : null; },
+    beginRun({ model = null, facts = null } = {}) { _run = modes() ? modes().createRun() : null; _offline.clear(); _planned.clear(); _model = typeof model === 'function' ? model : null; _facts = typeof facts === 'function' ? facts : null; },
     endRun() { _run = null; _offline.clear(); _model = null; _facts = null; },
 
     /** Whether a command the guard let through unasked must run with the network closed; asked once per approval. */
@@ -671,7 +674,7 @@
     /** Whether a command is too long to be asked about, and is refused before any question. */
     tooLong,
     /** Why an action is refused before any question, or ''. */
-    whyRefused,
+    whyRefused: (action, target) => whyRefused(action, target) || (_planned.has(`${action}::${target}`) ? `Plan only is on: ${action === 'shell' ? 'only a command that just reads is run' : 'nothing is changed'}, and the person was not asked. They chose it: do not try another way. Put it in your plan as a step instead.` : ''),
     /** What the run's conversation holds now (js/code/outward.js facts): neither, with no run. */
     holds: () => factsNow() || { untrusted: false, private: false },
     /** Name the sub-agent whose questions these are, until the function it returns is called. */
@@ -715,6 +718,22 @@
       const once = !!out || !!(detail && (detail.install || detail.destroys || detail.commit || detail.remote));   // an install, a command Undo cannot put back, a commit, and a push or pull are asked about every time too (js/code/permissions.js, js/code/git.js)
       if (out) reason = `${out.why}${action === 'fetch' ? `\n${window.HCCodeOutward.shownAddress(target)}` : ''}${reason ? `\n(${reason})` : ''}`;
 
+      // Plan only: a command that only reads runs; every other change or command is refused, with no question (js/code/permissions.js planDecision).
+      if (_run && _mode === 'plan' && !modes().PLAN_READS.has(action)) {
+        const d = action === 'shell' && !once && detail
+          ? await modes().planDecision(judged(detail)) : { auto: false };
+        if (!d.auto) {
+          _planned.add(`${action}::${target}`);
+          auditLog('deny-plan', action, target);
+          return false;
+        }
+        if (!_run.paused()) {
+          auditLog('allow-plan', action, `${target} — ${d.why}`);
+          _run.ran();
+          return true;
+        }
+      }
+
       // Auto-approve read/list/search/write/patch inside the open project root —
       // the user already chose this folder. "Inside" means where the path really
       // leads, not how it is spelled, so a link out of the project still asks.
@@ -727,7 +746,7 @@
       // Auto: a command that only reads, or runs the project's own checks (js/code/permissions.js).
       if (!once && action === 'shell' && _run && _mode === 'auto' && detail && modes()) {
         const closable = fences();   // where a command can be run with the network closed (agent_sandbox.rs)
-        const d = await modes().autoDecision({ ...detail, root: _projectRoot, checks: _checks, run: _run, inside: isInProjectRoot, blocked: (p) => isHardBlocked('read', p), offline: closable, os: HC.code?.platform?.os });
+        const d = await modes().autoDecision({ ...judged(detail), checks: _checks, offline: closable });
         if (d.auto) {
           auditLog('allow-auto', action, `${target} — ${d.why}`);
           _run.ran();

@@ -1,8 +1,11 @@
 // ==============================================================
 // How much HashCoder may do without asking
 //
-// Three modes, chosen by the person, beside the box a request is written in:
+// Four modes, chosen by the person, beside the box a request is written in:
 //
+//   Plan only    nothing is changed and nothing is asked about changing it:
+//                the project is read, commands that only read run, and
+//                everything else is refused (js/code/plan-only.js).
 //   Manual       every change asks: a file written or edited, one moved or
 //                deleted, a command, a web page. Reading inside the project
 //                is free, since an agent that cannot read cannot work. This
@@ -58,7 +61,7 @@
 //
 // Auto is not remembered across a restart: a standing choice to be asked less
 // is made again each time the app opens, so it is never in force by
-// forgetting.
+// forgetting. The others are kept.
 //
 // Pure: strings in, a verdict out. Published as window.HCCodePermissions.
 // Checked by scripts/checks/permissions.mjs.
@@ -68,6 +71,7 @@
   'use strict';
 
   const MODES = [
+    { id: 'plan', label: 'Plan only', help: 'Reads the project and answers with a plan. Changes no file, and runs only commands that read.' },
     { id: 'ask', label: 'Manual', help: 'Asks before changing a file, running a command or reading a web page.' },
     { id: 'edits', label: 'Accept edits', help: 'Changes files in the project on its own, and asks before commands.' },
     { id: 'auto', label: 'Auto', help: 'Also runs commands that only read the project or run its own tests, and asks before anything else.' },
@@ -77,11 +81,14 @@
 
   const defaultStore = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch { return null; } };
 
+  /** The modes kept for next time. */
+  const KEPT = new Set(['plan', 'ask', 'edits']);
+
   /** The mode kept, Manual when none was ever chosen. Auto is never restored. */
   function readMode(store = defaultStore()) {
     try {
       const v = store ? String(store.getItem(KEY) || '') : '';
-      return v === 'ask' || v === 'edits' ? v : 'ask';
+      return KEPT.has(v) ? v : 'ask';
     } catch { return 'ask'; }
   }
 
@@ -97,6 +104,7 @@
 
   /** The actions inside the open project that need no question in a mode. */
   const FREE = {
+    plan: new Set(['read', 'list', 'search']),
     ask: new Set(['read', 'list', 'search']),
     edits: new Set(['read', 'list', 'search', 'write', 'patch']),
     auto: new Set(['read', 'list', 'search', 'write', 'patch']),
@@ -461,6 +469,19 @@
     return verdict;
   }
 
+  /** What a person may still be asked about, or what is free, with Plan only: reading, and nothing else. */
+  const PLAN_READS = new Set(['read', 'list', 'search', 'fetch', 'read-secret', 'erp-read']);
+
+  /**
+   * Whether Plan only runs a command: Auto's verdict on one that only reads.
+   * A project's own checks are left out, since a test may write files, and so
+   * is the syntax check that leaves a compiled file beside the one it reads.
+   */
+  async function planDecision(o = {}) {
+    if (/^python3?$/.test(String(o.command || '').trim())) return { auto: false, why: 'it writes a file beside the one it checks', places: [] };
+    return autoDecision({ ...o, checks: null, run: o.run ? { tainted: o.run.tainted, paused: () => '' } : null });
+  }
+
   // ── A command that installs a package ────────────────────────────────
   //
   // Installing a package runs its code on this computer, and a model can
@@ -598,6 +619,6 @@
 
   window.HCCodePermissions = {
     MODES, IDS, KEY, BLOCKS_BEFORE_ASKING_ALL, STREAK_BEFORE_ASKING,
-    readMode, writeMode, freeInProject, insideRoot, shellVerdict, autoDecision, createRun, aliases, installOf, installLines, destroys, quietPowerShell,
+    readMode, writeMode, freeInProject, insideRoot, shellVerdict, autoDecision, PLAN_READS, planDecision, createRun, aliases, installOf, installLines, destroys, quietPowerShell,
   };
 })();

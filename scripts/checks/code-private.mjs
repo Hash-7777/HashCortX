@@ -58,7 +58,7 @@ ok('a folder of the person\'s own making under the home folder, such as one for 
 console.log('\nIn a run:');
 {
   const loop = src('js', 'agent-loop.js'), boot = src('boot.js');
-  ok('the loop answers such a call before anything runs, with the request, the home folder and the project', /const early = window\.HCCodePrivate\?\.refuse\(call, \{ request: HC\?\.code\?\.request, home: sharedState\.homeDir, root: sharedState\.projectRoot \}\) \|\|/.test(loop));
+  ok('the loop answers such a call before anything runs, with the request, the home folder and the project', /const early = \(!o\.scope && window\.HCCodePlanOnly\?\.refuse\(call\)\) \|\| window\.HCCodePrivate\?\.refuse\(call, \{ request: HC\?\.code\?\.request, home: sharedState\.homeDir, root: sharedState\.projectRoot \}\) \|\|/.test(loop));
   ok('it is loaded before the modes', boot.indexOf("'/js/code/private-places.js'") > 0 && boot.indexOf("'/js/code/private-places.js'") < boot.indexOf("'/modes/boot.js'"));
   ok('it is part of npm run check', /npm run check:code-private\b/.test(readFileSync(join(here, '..', '..', 'package.json'), 'utf8')));
 }

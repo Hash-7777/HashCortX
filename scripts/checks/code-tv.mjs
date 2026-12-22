@@ -109,7 +109,7 @@ for (const [a, re] of wrong) ok(`refused, saying why: ${json(a)}`, re.test(await
 ok('a run that has read from a TV has read from outside', W.HCCodeOutward.FROM_OUTSIDE.has('tv'));
 ok('a step says what it did', W.HCCodeSteps.verbOf('tv') === 'TV' && W.HCCodeSteps.objectOf('tv', { action: 'key', value: 'mute' }) === 'key · mute');
 const boot = src('boot.js'), mode = src('modes', 'code', 'mode.js');
-ok('loaded after the Coder\'s tools, and every run\'s tools go through it', boot.indexOf("'/js/code/tv.js'") > boot.indexOf("'/platform/tauri/hashcoder.js'") && /\.filter\(window\.HCCodeTv\?\.only\(conversationMsgs\) \|\| \(\(\) => true\)\);/.test(mode));
+ok('loaded after the Coder\'s tools, and every run\'s tools go through it', boot.indexOf("'/js/code/tv.js'") > boot.indexOf("'/platform/tauri/hashcoder.js'") && /\.filter\(window\.HCCodeTv\?\.only\(conversationMsgs\) \|\| \(\(\) => true\)\)\.filter\(/.test(mode));
 
 console.log(`\n${pass} passed, ${fail} failed  (src/js/code/tv.js)`);
 process.exit(fail ? 1 : 0);

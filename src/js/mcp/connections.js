@@ -375,7 +375,7 @@
     const allowed = t.reads
       ? await guard.request("erp-read", labelOf(conn), `Read its records with "${words}". Allowed once, reading lasts until the app closes.`)
       : await guard.request("erp-change", `${labelOf(conn)} · ${words}`, P().previewOf(args));
-    if (!allowed) return { error: "The person did not allow this." };
+    if (!allowed) return { error: guard.whyRefused?.("erp-change", `${labelOf(conn)} · ${words}`) || "The person did not allow this." };
     try {
       // Held to the shape the tool promised, where it promised one (HCMcpPolicy.checked).
       const result = P().checked(await clientOf().callTool(conn.id, t.name, args), t.raw && t.raw.outputSchema);

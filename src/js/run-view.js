@@ -177,6 +177,7 @@
    */
   function receipt(p = {}) {
     const rows = [];
+    if (p.planned) rows.push({ from: 'planned', label: 'Plan only', tone: '', text: String(p.planned) });   // js/code/plan-only.js
     if (p.stopped) rows.push({ from: 'stop', label: 'Stopped', tone: 'attention', text: String(p.stopped) });   // a run that did not finish says why first
     const marks = Array.isArray(p.marks) ? p.marks : [];
     if (marks.length) {
@@ -234,6 +235,7 @@
     keep: '<circle cx="8" cy="8" r="5.6"/><path d="M5.4 8h5.2"/>',
     outside: '<circle cx="8" cy="8" r="5.6"/><path d="M2.4 8h11.2M8 2.4c1.6 1.6 2.3 3.6 2.3 5.6S9.6 12 8 13.6C6.4 12 5.7 10 5.7 8S6.4 4 8 2.4z"/>',
     claims: '<circle cx="8" cy="8" r="5.6"/><path d="M6.4 6.4a1.7 1.7 0 1 1 2.3 1.6c-.5.2-.7.6-.7 1.1v.3M8 11.2v.2"/>',
+    planned: '<path d="M3.2 3.4h9.6v9.2H3.2z"/><path d="M5.6 6.2h4.8M5.6 8.4h4.8M5.6 10.6h2.6"/>',
     plan: '<path d="M3.5 14V2.5"/><path d="M3.5 3h8.2l-1.7 2.6 1.7 2.6H3.5"/>',
     commit: '<circle cx="8" cy="8" r="2.6"/><path d="M1.8 8h3.6M10.6 8h3.6"/>',
     retry: '<path d="M13.2 8a5.2 5.2 0 1 1-1.6-3.8"/><path d="M11.8 1.9v2.6H9.2"/>',

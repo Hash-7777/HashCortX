@@ -29,7 +29,7 @@ const src = (...p) => readFileSync(join(here, '..', '..', 'src', ...p), 'utf8');
 const sandbox = { console, performance, setTimeout, clearTimeout, DOMException };
 sandbox.window = sandbox;
 vm.createContext(sandbox);
-for (const f of ['fences.js', 'text-safety.js', 'chat/sources.js', 'code/delegate.js', 'code/command-changes.js', 'code/private-places.js', 'run-ledger.js', 'model-limits.js', 'agent-context.js', 'code/host-tools.js', 'code/translate.js', 'code/asks.js', 'code/added.js', 'agent-policy.js', 'agent-shape.js', 'code/verify.js', 'code/plan.js', 'code/calls.js', 'code/paths.js', 'code/live.js', 'code/steps.js', 'code/debug-export.js', 'code/router.js', 'agent-loop.js']) {
+for (const f of ['fences.js', 'text-safety.js', 'chat/sources.js', 'code/delegate.js', 'code/command-changes.js', 'code/private-places.js', 'run-ledger.js', 'model-limits.js', 'agent-context.js', 'code/host-tools.js', 'code/translate.js', 'code/asks.js', 'code/added.js', 'agent-policy.js', 'code/plan-only.js', 'code/light.js', 'agent-shape.js', 'code/verify.js', 'code/plan.js', 'code/calls.js', 'code/paths.js', 'code/live.js', 'code/steps.js', 'code/debug-export.js', 'code/router.js', 'agent-loop.js']) {
   vm.runInContext(src('js', ...f.split('/')), sandbox, { filename: f });
 }
 const S = sandbox.HCAgentShape;
@@ -86,10 +86,10 @@ function project() {
  * One run. `script(messages, n)` gives the model's n-th turn (from 1); a turn
  * that is an Error is thrown. `finish` is the finishing list the mode builds.
  */
-async function runWith({ runModel = '', script, finish = [], size = 'full', queue = null, signal, request = 'Fix the totals in /p/a.js.', prefs = { prove: true }, asks = [], receipt = false, offerThen = false, offerPaths = false, bigRead = null, root = '/p', openFolder = null } = {}) {
+async function runWith({ runModel = '', script, finish = [], size = 'full', queue = null, signal, request = 'Fix the totals in /p/a.js.', prefs = { prove: true }, asks = [], receipt = false, offerThen = false, offerPaths = false, bigRead = null, root = '/p', openFolder = null, mode = 'edits', light = false } = {}) {
   const P = project();
   if (bigRead) P.files['/p/a.js'] = bigRead;
-  sandbox.HC = { code: { TOOL_DEFINITIONS: P.tools.map((t) => ({ name: t.name, fn: t.fn })), request, asks, plan: null, runModel, readWholeQuietly: async () => '', linesQuietly: async () => '' }, undo: { lastFor: () => null }, guard: { noteBlocked: () => {} } };
+  sandbox.HC = { code: { TOOL_DEFINITIONS: P.tools.map((t) => ({ name: t.name, fn: t.fn })), request, asks, plan: null, runModel, readWholeQuietly: async () => '', linesQuietly: async () => '' }, undo: { lastFor: () => null }, guard: { noteBlocked: () => {}, mode: () => mode } };
   const scr = screen(receipt);
   if (openFolder) scr.ui.openFolder = openFolder;
   const messages = [{ role: 'system', content: 'You are a coding agent.' }, { role: 'user', content: request }];
@@ -98,7 +98,7 @@ async function runWith({ runModel = '', script, finish = [], size = 'full', queu
   const o = {
     messages, tools: P.tools.map((t) => ({ type: 'function', function: { name: t.name, ...(offerThen && t.name === 'patch_file' ? { parameters: { type: 'object', properties: { path: { type: 'string' }, search: { type: 'string' }, replace: { type: 'string' }, then_run: { type: 'object' } } } } : {}), ...(offerPaths && t.name === 'read_file' ? { parameters: { type: 'object', properties: { path: { type: 'string' }, paths: { type: 'array' } } } } : {}) } })), label: '', signal,
     ui: scr.ui, temperature: 0.2,
-    state: { size, local: size !== 'full', light: false, projectRoot: root, projectChecks: null, codeMap: null },
+    state: { size, local: size !== 'full', light, planning: mode === 'plan', projectRoot: root, projectChecks: null, codeMap: null },
     prefs: () => prefs,
     call: async (msgs, tools, temperature, sig, live) => { n++; sent.push({ msgs: msgs.map((m) => ({ ...m })), tools: tools.length, live: !!live }); const t = script(msgs, n, tools); if (t instanceof Error) throw t; return t; },
     compress: (msgs) => msgs,
@@ -120,6 +120,22 @@ console.log('\nThe receipt under the answer:');
   ok('...and when it draws a receipt, the same words are not said again in italics, and the receipt is kept for the answer', !r.scr.of('answer').some((a) => /^\*/.test(a[1])) && json(r.state.receipt) === '[{"from":"proof","label":"Not checked"}]' && /^Not checked: no test ran/.test(r.state.proven));
   const plain = await runWith({ script });
   ok('a screen that draws no receipt still says it in italics, as before', plain.scr.of('answer').some((a) => /^\*Not checked: no test ran/.test(a[1])) && plain.state.receipt === null);
+}
+
+console.log('\nPlan only (js/code/plan-only.js):');
+{
+  const patch = callOf('patch_file', { path: '/p/a.js', patch: 'x' }), read = callOf('read_file', { path: '/p/b.js' });
+  const r = await runWith({ mode: 'plan', receipt: true, script: (m, n) => (n === 1 ? turnOf(read) : n === 2 ? turnOf(patch) : words('Change `newTotal` in a.js.')) });
+  const tool = r.messages.filter((m) => m.role === 'tool').map((m) => m.content);
+  ok('it reads, and a change it tries is refused with nothing written', json(r.P.ran) === '[["read","/p/b.js"]]' && /Plan only is on/.test(tool[1]) && r.P.files['/p/a.js'] === 'const a = 1;\n' && r.scr.of('changed').every((e) => e[1] !== 'patch_file'), json(r.P.ran));
+  const parts = (r.scr.of('receipt')[0] || [])[1] || {};
+  ok('the person is told nothing was changed and how to go on, and a new name in a plan is not called made up', /^Nothing was changed\. To carry it out/.test(parts.planned) && parts.unseen === '' && /^Nothing was changed/.test(r.state.proven), json([parts.planned, parts.unseen]));
+  const file = 'Here it is.\nFILE: /p/new.js\n```js\nconst a = 9;\n```\n';
+  const lit = await runWith({ mode: 'plan', size: 'small', light: true, script: () => words(file) }), was = await runWith({ size: 'small', light: true, script: () => words(file) });
+  ok('a file written into the answer of a model in light mode is left as words', !lit.error && lit.result === file && !lit.scr.of('tool').length, json([String(lit.error), lit.scr.of('tool')]));
+  ok('...though it would be written in another mode, so this is what stops it', was.scr.of('tool').some((e) => e[1] === 'write_file'), json([String(was.error), was.scr.of('tool')]));
+  let n = 0; const round = await runWith({ mode: 'plan', script: () => { n++; return n < 9 ? turnOf(callOf('read_file', { path: '/p/b.js' })) : words('The plan.'); } });
+  ok('stopped for going round in circles, it is asked for the plan', /give the plan now/.test(round.sent.map((s) => s.msgs.at(-1).content).join(' ')) && !/what you changed/.test(round.sent.map((s) => s.msgs.at(-1).content).join(' ')), json(round.sent.map((s) => String(s.msgs.at(-1).content).slice(0, 80))));
 }
 
 console.log('\nA reading command answered by the app:');
@@ -366,6 +382,12 @@ console.log('\nA run with a state of its own, as the chat\'s agents hand in (o.s
   ok('what it said as it finished, and its record, are kept in its own state', scope.said === 'It opens at nine.' && typeof scope.runMessages === 'function' && scope.runMessages() === messages && coder.runMessages === undefined);
   ok('the app\'s guard is still the one told of a refused place', blocked === 1, String(blocked));
   ok('the global app is the same object after the run', sandbox.HC.code === coder);
+  // Plan only is HashCoder's choice: a chat agent with a tool of the same name is not held to it.
+  sandbox.HC.guard.mode = () => 'plan'; n = 0; const made = [];
+  await loop.run({ scope: { request: 'Work it out.', asks: [], plan: null, TOOL_DEFINITIONS: [{ name: 'execute_python', fn: async () => { made.push('ran'); return '42'; } }] }, messages: [{ role: 'system', content: 'x' }, { role: 'user', content: 'Work it out.' }], tools: [{ type: 'function', function: { name: 'execute_python', parameters: { type: 'object', properties: {} } } }], label: '', signal: undefined, ui: screen().ui, temperature: 0.2,
+    state: { size: 'full', local: false, light: false, projectRoot: null, projectChecks: null, codeMap: null }, prefs: () => ({ prove: false }), call: async () => { n++; return n === 1 ? turnOf(callOf('execute_python', { code: '6*7' })) : words('42.'); },
+    compress: (m) => m, queue: () => null, conversation: () => [], opened: () => {}, baseName: (p) => String(p), toolObject: (name) => name, checks: () => ({ finish: [], left: () => ({}), wrap: async () => null }) });
+  ok('Plan only, HashCoder\'s own choice, does not reach a chat agent', json(made) === '["ran"]', json(made));
 }
 
 console.log('\nA model that cannot hold the job is not started on it (js/model-limits.js jobFit):');
