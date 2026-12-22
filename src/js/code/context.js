@@ -28,9 +28,10 @@
    * the request, as `{ key, value }`; `asks` the request's asks as a list,
    * when it has several (js/code/asks.js checklist); `helpers` why the
    * sub-agents a request asks for cannot be started (js/code/delegate.js);
+   * `skill` the skill a request names, or its guide (js/code/skills.js);
    * `plan` that Plan only is on (js/code/plan-only.js), said last.
    */
-  function forRequest({ site = '', activeFile = '', facts = [], asks = '', helpers = '', plan = '' } = {}) {
+  function forRequest({ site = '', activeFile = '', facts = [], asks = '', helpers = '', skill = '', plan = '' } = {}) {
     const lines = [];
     if (asks) lines.push(String(asks));
     if (helpers) lines.push(String(helpers));
@@ -42,6 +43,7 @@
       lines.push('What the app remembers about the person, to understand the request. Never write it into a file or a page unless the request asks for it:');
       known.forEach((f) => lines.push(`  - ${f.key}: ${String(f.value).slice(0, 120)}`));
     }
+    if (skill) lines.push(String(skill));
     if (plan) lines.push(String(plan));
     return lines.length ? [FROM_APP, ...lines].join('\n') : '';
   }

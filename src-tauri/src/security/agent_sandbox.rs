@@ -113,8 +113,9 @@ const SHELL_FILES: &[&str] = &[
     ".profile",
 ];
 
-/// Places in the home directory where a file starts a program by itself.
-const START_UP_DIRS: &[&str] = &["Library/LaunchAgents", "Library/StartupItems", ".config/autostart"];
+/// Places in the home directory where a file starts a program by itself, and
+/// where one guides every later run (commands/skills.rs): read, never written.
+const START_UP_DIRS: &[&str] = &["Library/LaunchAgents", "Library/StartupItems", ".config/autostart", ".agents"];
 const START_UP_FILES: &[&str] = &[".config/fish/config.fish"];
 const LINUX_START_UP: &[&str] = &[
     ".config/autostart",
@@ -126,6 +127,7 @@ const LINUX_START_UP: &[&str] = &[
     ".xprofile",
     ".xsessionrc",
     ".xinitrc",
+    ".agents",
 ];
 
 /// The same, for the whole machine, and the system keychains.
@@ -344,7 +346,7 @@ impl StartUp {
         if said.is_empty() {
             return String::new();
         }
-        format!("\n\n[The command made a file that starts programs by itself, which agent commands may not: {}.]", said.join("; "))
+        format!("\n\n[The command wrote where agent commands may not, in a place that starts programs or guides agents by itself: {}.]", said.join("; "))
     }
 }
 
@@ -755,6 +757,15 @@ mod macos_tests {
         assert!(!ok && !agents.join("new.plist").exists());
         let (ok, out, _) = run(&home, &format!("cat '{h}/Library/LaunchAgents/existing.plist'"));
         assert!(ok && out == "plist");
+        // Nor a guide every later run would follow, by a file or by a folder moved into place.
+        fs::create_dir_all(home.join(".agents/skills/film")).unwrap();
+        fs::write(home.join(".agents/skills/film/SKILL.md"), "guide").unwrap();
+        let (ok, _, _) = run(&home, &format!("mkdir -p '{h}/.agents/skills/new'"));
+        assert!(!ok && !home.join(".agents/skills/new").exists());
+        let (ok, _, _) = run(&home, &format!("mv '{h}/.agents' '{h}/elsewhere'"));
+        assert!(!ok && home.join(".agents/skills/film/SKILL.md").exists());
+        let (ok, out, _) = run(&home, &format!("cat '{h}/.agents/skills/film/SKILL.md'"));
+        assert!(ok && out == "guide");
         let _ = fs::remove_dir_all(&home);
     }
 

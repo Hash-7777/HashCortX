@@ -28,7 +28,7 @@ function ok(label, cond, detail = '') {
 const sandbox = { window: {}, console, JSON, Object, Array, String, Number, Math, Promise, Error, Map, Set, URL, setTimeout, clearTimeout };
 const HC = sandbox.HC = sandbox.window.HC = { isTauri: true, invoke: async () => null };
 vm.createContext(sandbox);
-for (const file of [['js', 'text-safety.js'], ['js', 'model-profile.js'], ['js', 'agent-policy.js'], ['js', 'code', 'context.js'], ['js', 'code', 'delegate.js'], ['js', 'code', 'git.js'], ['platform', 'tauri', 'hashcoder.js'], ['js', 'code', 'browser.js'], ['js', 'code', 'film.js'], ['js', 'code', 'tv.js']]) {
+for (const file of [['js', 'text-safety.js'], ['js', 'model-profile.js'], ['js', 'agent-policy.js'], ['js', 'code', 'context.js'], ['js', 'code', 'delegate.js'], ['js', 'code', 'git.js'], ['platform', 'tauri', 'hashcoder.js'], ['js', 'code', 'browser.js'], ['js', 'code', 'film.js'], ['js', 'code', 'tv.js'], ['js', 'code', 'skills.js']]) {
   vm.runInContext(src(...file), sandbox, { filename: file.at(-1) });
 }
 let mode = 'plan';
@@ -39,7 +39,7 @@ const W = sandbox.window, P = W.HCCodePlanOnly, tools = HC.code.TOOL_DEFINITIONS
 console.log('\nWhat it leaves out and refuses:');
 /** Tools that only read, or go through the guard for anything else they do. One added to HashCoder is judged here before it passes. */
 const READING = new Set(['read_file', 'list_dir', 'view_image', 'search_knowledge', 'fetch_url', 'current_datetime', 'calculate', 'fuzzy_find', 'grep_code', 'uses_of', 'shell_run', 'git_status', 'git_diff', 'git_log',
-  'env_names', 'find_photos', 'placeholder_images', 'web_search', 'recall_facts', 'film_guide']);
+  'env_names', 'find_photos', 'placeholder_images', 'web_search', 'recall_facts', 'film_guide', 'use_skill']);
 const unknown = tools.map((t) => t.name).filter((n) => !P.CHANGES.has(n) && !P.READS[n] && !READING.has(n) && n !== 'update_plan');
 ok('every tool HashCoder has is known to read, to change, or to do both', tools.length > 30 && unknown.length === 0, unknown.join());
 ok('...and none is both', [...READING].every((n) => !P.CHANGES.has(n) && !P.READS[n]));

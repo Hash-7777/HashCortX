@@ -138,7 +138,7 @@
   // ── What the run has already asked ───────────────────────────────────
 
   /** Reads whose answer depends only on what they ask and on the files. */
-  const LOCAL_READS = new Set(['read_file', 'list_dir', 'grep_code', 'fuzzy_find', 'uses_of']);
+  const LOCAL_READS = new Set(['read_file', 'list_dir', 'grep_code', 'fuzzy_find', 'uses_of', 'use_skill']);
   /** Reads whose answer the project's files do not change. */
   const WEB_READS = new Set(['web_search', 'fetch_url', 'find_photos', 'search_knowledge', 'film_guide']);
   /** Calls that change files, and which paths. */
@@ -250,7 +250,7 @@
         if (WRITES[call.name]) { forget(WRITES[call.name].map((n) => a[n]).filter(Boolean)); return; }
         if (LOCAL_READS.has(call.name) || WEB_READS.has(call.name)) {
           reads.set(keyOf(call), { name: call.name, id: call.id, text: String(result), step, local: LOCAL_READS.has(call.name),
-            path: a.path || a.dir || '', lines: call.name === 'read_file' ? linesShown(result, a) : null, served: false });
+            path: a.path || a.dir || (call.name === 'use_skill' && / Its folder: (.+)/.exec(String(result))?.[1]) || '', lines: call.name === 'read_file' ? linesShown(result, a) : null, served: false });
         }
       },
     };

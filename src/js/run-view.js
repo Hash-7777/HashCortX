@@ -75,16 +75,20 @@
   const RETICLE = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2.6A13.4 13.4 0 0 1 28.6 11.4"/><path d="M16 29.4A13.4 13.4 0 0 1 3.4 20.6"/><path d="M29.2 16h-2M2.8 16h2"/></svg>';
 
   const FINDS = new Set(['FIND', 'GREP', 'LIST']);
-  const READS = new Set(['READ', 'FETCH', 'SEARCH', 'KB', 'PHOTOS', 'RECALL']);
+  const READS = new Set(['READ', 'FETCH', 'SEARCH', 'KB', 'PHOTOS', 'RECALL', 'SKILL']);
   const CHANGES = new Set(['EDIT', 'WROTE', 'DELETE', 'MOVE', 'IMAGES']);
   const REVIEWS = new Set(['REVIEW']);   // the app's check-ins (CHECK) are rows of their own in the phase they happen in
   const CHECKS = new Set(['test', 'lint', 'typecheck', 'build']);
   /** The app's own rows (a check-in, a plan, a lesson): never counted as work, and serving no ask. */
   const NOT_WORK = new Set(['CHECK', 'PLAN', 'LESSON']);
 
-  /** The phase of a step, or null for one that belongs to none (a plan, a lesson) and stays in the phase it is in. */
-  function phaseOf(verb, object, changedYet) {
+  /**
+   * The phase of a step, or null for one that belongs to none (a plan, a lesson) and stays in the phase it is in.
+   * With Plan only (`planning`, js/code/plan-only.js) nothing changes or is checked, so what was refused is Reading.
+   */
+  function phaseOf(verb, object, changedYet, planning = false) {
     const v = String(verb || '').toUpperCase();
+    if (planning && (CHANGES.has(v) || v === 'SHELL')) return 'reading';
     if (FINDS.has(v)) return changedYet ? 'reading' : 'finding';
     if (READS.has(v)) return 'reading';
     if (CHANGES.has(v)) return 'changing';
@@ -502,7 +506,7 @@
     if (!list || !el) return null;
     const st = contentEl.hcPhases || (contentEl.hcPhases = { cur: null, changed: false, all: [], brief: null });
     st.all.push({ verb: String(verb || '').toUpperCase(), object: String(object || ''), el });
-    const phase = phaseOf(verb, object, st.changed) || (st.cur && st.cur.phase) || 'reading';
+    const phase = phaseOf(verb, object, st.changed, !!window.HCCodePlanOnly?.chosen()) || (st.cur && st.cur.phase) || 'reading';
     if (phase === 'changing') st.changed = true;
     if (!st.cur || st.cur.phase !== phase) {
       close(st.cur);

@@ -41,6 +41,7 @@ ok('reading a file, a page or a search is Reading', ['READ', 'FETCH', 'SEARCH', 
 ok('a change to a file is Changing', ['EDIT', 'WROTE', 'DELETE', 'MOVE'].every((v) => V.phaseOf(v, 'src/a.js', false) === 'changing'));
 ok('a command that checks the work is Checking', ['npm test', 'npm run lint', 'npx tsc --noEmit', 'npm run build', 'pytest -q', 'cargo test'].every((c) => V.phaseOf('SHELL', c, true) === 'checking'), json(['npm test', 'npm run lint', 'npx tsc --noEmit', 'npm run build', 'pytest -q', 'cargo test'].map((c) => V.phaseOf('SHELL', c, true))));
 ok('...any other command, and one that formats, is Changing', ['mkdir -p site/css', 'git mv a b', 'npx prettier --write .'].every((c) => V.phaseOf('SHELL', c, true) === 'changing'));
+ok('with Plan only nothing changes, so a change that was refused or a command is Reading', ['EDIT', 'WROTE', 'DELETE', 'MOVE', 'SHELL'].every((v) => V.phaseOf(v, 'npm test', false, true) === 'reading') && V.phaseOf('GREP', 'x', false, true) === 'finding');
 ok('a second look is Reviewing', V.phaseOf('REVIEW', 'looks right', true) === 'reviewing');
 ok('a check-in from the app is a row of its own in the phase it happened in, never a phase', V.phaseOf('CHECK', 'Sent back to prove it', true) === null);
 ok('a step that belongs to no phase, a plan or a lesson, stays in the phase it is in', V.phaseOf('PLAN', '3 steps', true) === null && V.phaseOf('LESSON', 'x', true) === null && V.phaseOf('', '', false) === null);

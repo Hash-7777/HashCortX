@@ -1010,7 +1010,7 @@
       if (!session?.msgs?.length) return;
       $('cdrSessionsPanel')?.classList.remove('open');
       conversationMsgs = session.msgs.slice(); sharedState.lastRun = session.run || null; cdrTraceEntries = Array.isArray(session.trace) ? session.trace : [];   // what an export says of it
-      sharedState.changeIds = Array.isArray(session.changes) ? session.changes.slice() : []; sharedState.changesUpTo = session.changesUpTo || 0; clearSessionFiles();
+      sharedState.changeIds = Array.isArray(session.changes) ? session.changes.slice() : []; sharedState.changesUpTo = session.changesUpTo || 0; clearSessionFiles(); sharedState.skills = { stale: true };   // told of again as the next run begins
       renderConversation();
       restorePendingChanges({ ids: sharedState.changeIds, upTo: sharedState.changesUpTo }).catch((e) => console.warn('[CoderMode] pending changes:', e));   // its changes still waiting, with it
       setStatus('Ready', '');
@@ -1692,7 +1692,7 @@ ${conversationMsgs.filter(m => m.role !== 'system').map(m => `
 
     // The instructions, with the project's notes for the first request to carry (js/code/context.js).
     const systemTurn = () => window.HCCodeContext.systemTurn(sysPrompt(), sharedState.projectChecks?.root === sharedState.projectRoot ? sharedState.projectChecks : null, sharedState.size, window.HCSources?.mark,
-      [cdrPrefs().lessons === true && sharedState.size === 'full' && window.HCCodeLessons ? window.HCCodeLessons.notes(window.HCCodeLessons.forProject(localStorage, sharedState.projectRoot, { local: sharedState.local })) : '', window.HCCodeWorked?.line(localStorage, sharedState.projectRoot, { os: sharedState.platform?.os }) || ''].filter(Boolean).join('\n\n'),   // js/code/lessons.js, and the commands that passed here (js/code/worked.js)
+      [cdrPrefs().lessons === true && sharedState.size === 'full' && window.HCCodeLessons ? window.HCCodeLessons.notes(window.HCCodeLessons.forProject(localStorage, sharedState.projectRoot, { local: sharedState.local })) : '', window.HCCodeWorked?.line(localStorage, sharedState.projectRoot, { os: sharedState.platform?.os }) || '', sharedState.skills?.note].filter(Boolean).join('\n\n'),   // js/code/lessons.js, the commands that passed here (js/code/worked.js), and the skills there are (js/code/skills.js)
       sharedState.codeMap?.root !== sharedState.projectRoot ? '' : [sharedState.size === 'full' ? window.HCCodeMap.notes(sharedState.codeMap.ranked, { local: sharedState.local, drop: window.HCCodeLessons?.looksPrivate }) : sharedState.codeMap.whole, sharedState.codeMap.outline].filter(Boolean).join('\n\n'));   // js/code/codemap.js, or a small project whole
 
     // What the model is shown of a long run, sized to the model: js/agent-context.js.
@@ -1807,7 +1807,7 @@ ${conversationMsgs.filter(m => m.role !== 'system').map(m => `
         sharedState.codeMap = size === 'full' ? { root, ...(await window.HCCodeMap.forProject(root, quiet).catch(() => ({ ranked: [], read: 0 }))) } : { root, ranked: [], read: 0, whole: await window.HCCodeContext.wholeProject(root, quiet, light ? 'mid' : size).catch(() => '') }; if (!sharedState.codeMap.whole) sharedState.codeMap.outline = await window.HCCodeContext.projectOutline(root, quiet, light ? 'small' : size, local).catch(() => '');   // and a project too large to show whole as an outline of its folders, for every size
         cdrTraceAdd('Map', sharedState.codeMap.whole ? 'the whole project, shown' : `${sharedState.codeMap.read} files read${sharedState.codeMap.unchanged ? `, ${sharedState.codeMap.unchanged} unchanged since last time` : ''}, ${sharedState.codeMap.ranked.length} with definitions${sharedState.codeMap.outline ? ', folders outlined' : ''}`, 'ok');
       }
-      if (size !== sharedState.size || local !== sharedState.local || light !== sharedState.light || mapped) {   // a cloud model is never given lessons a model on this computer kept
+      sharedState.skills = await window.HCCodeSkills?.forRun({ size, light, task, before: sharedState.skills }) || null; if (size !== sharedState.size || local !== sharedState.local || light !== sharedState.light || mapped || sharedState.skills?.changed) {   // a cloud model is never given lessons a model on this computer kept
         sharedState.size = size; sharedState.local = local; sharedState.light = light;
         if (conversationMsgs[0]?.role === 'system') conversationMsgs[0] = systemTurn();
       }
@@ -1815,7 +1815,7 @@ ${conversationMsgs.filter(m => m.role !== 'system').map(m => `
       // Bootstrap conversation on first message
       if (!conversationMsgs.length) conversationMsgs = [systemTurn()];
       const asks = window.HCCodeAsks?.split(task) || [];   // a request of several asks, as a checklist (js/code/asks.js)
-      const context = window.HCCodeTalk?.isSmallTalk(task) ? null : window.HCCodeContext?.forRequest({ site, activeFile: root && sharedState.activeFile, facts: cdrPrefs().memory !== true ? [] : (() => { try { return window._H?.memRecall?.(task, 4); } catch { return []; } })(), plan: sharedState.planning ? window.HCCodePlanOnly.LINE : '', helpers: window.HCCodeDelegate?.notOffered({ asked: window.HCCodeDelegate.askedFor(task), on: window.HCCodeDelegate.switchedOn(), project: !!root, size: sharedState.light ? 'light' : sharedState.size }), asks: window.HCCodeAsks?.checklistOf(task) }) || '';
+      const context = window.HCCodeTalk?.isSmallTalk(task) ? null : window.HCCodeContext?.forRequest({ site, activeFile: root && sharedState.activeFile, facts: cdrPrefs().memory !== true ? [] : (() => { try { return window._H?.memRecall?.(task, 4); } catch { return []; } })(), skill: sharedState.skills?.line, plan: sharedState.planning ? window.HCCodePlanOnly.LINE : '', helpers: window.HCCodeDelegate?.notOffered({ asked: window.HCCodeDelegate.askedFor(task), on: window.HCCodeDelegate.switchedOn(), project: !!root, size: sharedState.light ? 'light' : sharedState.size }), asks: window.HCCodeAsks?.checklistOf(task) }) || '';
       conversationMsgs.push({ role: 'user', content: request.content, ...(request.images.length ? { images: request.images, thumbs: request.thumbs } : {}),
         ...(context ? { context } : {}), ...(site ? { site: true } : {}) }); const sentEl = [...($('cdrMessages')?.querySelectorAll('.cdr-msg.user') || [])].pop(); if (sentEl) sentEl.hcMsg = conversationMsgs.at(-1);   // the bubble knows its message (js/code/rewind.js)
 
@@ -1869,7 +1869,7 @@ ${conversationMsgs.filter(m => m.role !== 'system').map(m => `
       // A connected system's tools when the request is about one, and nothing sent that it keeps from this model — js/mcp/connections.js.
       const run = window.HCMcp ? await window.HCMcp.forRun(coderModel || window._H?.selectedModel?.() || '', conversationMsgs) : { tools: [], refusal: '' };
       // Once a request in this conversation has built a site, its tools stay offered: a list that changes between requests is read again whole.
-      const own = HC.code.toolsFor(sharedState.size, buildTools(), conversationMsgs.some((m) => m.site), conversationMsgs).filter((t) => (t.function.name !== 'save_lesson' || !!HC.code.lessonsFor) && (HC.code.memoryOn || !/^(remember_fact|recall_facts)$/.test(t.function.name))).filter(window.HCCodeFilm?.only(sharedState.size, conversationMsgs) || (() => true)).filter(window.HCCodeTv?.only(conversationMsgs) || (() => true)).filter(window.HCCodePlanOnly?.only(sharedState.planning) || (() => true));
+      const own = HC.code.toolsFor(sharedState.size, buildTools(), conversationMsgs.some((m) => m.site), conversationMsgs).filter((t) => (t.function.name !== 'save_lesson' || !!HC.code.lessonsFor) && (HC.code.memoryOn || !/^(remember_fact|recall_facts)$/.test(t.function.name))).filter(window.HCCodeFilm?.only(sharedState.size, conversationMsgs) || (() => true)).filter(window.HCCodeTv?.only(conversationMsgs) || (() => true)).filter(window.HCCodeSkills?.only(sharedState.skills) || (() => true)).filter(window.HCCodePlanOnly?.only(sharedState.planning) || (() => true));
       const tools = sharedState.light ? [] : [...(window.HCCodeBrowser ? await window.HCCodeBrowser.fitted(own, sharedState.size) : own), ...run.tools];   // light mode: no tools; the app reads files out of the answer (js/code/light.js); Chrome only when it can work (js/code/browser.js)   // light mode: no tools; the app reads files out of the answer (js/code/light.js)
       const contentEl = appendAssistantBubble('HashCoder');
       const bubble = contentEl?.closest('.cdr-msg'); window.HCCodeSteps.notesChanged?.(contentEl, sharedState.notesNew); sharedState.notesNew = null;   // first in the reply (js/code/notes-seen.js)

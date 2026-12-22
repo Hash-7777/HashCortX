@@ -119,6 +119,7 @@
     update_plan: () => 'Planning the next step',
     find_photos: () => 'Choosing pictures',
     film_guide: () => 'Planning the film',
+    use_skill: () => 'Reading the guide',
     film_render: (o) => (/^stills/.test(o) ? 'Looking at the film' : 'Checking the film'),
     film_score: () => 'Setting the music',
     tv: () => 'Hearing back from the TV',
