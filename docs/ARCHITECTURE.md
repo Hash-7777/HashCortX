@@ -164,7 +164,7 @@ HashCortX/
 │   │   │                            alone: each request's open asks and limits,
 │   │   │                            the files changed, the checks run, the plan;
 │   │   │                            written as a note of a set size
-│   │   ├── agent-policy.js     397  what may run together, when to stop, and
+│   │   ├── agent-policy.js     398  what may run together, when to stop, and
 │   │   │                            when the same file is changed too often
 │   │   ├── run-view.js         678  a run's steps grouped into phases on the
 │   │   │                            rail, Finding to Reviewing, each folding to
@@ -288,10 +288,11 @@ HashCortX/
 │   │   │                            phrase typed before in that box, kept on
 │   │   │                            this computer, and the faint layer over the
 │   │   │                            box that draws them
-│   │   ├── code/             11,971  HashCoder: terminal colour, export, file names,
+│   │   ├── code/             12,239  HashCoder: terminal colour, export, file names,
 │   │   │                            patch_file's text work and numbered reads,
 │   │   │                            the line endings a new file takes from
 │   │   │                            the project,
+│   │   │                            the film tools and when they are offered,
 │   │   │                            where a name is defined and every place
 │   │   │                            that uses it, in one answer (uses_of),
 │   │   │                            the record of what proved a change and what
@@ -489,6 +490,24 @@ HashCortX/
 │   │   │       │                    extension's files, carried in the app
 │   │   │       ├── sites.rs   258   the person's site list and its switches
 │   │   │       └── steps.rs   479   one step at a time, checked; answers cleaned
+│   │   ├── film/                    films HashCoder makes from a page it wrote:
+│   │   │   ├── mod.rs          324   the four commands: a chapter of the guide, chosen
+│   │   │   │                       frames with checks, a whole film, and its music
+│   │   │   ├── render.rs       458   draws each instant in order, in several tabs
+│   │   │   ├── browser.rs      401   the hidden browser: found, started on an empty
+│   │   │   │                       profile with nowhere to go, and ended
+│   │   │   ├── serve.rs        270   the film's folder, at a random address on this
+│   │   │   │                       computer only
+│   │   │   ├── encode.rs       607   frames joined into a movie, a GIF or pictures
+│   │   │   ├── presets.rs      143   the shapes and formats
+│   │   │   ├── audio.rs        459   notes and hits into sound, at an even loudness
+│   │   │   ├── compose.rs       98   a score checked, and written whole or not at all
+│   │   │   ├── check.rs        675   what is wrong with a drawn frame, in words
+│   │   │   ├── direction.rs    341   a look suggested for a brief
+│   │   │   ├── guide.rs         71   the chapters, one at a time
+│   │   │   ├── live.rs         349   tests with a real browser and FFmpeg, run by name
+│   │   │   └── kit/                 the page a film begins from, what it draws
+│   │   │                            with, and the chapters
 │   │   └── security/
 │   │       ├── agent_sandbox.rs 819 the sandbox around the agent's commands:
 │   │       │                    macOS's own, and bubblewrap on Linux
@@ -670,7 +689,7 @@ This is the seam to respect when adding a mode: **never import across mode files
 - `app.js` is still a 6,362-line monolith, down from 8,682. Out so far: the prompt library, the fallback model catalogue, two settings panes, the provider endpoints and model lists, the agent's context and request shapes, the reading of a streamed answer, and of a PubMed search's papers. What is left is mostly the send pipeline, message rendering and the agent loop, which are tied to the app's shared state rather than being separable pieces, and `scripts/checks/app-size.mjs` holds the ceiling so it cannot drift back.
 - The HashCoder mode is one closure of shared state holding most of its screen code; its separable pieces — terminal colour, export and file names — are out, and what is left needs restructuring rather than moving.
 - The header rework only touched normal chat, and six modes restyle the topbar without having been checked against it.
-- The frontend's automated coverage is `scripts/checks/` — 13,771 checks over retrieval, the Permission Guard, the agent loop, exports, layout, idle power, the native surface, the usage log, element lookups, diffs, undo, knowledge-base chunking, fetch addresses, cloud providers, module imports, markdown safety, agent request shapes, model identifiers, memory, the vector map, names that are called, functions used as values, and each mode's extracted pieces — the Forge plan gate, the generated ERP books, agent scheduling, the Finance charts, HashCoder's terminal, export and patching, and stream reading. They load the real source.
+- The frontend's automated coverage is `scripts/checks/` — 13,828 checks over retrieval, the Permission Guard, the agent loop, exports, layout, idle power, the native surface, the usage log, element lookups, diffs, undo, knowledge-base chunking, fetch addresses, cloud providers, module imports, markdown safety, agent request shapes, model identifiers, memory, the vector map, names that are called, functions used as values, and each mode's extracted pieces — the Forge plan gate, the generated ERP books, agent scheduling, the Finance charts, HashCoder's terminal, export and patching, and stream reading. They load the real source.
 - **`npm run models` asks each provider what still exists.** The fallback
   catalogue in `src/data/cloud-models.js` is what the picker shows before any
   provider has been asked, and it is a table of other people's decisions.

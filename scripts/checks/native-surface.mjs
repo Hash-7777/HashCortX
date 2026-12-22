@@ -32,6 +32,7 @@ const ALLOWED = new Map([
   ['platform/tauri/keychain.js', 'one-time migration out of the old Keychain'],
   ['platform/tauri/provider-bridge.js', 'sends a chat or model-list request for the three providers whose servers refuse a web page. It names a provider and a route; the address is a fixed row in src-tauri/src/commands/provider.rs, so no caller can aim it at a host, path or header of its own'],
   ['platform/tauri/browser.js', 'HashCoder\'s link to the person\'s own Chrome, by command name: Settings connects Chrome and keeps the site list, and HashCoder\'s browser tool sends its steps. Every step is checked against the person\'s list in Rust (src-tauri/src/commands/browser) before it reaches Chrome'],
+  ['js/code/film.js', 'HashCoder\'s film tools: looking at a film is asked of the Permission Guard as a read, and making one or its music as a write, before anything native is called; a chapter of the guide is text kept in the app and touches no file. Every folder and sound is checked again in Rust against the open project (src-tauri/src/film/mod.rs)'],
   ['main.js', 'window geometry and lifecycle at boot'],
   ['js/app.js', 'checking whether a host resolves off-device before a request is allowed to leave, and opening a hardcoded ecosystem link in the browser'],
   ['core/rag/knowledge-base.js', 'embeds text with the model bundled in the binary. The command takes text and a kind and returns numbers — it reads no file, runs no process, and reaches no network; the CDN import it replaced is why semantic search never ran in any shipped build'],
@@ -140,6 +141,12 @@ console.log('\nThe agent tools are gated:');
         'every tool must call HC.guard.request (or allowedWithoutAsking) before HC.invoke');
     }
   }
+  // The film tools live in a file of their own and are held to the same; only
+  // the guide, which reads nothing but text kept in the app, asks nothing.
+  const film = readFileSync(join(srcDir, 'js', 'code', 'film.js'), 'utf8');
+  const makers = [...film.matchAll(/\n  async function (\w+)\([^)]*\) \{([\s\S]*?)\n  \}/g)].filter(([, name, body]) => name !== 'guide' && /HC\.invoke\(/.test(body));
+  check(`every film tool that reaches Rust asks the guard first (${makers.length} found)`,
+    makers.length === 3 && makers.every(([, , body]) => { const asks = body.indexOf('HC.guard.request('); return asks > 0 && asks < body.indexOf('HC.invoke('); }));
   if (unguarded === 0) {
     check('every tool method asks the guard before it reaches Rust', true);
   }

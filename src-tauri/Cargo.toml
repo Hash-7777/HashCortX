@@ -207,6 +207,15 @@ ureq = { version = "3", default-features = false, features = ["native-tls"] }
 # into the app through tauri; naming them here adds no new code to it.
 sha2      = "0.10"
 getrandom = "0.3"
+
+# Making films (src/film): a page is drawn frame by frame in a browser on this
+# computer, spoken to over a local socket, and the pictures are checked, joined
+# and written. No TLS here: the only address is this computer's own.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif"] }
+tokio-tungstenite = { version = "0.26", default-features = false, features = ["connect"] }
+tokio = { version = "1", features = ["rt", "macros", "net", "process", "io-util", "sync", "time", "fs"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+base64 = "0.22"
 # grep_code's patterns (src/commands/fs.rs fs_grep): matched in time linear in
 # the line, Unicode classes read. Already built into the app through tauri;
 # naming it here adds no new code to it.

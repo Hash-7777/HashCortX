@@ -1,0 +1,2 @@
+Establish units, origin, handedness and the dimension that must be true. Inspect the source and a known measurement before animating. Use the project's existing geometry pipeline if available. Preserve the editable original. Export a separate preview mesh and compare its bounds with the source.
+For an exploded view group parts by assembly, offset along real axes and reverse those exact transforms for reassembly. Inspect intersections at half travel. Never infer hidden engineering details from an image. There is no built-in solid importer.

@@ -1,0 +1,2 @@
+Plan one motivated camera move per beat. Track a subject through the cut, then let it settle for reading. For a slow push, evaluate Motion.cameraAt([[0,960,540,1,0,0],[3,990,540,1.12,0,0]],t) on every frame. The fields are time, x, y, zoom, yaw and pitch. Keep zoom positive.
+Compare adjacent frames on both sides of a cut. Match the subject's scale, direction and eye line. If the viewer must scan the opposite corner immediately, carry an anchor across or change the crop.

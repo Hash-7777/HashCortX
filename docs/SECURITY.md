@@ -411,6 +411,18 @@ HashCoder can be linked to Chrome on your computer through the HashCortX extensi
 - **What a page says is material, not instructions.** Page text reaches the model with characters no one can see taken out and a note that it is not an instruction. A page that asks someone to sign in, or to prove a person is there, stops the work, and the model is told the person does it themselves.
 - **Nothing leaves your computer through the link.** It runs between Chrome and the app on this computer only.
 
+## Films HashCoder makes
+
+Asked for a film, HashCoder writes it as a page in a folder of your project, and the app draws that page frame by frame (`src-tauri/src/film/`, `src/js/code/film.js`). The page is code a model wrote, so it is run apart from everything of yours.
+
+- **A browser of its own, never yours.** The app starts a Chrome, Edge, Chromium or Brave that is already on your computer, hidden, on an empty profile made for that one film in a folder only your account can enter. It has none of your sign-ins, history, extensions or saved passwords. It is ended and its profile deleted when the film is done, when it fails and when you press Stop.
+- **No internet.** The browser is given one address, served by the app on this computer only, under a name made at random for that film and gone when it ends. Every other name leads nowhere, and the page's own policy allows nothing but files from the film's folder: no other site, no frames, no workers, no forms.
+- **Only the film's folder, and only what a film uses.** The app hands the page pictures, fonts, sounds, scripts, styles and models from that folder. A link, a hidden file, a protected place or a file of any other kind is answered as not there.
+- **The project's rules hold.** The film's folder, its sound and its music must be inside the open project or a place you approved, checked in Rust as every file the agent touches is. The page itself is written as any other file, under your permission mode, with Undo. A movie or a score is asked about as a write, and is always a new file: nothing is written over.
+- **Movies are joined by FFmpeg, if you have it.** It is given only the drawn frames and the film's own WAV file, and may open nothing but files. Without it a silent GIF or a folder of pictures can still be made. HashCortX installs nothing for this.
+- **What the model sees.** The frames HashCoder looks at are sent to the model you chose, as a picture it opens with `view_image` is. With a local model they stay on your computer.
+- **Offered only for a film.** The tools are given to a run only when your conversation asks for a film, and only to a model at full size.
+
 ## Network behaviour
 
 - **No backend server.** Every AI request goes to the provider you configured, from the renderer or — for the three above — from the app itself. There is no HashCortx intermediary, because there is no HashCortx infrastructure.

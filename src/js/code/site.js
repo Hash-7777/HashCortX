@@ -103,6 +103,7 @@
         .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
       for (const e of named) await take(dir + sepOf(dir) + e.name);
     }
+    for (const [name, f] of files) if (window.HCCodeFilm?.isFilm(f.content)) files.delete(name);   // a film's page is no page of a site (js/code/film.js)
     const pages = [...files.values()].filter((f) => /\.html?$/i.test(f.path));
     if (!pages.length) return new Map();   // scripts with no page among them are not a site
     for (const f of pages) for (const ref of loads(f.content)) await take(resolve(dirOf(f.path), ref));

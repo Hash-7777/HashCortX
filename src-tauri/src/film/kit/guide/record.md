@@ -1,0 +1,2 @@
+Use supplied local recordings or ask for one. For new capture, agree on the exact permitted subject, invented data, duration and destination first. Never capture the desktop, unrelated windows, notifications or system audio. Do not substitute a screen capture when a window-only method is unavailable.
+Check first, middle and last frames and the take around every click for private data. Reject a contaminated take. Keep original resolution. Log the action and the moment its result becomes visible separately. Show the person selected frames before including footage.

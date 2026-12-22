@@ -140,7 +140,7 @@
   /** Reads whose answer depends only on what they ask and on the files. */
   const LOCAL_READS = new Set(['read_file', 'list_dir', 'grep_code', 'fuzzy_find', 'uses_of']);
   /** Reads whose answer the project's files do not change. */
-  const WEB_READS = new Set(['web_search', 'fetch_url', 'find_photos', 'search_knowledge']);
+  const WEB_READS = new Set(['web_search', 'fetch_url', 'find_photos', 'search_knowledge', 'film_guide']);
   /** Calls that change files, and which paths. */
   const WRITES = { write_file: ['path'], patch_file: ['path'], delete_file: ['path'], move_file: ['from', 'to'] };
   /** Calls whose effect is not known here: a success or failure may have changed anything. */

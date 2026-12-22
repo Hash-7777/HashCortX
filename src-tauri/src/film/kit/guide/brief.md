@@ -1,0 +1,3 @@
+Write a one-sentence promise the viewer can verify in the final picture. Choose a product film, reel or explainer. Set duration, shapes, place of playback, music and language with the person. There is no generated speech: say it in words on the screen, or use a recording the person supplies.
+Do inventory local assets, permissions and missing evidence. Put inputs, visual direction, timed actions and build requirements in the brief. Include one explicit exclusion and a pass condition per shot. Confirm the proposed cut before an expensive build.
+Avoid invented product screens, placeholder claims, background uploads and a blank first frame.

@@ -1,0 +1,2 @@
+Choose landscape-1080 (1920 by 1080) or landscape-4k (3840 by 2160). For vertical choose reel or short (1080 by 1920), or reel-4k (2160 by 3840). Square uses 1080 by 1080 and portrait uses 1080 by 1350. Use 30 or 60 fps for social cuts. Recompose for each shape using layout(shape).
+Use phone-preview for quick checks. Other outputs are hevc, prores, prores-alpha, webm, gif and png. Transparent work needs a clear canvas and prores-alpha or png. GIF and PNG cannot carry the WAV. Check actual dimensions, frame count, sound and alpha against the requested delivery.
