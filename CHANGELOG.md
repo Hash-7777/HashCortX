@@ -10,6 +10,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **A sandbox around HashCoder's commands on Linux.** With bubblewrap
+  installed, every command the agent runs is kept out of your keys,
+  credentials, browser data, shell start-up files and the app's own data, as
+  on macOS, and nothing it starts outlives it. A command can be allowed with
+  no network, and in Auto the project's own tests run without asking, with
+  the network closed. Without bubblewrap the question for a command says so,
+  and what to install.
+- **HashCoder's commands are kept away from terminals held open by tmux**, on
+  macOS and Linux.
+
 - **Suggestions as you type.** In the message boxes of Chats, HashCoder,
   the ERP agent and the Agent Swarm, the rest of a phrase you used before
   in that box shows faint as you type, with a drawn key after it. In

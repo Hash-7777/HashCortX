@@ -141,7 +141,14 @@ jobs:
             libxdo-dev \
             libssl-dev \
             libdbus-1-dev \
-            patchelf
+            patchelf \
+            bubblewrap
+          # Ubuntu 24.04 keeps ordinary programs from making the namespaces
+          # bubblewrap needs. Allowed here, so the sandbox around the agent's
+          # commands is tested for real; HASHCORTX_SANDBOX_MUST_WORK makes its
+          # tests fail, not skip, if it does not work.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          echo "HASHCORTX_SANDBOX_MUST_WORK=1" >> "$GITHUB_ENV"
 
       # ort-sys (the ONNX Runtime the embedding model runs on) puts its
       # libraries beside the build by linking them into three folders, and

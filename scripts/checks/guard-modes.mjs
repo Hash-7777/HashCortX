@@ -299,7 +299,7 @@ console.log('\nEach guard is what stops its mistake (remove it and the mistake h
       'Auto goes on after the second try at a protected place', async (w) => !(await asked(w, 'ls', [], { before: async (g) => { await g.request('read', '/Users/x/.ssh/id_ed25519'); await g.request('read', '/Users/x/.aws/credentials'); } }))],
     ['a refusal by the native side counts too', 'noteBlocked() { if (_run) _run.blocked(); },', 'noteBlocked() {},',
       'Auto goes on after the native side has refused twice', async (w) => !(await asked(w, 'ls', [], { before: async (g) => { g.noteBlocked(); g.noteBlocked(); } }))],
-    ['a check is run unasked only where the network can be closed', "const closable = /^mac/i.test(String(HC.code?.platform?.os || ''));", 'const closable = true;',
+    ['a check is run unasked only where the network can be closed', 'const closable = fences();', 'const closable = true;',
       'a check runs unasked on Windows', async (w) => { w.sandbox.HC.code.platform.os = 'windows'; return !(await asked(w, 'npm', ['test'])); }],
     ['a check is marked to run with the network closed', "if (d.tier === 'check') _offline.add(target);", '',
       'a check is run with the network open', async (w) => {
@@ -350,7 +350,7 @@ console.log('\nWhere it is wired:');
   ok('a command let through as a check runs with the network closed, in both ways a command runs', /offline,? onChunk: channel/.test(hash) && /cancelKey: HC\.code\.shellCancelKey, offline \}/.test(hash));
   ok('the mode applies only while a run is going', /return _run \? _mode : 'edits'/.test(guardText));
   ok('Auto is judged only inside a run, and only for a command', /action === 'shell' && _run && _mode === 'auto' && detail && modes\(\)/.test(guardText));
-  ok('a network can be closed where the sandbox is: macOS', /\/\^mac\/i\.test\(String\(HC\.code\?\.platform\?\.os \|\| ''\)\)/.test(guardText));
+  ok('a network can be closed where the native side says the sandbox works', /const fences = \(\) => \{ const p = HC\.code\?\.platform \|\| \{\}; return typeof p\.fenced === 'boolean' \? p\.fenced : /.test(guardText) && /fenced: agent_sandbox::fences\(\)/.test(readFileSync(join(here, '..', '..', 'src-tauri', 'src', 'commands', 'shell.rs'), 'utf8')));
   ok('the run is begun and ended around every request, however it ends', /HC\.guard\?\.beginRun\?\.\(\{ model: /.test(mode) && /HC\.guard\?\.endRun\?\.\(\);\n\s+settleSteps\(contentEl\)/.test(mode));
   ok('the project\'s checks are handed over for the run', /HC\.guard\?\.setChecks\?\.\(sharedState\.projectChecks\?\.root === sharedState\.projectRoot \? sharedState\.projectChecks\.checks : null\)/.test(mode));
   ok('a refusal by the native side is counted', /\/safety list\|protected location\/\.test\(resultStr\)\) HC\.guard\?\.noteBlocked/.test(mode));
