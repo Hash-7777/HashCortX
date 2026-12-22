@@ -134,7 +134,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   on the first start and taken out of the old storage only once read back
   the same. Any save that is still refused, a key or a conversation, shows
   a bar over every mode saying what and why, with a backup file of your
-  conversations, until saving works again.
+  conversations, until saving works again. If the conversations kept there
+  cannot be opened on some start, the same bar says so, that nothing was
+  deleted, and reloads the app to try again; what is written meanwhile is
+  added to them.
 
 - **The first space or Enter typed after opening the app is kept.** When
   the app was opened with a click, the opening screen's key listener stayed

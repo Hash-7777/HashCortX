@@ -8,7 +8,8 @@
 // where it was and uses it; a database that cannot open, or never answers,
 // leaves the conversations in localStorage for the session; what an older
 // build wrote after the move is merged conversation by conversation; writes
-// are kept in order and a refused one is told to the save watcher. Then that
+// are kept in order and a refused one is told to the save watcher; and lists
+// IndexedDB holds that cannot be opened are said, never shown as none. Then that
 // the app reads and writes its three lists only through it, and that start-up
 // waits for it before the app runs.
 //
@@ -112,6 +113,35 @@ console.log('When IndexedDB is not there:');
   const { St: St3 } = load({ ls: makeLocal({ atelier_chats: list(chat('d', 1)) }), idb: null });
   await St3.ready();
   ok('with no IndexedDB at all, the same', St3.getItem('atelier_chats') === list(chat('d', 1)) && /^localStorage/.test(St3.where()));
+}
+
+console.log('When what was kept cannot be opened later:');
+{
+  const closedNotes = (notes) => notes.filter((n) => n.kind === 'unopened');
+  const ls = makeLocal({ atelier_chats: list(chat('a', 1)), atelier_code_chats: '[]' });
+  const first = load({ ls, idb: makeIdb() });
+  await first.St.ready();
+  ok('which lists hold something is noted, by name only', ls.getItem(first.St.MARK) === 'atelier_chats');
+  ok('nothing is said on a start that opens them', closedNotes(first.notes).length === 0);
+  const later = load({ ls, idb: makeIdb({ failOpen: true }) });
+  await later.St.ready();
+  ok('a later start that cannot open them says so, once', closedNotes(later.notes).length === 1 && closedNotes(later.notes)[0].why === 'their storage gave an error' && later.St.getItem('atelier_chats') === null);
+  const slow = load({ ls, idb: makeIdb({ hangOpen: true }), waitMs: 30 });
+  await slow.St.ready();
+  ok('so does one where the storage never answers', closedNotes(slow.notes)[0]?.why === 'their storage did not answer');
+  await later.St.setItem('atelier_chats', list(chat('w', 9)));
+  ok('what is written meanwhile does not take the note away', ls.getItem(later.St.MARK) === 'atelier_chats');
+  const again = load({ ls, idb: makeIdb({ start: { atelier_chats: list(chat('a', 1)) } }) });
+  await again.St.ready();
+  ok('the next start that opens them has both, and says nothing', JSON.parse(again.St.getItem('atelier_chats')).map((c) => c.id).sort().join() === 'a,w' && closedNotes(again.notes).length === 0);
+  await again.St.setItem('atelier_chats', '[]');
+  ok('once the last conversation is deleted there is nothing to say', ls.getItem(again.St.MARK) === '');
+  const fresh = load({ ls: makeLocal(), idb: makeIdb({ failOpen: true }) });
+  await fresh.St.ready();
+  ok('a first start with no storage to open says nothing about lost ones', closedNotes(fresh.notes).length === 0);
+  const half = load({ ls: makeLocal({ atelier_chats: list(chat('n', 3)), hashcortx_chats_kept: 'atelier_chats' }), idb: makeIdb({ failPut: () => true, start: { atelier_chats: list(chat('a', 1)) } }) });
+  await half.St.ready();
+  ok('a merge that cannot be written still shows both sides', JSON.parse(half.St.getItem('atelier_chats')).map((c) => c.id).sort().join() === 'a,n' && closedNotes(half.notes).length === 0);
 }
 
 console.log('What an older build wrote after the move:');
