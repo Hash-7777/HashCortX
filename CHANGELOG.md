@@ -136,6 +136,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **On Windows, a command no longer opens a console window of its own** while
+  it runs.
 - **Conversations have room, and a save that fails is said at once.** The
   conversations of Chats, HashCoder and 3D Forge were kept in storage of a
   few megabytes shared with your provider keys, and a save it refused was

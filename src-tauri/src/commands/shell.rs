@@ -293,8 +293,18 @@ fn prepare(command: &str, args: &[String], cwd: &Option<String>, caller: Caller)
         use std::os::unix::process::CommandExt;
         cmd.process_group(0);
     }
+    // The app has no console on Windows, so a command would be given a window of its own.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
     Ok(cmd)
 }
+
+/// Start with no console window.
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// The settings git is given for every git line an agent runs: a repository
 /// cannot make git start a program of its choosing for the agent's reading.
@@ -598,7 +608,6 @@ fn kill_tree(child: &mut Child) {
 #[cfg(windows)]
 fn kill_tree(child: &mut Child) {
     use std::os::windows::process::CommandExt;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let _ = Command::new("taskkill")
         .args(["/T", "/F", "/PID", &child.id().to_string()])
         .creation_flags(CREATE_NO_WINDOW)
