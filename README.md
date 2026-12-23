@@ -48,7 +48,7 @@ If HashCortx is useful to you, a [star on GitHub](https://github.com/Hash-7777/H
 <tr><td width="28%" valign="top"><b>Readable to the last line</b></td><td valign="top">MIT. Vanilla JavaScript and Rust, no bundler, no minified app code.</td></tr>
 </table>
 
-> **Version 5.0.0, put to work.** It runs a shop's till, changes your Word and Excel files, makes short films, works in your own Chrome, and follows skills you write. Now for Intel Macs too. [Every change](https://github.com/Hash-7777/HashCortX/releases/tag/v5.0.0).
+> **Version 5.0.0, put to work.** It runs a shop's till, changes your Word and Excel files, makes short films, works in your own Chrome, and follows skills you write. The agent's commands now run **in a sandbox on Windows and Linux** too, and there is a download for Intel Macs. [Every change](https://github.com/Hash-7777/HashCortX/releases/tag/v5.0.0).
 
 ## See it run
 
@@ -114,6 +114,7 @@ HashCortX's coding agent, called HashCoder up to version 4.5. It works on your r
 - **Does what you asked, and no more.** No unasked features, and what you say to leave alone is left alone.
 - **Fits the model.** Small local models get a light mode, mid-sized ones focused tools, larger and cloud ones the full harness.
 - **Asks as much as you choose.** Plan only, Manual, Accept edits or Auto.
+- **Runs its commands in a sandbox** on macOS, Linux and Windows. [How each one works](#security-stated-plainly)
 - **Works in your repository.** It commits, branches, pulls and pushes when you ask, never forced.
 - **Changes Word and Excel files,** and leaves the charts, styles and comments in them as they are. [How](docs/SECURITY.md#word-and-excel-files)
 - **Follows skills.** Eleven come with the app, and you can write your own, for every mode. [How](docs/SECURITY.md#skills)
@@ -145,9 +146,16 @@ The passages found become part of the request to the model you chose, so with Ol
 
 - **You approve what matters**, and every decision is written to `~/.hashcortx/audit.log`.
 - **A blocklist compiled into Rust** refuses keys, credentials and system folders, as files or inside commands.
-- **On macOS, and on Linux with bubblewrap installed, agent commands run in a sandbox**, kept out of your keys, keychains, shell start-up files and the app's own data. **Windows has a weaker one**, which keeps ordinary commands out of the same places.
 - **A task on a local model stays local**, and cloud requests are capped at 30 a minute and 6 at once.
 - **What it is not:** keys are stored unencrypted, protected by your user account, and the build is not code-signed.
+
+**The agent's commands run in a sandbox**, kept out of your keys, browser data, start-up files and the app's own data:
+
+| System | The sandbox |
+|---|---|
+| **Windows** (new) | Built into the app, nothing to install. It stops ordinary commands and scripts. Weaker than the other two: a program made to get out could, so commands still ask as before |
+| **Linux** (new) | Through bubblewrap, once it is installed. A command can also run with no network |
+| **macOS** | Through the system's own sandbox. A command can also run with no network |
 
 Everything it does, and does not, is in [SECURITY.md](docs/SECURITY.md).
 
