@@ -27,7 +27,7 @@ If HashCortx is useful to you, a [star on GitHub](https://github.com/Hash-7777/H
 <img alt="macOS Apple Silicon" src="https://img.shields.io/badge/macOS%20Apple%20Silicon-2d333b?style=flat-square&logo=apple&logoColor=c9d1d9">
 <img alt="Windows 10" src="https://img.shields.io/badge/Windows%2010-2d333b?style=flat-square&logo=windows&logoColor=c9d1d9">
 <img alt="Built with Tauri v2" src="https://img.shields.io/badge/Tauri%20v2-2d333b?style=flat-square&logo=tauri&logoColor=c9d1d9">
-<img alt="Version 4.5.0" src="https://img.shields.io/badge/v4.5.0-2d333b?style=flat-square">
+<img alt="Version 5.0.0" src="https://img.shields.io/badge/v5.0.0-2d333b?style=flat-square">
 <a href="https://github.com/Hash-7777/HashCortX/releases"><img alt="Total downloads" src="https://img.shields.io/github/downloads/Hash-7777/HashCortX/total?style=flat-square&label=downloads&color=2d333b&labelColor=2d333b&logo=github&logoColor=c9d1d9"></a>
 
 <br>
