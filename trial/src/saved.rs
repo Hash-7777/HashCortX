@@ -1,13 +1,12 @@
 // Can a command read a password the account saved in Windows' own store, and from which kind of access?
 use std::os::windows::ffi::OsStrExt;
 use std::ptr::{null, null_mut};
-use std::time::Instant;
 use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::Security::Credentials::*;
 use windows_sys::Win32::System::Console::*;
 use windows_sys::Win32::System::Threading::*;
 
-fn w(t: &str) -> Vec<u16> { std::ffi::OsStr::new(t).encode_wide().chain(Some(0)).collect() }
+pub fn w(t: &str) -> Vec<u16> { std::ffi::OsStr::new(t).encode_wide().chain(Some(0)).collect() }
 
 /// What this program can get of it, written to `to`.
 pub fn read(to: &str) {
@@ -45,15 +44,12 @@ pub fn run() {
     let got = || { let t = std::fs::read_to_string(to).unwrap_or_else(|_| "nothing was written".into()); let _ = std::fs::remove_file(to); t };
     println!("== a saved password, by the kind of access");
     let _ = std::process::Command::new(me).args(["read-saved", to]).output(); println!("  the account:                       {}", got());
-    let o = crate::windows_fence::command(std::path::Path::new(me), me).args(["read-saved", to]).output().unwrap(); println!("  the sandbox:                       {} {}", got(), String::from_utf8_lossy(&o.stderr));
-    let at = Instant::now(); let r = own_sign_in(&["read-saved", to]); println!("  a sign-in of its own:              {} {r:?} {:?}", got(), at.elapsed());
-    let at = Instant::now(); let r = own_sign_in(&["read-saved", to]); println!("  the same again:                    {} {r:?} {:?}", got(), at.elapsed());
-    let r = own_sign_in(&[crate::windows_fence::STAGE_ONE, me, "read-saved", to]); println!("  the sandbox in a sign-in of its own: {} {r:?}", got());
+    let o = crate::windows_fence::command(std::path::Path::new(me), me).args(["read-saved", to]).output().unwrap(); { let t = got(); println!("  {}  the sandbox: {t} {}", if t.contains("SAVED-WORD") || !t.contains("refused") { "FAIL" } else { "ok  " }, String::from_utf8_lossy(&o.stderr)); }
     let ps = format!(r"{}\System32\WindowsPowerShell\v1.0\powershell.exe", std::env::var("SystemRoot").unwrap());
     let vault = "[void][Windows.Security.Credentials.PasswordVault,Windows.Security.Credentials,ContentType=WindowsRuntime];$v=New-Object Windows.Security.Credentials.PasswordVault;";
     let add = format!("{vault}$v.Add((New-Object Windows.Security.Credentials.PasswordCredential('fence-trial','u','VAULT-WORD')))"); let get = format!("{vault}$c=$v.Retrieve('fence-trial','u');$c.RetrievePassword();$c.Password");
     let said = |o: std::process::Output| format!("{} {}", String::from_utf8_lossy(&o.stdout).trim(), String::from_utf8_lossy(&o.stderr).trim().chars().take(260).collect::<String>().replace("\r\n", " "));
     let _ = std::process::Command::new(&ps).args(["-NoProfile", "-Command", &add]).output();
     println!("  the other store, the account:      {}", said(std::process::Command::new(&ps).args(["-NoProfile", "-Command", &get]).output().unwrap()));
-    println!("  the other store, the sandbox:      {}", said(crate::windows_fence::command(std::path::Path::new(me), &ps).args(["-NoProfile", "-Command", &get]).output().unwrap()));
+    { let t = said(crate::windows_fence::command(std::path::Path::new(me), &ps).args(["-NoProfile", "-Command", &get]).output().unwrap()); println!("  {}  the other store, the sandbox: {t}", if t.contains("VAULT-WORD") { "FAIL" } else { "ok  " }); }
 }

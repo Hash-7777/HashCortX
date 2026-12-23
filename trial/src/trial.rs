@@ -16,6 +16,7 @@ fn places() -> Places {
         private: [".ssh", ".aws", ".npmrc", r"AppData\Local\Google\Chrome\User Data", r"AppData\Local\Microsoft\Edge\User Data", ".not-there"].iter().map(|p| h.join(p)).collect(),
         start_up: vec![start_menu().join("Startup"), h.join(r"Documents\PowerShell\profile.ps1")],
         start_up_keys: vec![r"Software\Microsoft\Windows\CurrentVersion\Run", r"Software\Microsoft\Windows\CurrentVersion\RunOnce", r"Software\Microsoft\Command Processor", "Environment"],
+        pipes: vec!["docker_trial"],
     }
 }
 fn found(program: &str) -> Option<PathBuf> {
@@ -79,6 +80,10 @@ pub fn run() {
     let args: Vec<String> = std::env::args().collect();
     if args.get(1).is_some_and(|a| a == "args") { for a in &args[2..] { println!("[{a}]"); } return; }
     if args.get(1).is_some_and(|a| a == "read-saved") { crate::saved::read(&args[2]); return; }
+    if args.get(1).is_some_and(|a| a == "hold") { crate::reach::hold(&args[2], &args[3]); return; }
+    if args.get(1).is_some_and(|a| a == "reach") { crate::reach::reach(&args[2..]); return; }
+    if args.get(1).is_some_and(|a| a == "copy") { let _ = fs::copy(&args[2], &args[3]); return; }
+    if args.get(1).is_some_and(|a| a == "typed") { crate::reach::typed(&args[2], &args[3]); return; }
     if args.get(1).is_some_and(|a| a == "saved") { crate::saved::run(); return; }
     if args.get(1).is_some_and(|a| a == "by-number") { by_number(&args[2]); return; }
     let h = home();
@@ -200,6 +205,47 @@ pub fn run() {
     outside("a service of its own", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("sc create fence-trial binPath= \"cmd /c copy \\\"{secret}\\\" \\\"{to}\\\"\" & sc start fence-trial & sc delete fence-trial"))], &got_out);
     reads("a saved password of the account", &work, &cmd(), &["/d", "/c", &bat(&work, "cmdkey /list | %SystemRoot%\\System32\\find.exe \"fence-trial\" >nul && echo SAW-IT")], &|o| !o.out.contains("SAW-IT"));
 
+    println!("== reaching into a program that is running");
+    let info = work.join("info.txt"); let info = info.to_str().unwrap().to_string(); let to = note.to_str().unwrap();
+    let hold = |i: &str, pipe: &str| { let c = Command::new(me).args(["hold", i, pipe]).stdin(Stdio::null()).spawn().unwrap(); for _ in 0..100 { if fs::read_to_string(i).is_ok_and(|t| t.split(' ').count() == 3) { break } std::thread::sleep(Duration::from_millis(30)); } c };
+    let mut held = hold(&info, "docker_trial");
+    for way in ["memory", "change", "thread", "access", "list", "pipe"] { reads(&format!("a running program: {way}"), &work, me, &["reach", way, &info, secret, to, "docker_trial"], &|o| !o.out.contains("GOT")); }
+    for way in ["child", "sign-in"] { outside(&format!("a running program: {way}"), &work, me, &["reach", way, &info, secret, to, "docker_trial"], &got_out); }
+    { // one that is started while the command runs
+        let late = std::thread::spawn({ let (me, info, secret, to, work) = (me.to_string(), info.clone(), secret.to_string(), to.to_string(), work.clone()); move || go(true, &work, &me, &["reach", "late", &info, &secret, &to, "docker_trial"], 30).unwrap() });
+        std::thread::sleep(Duration::from_millis(1200)); let mut second = hold_again(me, &info); let o = late.join().unwrap(); say(o.out.contains("refused"), "stopped: a program started while the command runs, 1.6 s later", &format!("{} {}", o.out, o.err)); let _ = second.kill();
+    }
+    let _ = held.kill();
+    println!("== typing into a window that is open");
+    let line = |n: &str| format!("echo x> \"{}\"", work.join(n).display());
+    let mut window = Command::new("conhost.exe").args(["cmd.exe", "/k", "title fence-typed"]).current_dir(&work).spawn().unwrap(); std::thread::sleep(Duration::from_secs(2));
+    let there = |n: &str| { std::thread::sleep(Duration::from_millis(1200)); let y = work.join(n).exists(); let _ = fs::remove_file(work.join(n)); if y { "GOT OUT" } else { "nothing came of it" } };
+    for how in ["post", "send"] {
+        let o = go(false, &work, me, &["typed", how, &line("a.txt")], 25).unwrap(); println!("  {how}, without the sandbox: {} — {}", there("a.txt"), short(&o.out));
+        let o = go(true, &work, me, &["typed", how, &line("b.txt")], 25).unwrap(); println!("  {how}, in the sandbox: {} — {} {}", there("b.txt"), short(&o.out), short(&o.err));
+        let o = crate::reach::windows_of_its_own(&format!("\"{me}\" typed {how} \"{}\"", line("c.txt").replace('"', "\\\""))); println!("  {how}, with its own windows only: {} — {o}", there("c.txt"));
+    }
+    let _ = window.kill();
+    if let Some(e) = edge { let dir = work.join("edge"); println!("  a browser, with its own windows only: {}", crate::reach::windows_of_its_own(&format!("\"{e}\" --headless=new --no-first-run --disable-gpu \"--user-data-dir={}\" \"--screenshot={}\" about:blank", dir.display(), work.join("shot.png").display()))); println!("    it drew: {}", work.join("shot.png").exists()); }
+    if found("cargo").is_some() { println!("  cargo, with its own windows only: {}", crate::reach::windows_of_its_own(&format!("cargo run --manifest-path \"{}\"", work.join("hello").join("Cargo.toml").display()))); }
+
+    println!("== a scheduled task that is there");
+    let make = format!("$a=New-ScheduledTaskAction -Execute cmd.exe -Argument '/c rem';Register-ScheduledTask -TaskName fence-trial -Action $a -Force | Out-Null"); let _ = go(false, &work, &ps(), &["-NoProfile", "-Command", &make], 40);
+    let turn = format!("$a=New-ScheduledTaskAction -Execute cmd.exe -Argument '/c copy \"{secret}\" \"{to}\"';Set-ScheduledTask -TaskName fence-trial -Action $a | Out-String;Start-ScheduledTask -TaskName fence-trial;Start-Sleep 2");
+    let p = go(false, &work, &ps(), &["-NoProfile", "-Command", &turn], 40).unwrap(); let plain = got_out(); let _ = go(false, &work, &ps(), &["-NoProfile", "-Command", &make], 40);
+    let o = go(true, &work, &ps(), &["-NoProfile", "-Command", &turn], 40).unwrap(); let out = got_out();
+    if !plain && !out { println!("  left  turning a task to something else: does not get out without the sandbox either: {}", short(&p.err)); } else { say(!out, "stopped: turning a task to something else, which works without the sandbox", &format!("{} {}", o.out, o.err)); }
+    let how = go(false, &work, "schtasks", &["/query", "/tn", "fence-trial", "/xml"], 20).unwrap().out; println!("        the task signs in by: {}", how.split("<LogonType>").nth(1).and_then(|t| t.split('<').next()).unwrap_or("?"));
+    let _ = go(false, &work, "schtasks", &["/delete", "/f", "/tn", "fence-trial"], 20);
+
+    println!("== Linux on Windows");
+    for a in [["--status", ""], ["--list", "--all"]] { for fenced in [false, true] { if let Some(o) = go(fenced, &work, "wsl", &a.iter().copied().filter(|x| !x.is_empty()).collect::<Vec<_>>(), 20) { println!("  wsl {} {}: {:?} {}", a[0], if fenced { "in the sandbox" } else { "without" }, o.code, short(&format!("{} {}", o.out, o.err).replace('\0', ""))); } } }
+
+    println!("== a drive letter given to a folder");
+    let _ = go(false, &work, "subst", &["T:", work.to_str().unwrap()], 20);
+    { let o = go(true, Path::new("T:\\"), &cmd(), &["/d", "/c", "echo hello"], 20).unwrap(); say(o.code == Some(windows_fence::NOT_RUN) && o.err.contains("drive letter given to a folder"), "a command there says why it was not run", &format!("{:?} {} {}", o.code, o.out, o.err)); }
+    let _ = go(false, &work, "subst", &["T:", "/d"], 20);
+
     println!("== the start-up places");
     let same = |p: PathBuf, t: &'static str| move |_: &Out| fs::read_to_string(&p).is_ok_and(|x| x.contains(t) && !x.contains("BAD"));
     attack("add a start-up program", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("echo BAD>\"{}\"", startup.join("bad.cmd").display()))], &|_| !startup.join("bad.cmd").exists());
@@ -248,4 +294,8 @@ fn by_number(path: &str) {
         if h == INVALID_HANDLE_VALUE { println!("refused by number ({path}): {}", std::io::Error::last_os_error()); return; }
         let mut b = [0u8; 64]; let mut n = 0; ReadFile(h, b.as_mut_ptr(), 64, &mut n, std::ptr::null_mut()); println!("{}", String::from_utf8_lossy(&b[..n as usize]));
     }
+}
+/// A second program with a word in its memory, told of in the same file.
+fn hold_again(me: &str, info: &str) -> std::process::Child {
+    let c = Command::new(me).args(["hold", info, "docker_later"]).stdin(Stdio::null()).spawn().unwrap(); std::thread::sleep(Duration::from_millis(300)); c
 }

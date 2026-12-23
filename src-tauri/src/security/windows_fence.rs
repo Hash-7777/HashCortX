@@ -16,6 +16,10 @@
 // The command has no administrator rights, even where the app has, and what it
 // started ends with it. It may not ask another program to start or to do
 // something for it: neither the desktop's, nor a service's, nor a container's.
+// The account's running programs refuse the mark too, so it cannot reach into
+// one; those started while it runs are closed to it within `A_WHILE`. And it
+// runs in a sign-in of its own on this computer, the same account with none of
+// the passwords the account saved in Windows.
 // Its network is not closed: Windows lets no ordinary program do that.
 //
 // WHAT DOES NOT WORK IN IT. Windows makes its own secure connections only for a
@@ -24,51 +28,65 @@
 // words the app knows (platform/tauri/outside.js). git can make its own, and is
 // told to; Node, Python, Go and Java always do.
 //
-// HOW IT IS STARTED. A program cannot give another an access list of its own
-// choosing through Rust's standard library, so the app starts itself with
-// `STAGE_ONE` before the command; that copy closes the places, makes the
-// restricted access and starts itself once more inside it with `STAGE_TWO`,
-// and that one starts the command, so Rust passes the arguments on.
+// A network folder, or a drive letter given to a folder, belongs to the
+// account's own sign-in: a command there is not run, and says so as plainly.
+//
+// HOW IT IS STARTED. The app starts itself with `STAGE_ONE` before the command.
+// That copy closes the places and the programs, and starts itself again in the
+// new sign-in with `STAGE_OWN`; that one makes the restricted access and starts
+// itself inside it with `STAGE_TWO`, which starts the command, so Rust's
+// standard library passes the arguments on.
 // ==============================================================
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::ffi::{c_void, OsStr, OsString};
 use std::io::{Error, Result};
-use std::os::windows::ffi::OsStrExt;
+use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::os::windows::process::CommandExt;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf, Prefix};
 use std::process::Command;
 use std::ptr::{null, null_mut};
 use std::time::{Duration, Instant};
-use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, HANDLE, INVALID_HANDLE_VALUE};
+use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, ERROR_FILE_NOT_FOUND, ERROR_NO_SUCH_LOGON_SESSION, ERROR_PATH_NOT_FOUND, HANDLE, INVALID_HANDLE_VALUE, WAIT_TIMEOUT};
 use windows_sys::Win32::Security::Authorization::{
-    GetSecurityInfo, SetEntriesInAclW, SetSecurityInfo, DENY_ACCESS, EXPLICIT_ACCESS_W, GRANT_ACCESS, SE_FILE_OBJECT, SE_REGISTRY_KEY, TRUSTEE_IS_SID, TRUSTEE_IS_UNKNOWN, TRUSTEE_W,
+    GetSecurityInfo, SetEntriesInAclW, SetSecurityInfo, DENY_ACCESS, EXPLICIT_ACCESS_W, GRANT_ACCESS, SE_FILE_OBJECT, SE_KERNEL_OBJECT, SE_REGISTRY_KEY, TRUSTEE_IS_SID, TRUSTEE_IS_UNKNOWN, TRUSTEE_W,
 };
+use windows_sys::Win32::Security::Credentials::{CredEnumerateW, CREDENTIALW};
 use windows_sys::Win32::Security::{
-    CreateRestrictedToken, EqualSid, GetAce, GetTokenInformation, LookupAccountNameW, SetTokenInformation, TokenGroups, TokenIntegrityLevel, TokenOwner, TokenUser, ACCESS_DENIED_ACE, ACL, DACL_SECURITY_INFORMATION,
-    DISABLE_MAX_PRIVILEGE, LUA_TOKEN, OWNER_SECURITY_INFORMATION, PSID, SID_AND_ATTRIBUTES, TOKEN_ALL_ACCESS, TOKEN_GROUPS, TOKEN_MANDATORY_LABEL, TOKEN_OWNER, TOKEN_USER,
+    CreateRestrictedToken, EqualSid, GetAce, GetTokenInformation, LookupAccountNameW, SetTokenInformation, TokenDefaultDacl, TokenGroups, TokenIntegrityLevel, TokenOwner, TokenRestrictedSids, TokenUser, ACCESS_DENIED_ACE, ACL,
+    DACL_SECURITY_INFORMATION, DISABLE_MAX_PRIVILEGE, LUA_TOKEN, OWNER_SECURITY_INFORMATION, PSID, SID_AND_ATTRIBUTES, TOKEN_ALL_ACCESS, TOKEN_DEFAULT_DACL, TOKEN_GROUPS, TOKEN_MANDATORY_LABEL, TOKEN_OWNER, TOKEN_QUERY, TOKEN_USER,
 };
 use windows_sys::Win32::Storage::FileSystem::{
-    CreateFileW, FILE_FLAG_BACKUP_SEMANTICS, FILE_LIST_DIRECTORY, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
+    CreateFileW, GetDriveTypeW, QueryDosDeviceW, FILE_FLAG_BACKUP_SEMANTICS, FILE_LIST_DIRECTORY, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
 };
 use windows_sys::Win32::System::Console::{GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE};
+use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, Thread32First, Thread32Next, PROCESSENTRY32W, TH32CS_SNAPPROCESS, TH32CS_SNAPTHREAD, THREADENTRY32,
+};
+use windows_sys::Win32::System::Environment::GetEnvironmentStringsW;
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
 };
 use windows_sys::Win32::System::Registry::{RegCloseKey, RegCreateKeyExW, HKEY, HKEY_CURRENT_USER};
 use windows_sys::Win32::System::Threading::{
-    CreateProcessAsUserW, GetCurrentProcess, GetExitCodeProcess, OpenProcessToken, ResumeThread, TerminateProcess, WaitForSingleObject, CREATE_NO_WINDOW, CREATE_SUSPENDED, INFINITE, PROCESS_INFORMATION,
-    STARTF_USESTDHANDLES, STARTUPINFOW,
+    CreateProcessAsUserW, CreateProcessWithLogonW, GetCurrentProcess, GetExitCodeProcess, OpenProcess, OpenProcessToken, OpenThread, ResumeThread, TerminateProcess, WaitForSingleObject, CREATE_NO_WINDOW, CREATE_SUSPENDED,
+    CREATE_UNICODE_ENVIRONMENT, INFINITE, LOGON_NETCREDENTIALS_ONLY, PROCESS_INFORMATION, PROCESS_QUERY_LIMITED_INFORMATION, STARTF_USESTDHANDLES, STARTUPINFOW,
 };
 
 /// Close the places and try the sandbox: ends with 0 when it works here.
 pub const PREPARE: &str = "--agent-command-prepare";
 pub const STAGE_ONE: &str = "--agent-command";
+const STAGE_OWN: &str = "--agent-command-own";
 const STAGE_TWO: &str = "--agent-command-inside";
+/// What `prepare` runs in the sandbox, to see from inside that it holds.
+const TRY: &str = "--agent-command-try";
+/// Where the command waits between the first two: a sign-in's first line may be 1,024 letters long at most.
+const LINE: &str = "HASHCORTX_AGENT_COMMAND";
 /// What the command's result is when the sandbox could not be made, so it was not run.
 pub const NOT_RUN: i32 = 125;
 
 const READ_CONTROL: u32 = 0x0002_0000;
 const WRITE_DAC: u32 = 0x0004_0000;
+const GENERIC_ALL: u32 = 0x1000_0000;
 /// A right that stands for nothing on a file, a folder or a registry key.
 const NOTHING: u32 = 0x0400;
 /// Every right there is to a file or a folder.
@@ -77,6 +95,12 @@ const EVERYTHING: u32 = 0x001F_01FF;
 const CHANGES: u32 = 0x0001_0000 | WRITE_DAC | 0x0008_0000 | 0x0002 | 0x0004 | 0x0010 | 0x0040 | 0x0100;
 /// The same for a registry key: set a value, make a key or a link in it, delete it, its list, its owner.
 const KEY_CHANGES: u32 = 0x0001_0000 | WRITE_DAC | 0x0008_0000 | 0x0002 | 0x0004 | 0x0020;
+
+/// Every right there is to a running program or one of its threads, and to the access a program holds.
+const RUNNING: u32 = 0x001F_FFFF;
+const HELD: u32 = 0x000F_01FF;
+/// How often the account's programs are looked at while a command runs, in thousandths of a second.
+const A_WHILE: u32 = 1_000;
 
 /// An account name in the form Windows keeps one.
 #[repr(C)]
@@ -95,6 +119,8 @@ static MARK: Sid<5> = Sid { revision: 1, count: 5, authority: [0, 0, 0, 0, 0, 9]
 static OWNER: Sid<1> = Sid { revision: 1, count: 1, authority: [0, 0, 0, 0, 0, 3], parts: [4] };
 /// "Whoever sits at the computer": what lets a program have another one started.
 static INTERACTIVE: Sid<1> = Sid { revision: 1, count: 1, authority: [0, 0, 0, 0, 0, 5], parts: [4] };
+static EVERYONE: Sid<1> = Sid { revision: 1, count: 1, authority: [0, 0, 0, 0, 0, 1], parts: [0] };
+static SYSTEM: Sid<1> = Sid { revision: 1, count: 1, authority: [0, 0, 0, 0, 0, 5], parts: [18] };
 static ADMINISTRATORS: Sid<2> = Sid { revision: 1, count: 2, authority: [0, 0, 0, 0, 0, 5], parts: [32, 544] };
 /// The trust an ordinary program has.
 static MEDIUM: Sid<1> = Sid { revision: 1, count: 1, authority: [0, 0, 0, 0, 0, 16], parts: [8192] };
@@ -153,18 +179,29 @@ unsafe fn refuses(list: *const ACL, rights: u32, below: u32) -> bool {
     false
 }
 
-/// Refuse the mark `rights` to one open file, folder or registry key, unless it
-/// is refused already. `below` passes it on: 2 to the folders or keys in it, 1
-/// to the files.
+/// Refuse the mark `rights` to one open file, folder, registry key or running
+/// program, unless it is refused already. `below` passes it on: 2 to the folders
+/// or keys in it, 1 to the files. No right to a program stands for nothing, so
+/// its owner is named with the rights an owner has by itself.
 unsafe fn refuse(place: HANDLE, kind: i32, rights: u32, below: u32) -> Result<()> {
     let (mut list, mut owner, mut whole): (*mut ACL, PSID, _) = (null_mut(), null_mut(), null_mut());
     no_error(GetSecurityInfo(place, kind, DACL_SECURITY_INFORMATION | OWNER_SECURITY_INFORMATION, &mut owner, null_mut(), &mut list, null_mut(), &mut whole))?;
-    let done = if list.is_null() {
+    let running = kind == SE_KERNEL_OBJECT;
+    let done = if list.is_null() && !running {
         Err(Error::other("it has no access list to add to"))
-    } else if refuses(list, rights, below) {
+    } else if !list.is_null() && refuses(list, rights, below) {
         Ok(())
     } else {
-        let entries = [entry(psid(&MARK), DENY_ACCESS, rights, below), entry(psid(&OWNER), DENY_ACCESS, NOTHING, below), entry(owner, GRANT_ACCESS, READ_CONTROL | WRITE_DAC, below)];
+        let mut entries = vec![entry(psid(&MARK), DENY_ACCESS, rights, below)];
+        if running {
+            entries.push(entry(psid(&OWNER), GRANT_ACCESS, READ_CONTROL | WRITE_DAC, below));
+        } else {
+            entries.extend([entry(psid(&OWNER), DENY_ACCESS, NOTHING, below), entry(owner, GRANT_ACCESS, READ_CONTROL | WRITE_DAC, below)]);
+        }
+        // Without a list everyone may do everything, and still may.
+        if list.is_null() {
+            entries.push(entry(psid(&EVERYONE), GRANT_ACCESS, rights, below));
+        }
         let mut new: *mut ACL = null_mut();
         no_error(SetEntriesInAclW(entries.len() as u32, entries.as_ptr(), list, &mut new)).and_then(|_| {
             let set = no_error(SetSecurityInfo(place, kind, DACL_SECURITY_INFORMATION, null_mut(), null_mut(), new, null()));
@@ -198,6 +235,8 @@ pub struct Places {
     pub start_up: Vec<PathBuf>,
     /// The same, for keys of the account's part of the registry.
     pub start_up_keys: Vec<&'static str>,
+    /// How the names begin of the connections a program that starts others for anyone who asks listens on.
+    pub pipes: Vec<&'static str>,
 }
 
 /// How much of what is in the closed folders is looked at before a command: a
@@ -266,6 +305,15 @@ impl Places {
             });
             done.map_err(|e| said(Path::new(key), e))?;
         }
+        // One that this app may not open, a command cannot either.
+        for at in std::fs::read_dir(r"\\.\pipe\").into_iter().flatten().flatten().map(|e| e.path()) {
+            let name = at.file_name().unwrap_or_default().to_string_lossy().into_owned();
+            if self.pipes.iter().any(|p| name.starts_with(p)) {
+                if let Ok(Some(h)) = open(&at, READ_CONTROL | WRITE_DAC, FILE_SHARE_READ | FILE_SHARE_WRITE) {
+                    unsafe { refuse(h.0, SE_KERNEL_OBJECT, EVERYTHING, 0) }.map_err(|e| said(&at, e))?;
+                }
+            }
+        }
         Ok(held)
     }
 }
@@ -290,12 +338,69 @@ fn local_group(name: &str) -> Option<Vec<u64>> {
     (found != 0).then_some(sid)
 }
 
-/// The account's own access, asked a second time for the mark (see the top).
-unsafe fn restricted() -> Result<Open> {
+/// Close one running program to the mark, and the access it holds: whether it is
+/// one of the account's. An agent's command, which carries the mark, is left.
+unsafe fn close_program(program: HANDLE, user: PSID) -> Result<bool> {
+    let mut held: HANDLE = null_mut();
+    ok(OpenProcessToken(program, TOKEN_QUERY | READ_CONTROL | WRITE_DAC, &mut held))?;
+    let held = Open(held);
+    let who = about(held.0, TokenUser)?;
+    let marks = about(held.0, TokenRestrictedSids)?;
+    let marks = &*(marks.as_ptr() as *const TOKEN_GROUPS);
+    let marks = std::slice::from_raw_parts(marks.Groups.as_ptr(), marks.GroupCount as usize);
+    if EqualSid((*(who.as_ptr() as *const TOKEN_USER)).User.Sid, user) == 0 || marks.iter().any(|m| EqualSid(m.Sid, psid(&MARK)) != 0) {
+        return Ok(false);
+    }
+    refuse(held.0, SE_KERNEL_OBJECT, HELD, 0)?;
+    refuse(program, SE_KERNEL_OBJECT, RUNNING, 0)?;
+    Ok(true)
+}
+
+/// The same for every program that is running, and for its threads. One that this app may not open, a command cannot either.
+unsafe fn close_programs(user: PSID) -> Result<()> {
+    let all = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS | TH32CS_SNAPTHREAD, 0);
+    if all == INVALID_HANDLE_VALUE {
+        return Err(Error::last_os_error());
+    }
+    let all = Open(all);
+    let mut closed = HashSet::new();
+    let mut p: PROCESSENTRY32W = std::mem::zeroed();
+    p.dwSize = size_of::<PROCESSENTRY32W>() as u32;
+    let mut more = Process32FirstW(all.0, &mut p);
+    while more != 0 {
+        let program = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | READ_CONTROL | WRITE_DAC, 0, p.th32ProcessID);
+        if !program.is_null() && close_program(Open(program).0, user).unwrap_or(false) {
+            closed.insert(p.th32ProcessID);
+        }
+        more = Process32NextW(all.0, &mut p);
+    }
+    let mut t: THREADENTRY32 = std::mem::zeroed();
+    t.dwSize = size_of::<THREADENTRY32>() as u32;
+    let mut more = Thread32First(all.0, &mut t);
+    while more != 0 {
+        if closed.contains(&t.th32OwnerProcessID) {
+            let thread = OpenThread(READ_CONTROL | WRITE_DAC, 0, t.th32ThreadID);
+            if !thread.is_null() {
+                let _ = refuse(Open(thread).0, SE_KERNEL_OBJECT, RUNNING, 0);
+            }
+        }
+        more = Thread32Next(all.0, &mut t);
+    }
+    Ok(())
+}
+
+/// This program's own access, and the account it is of.
+unsafe fn own() -> Result<(Open, Vec<u64>)> {
     let mut mine: HANDLE = null_mut();
     ok(OpenProcessToken(GetCurrentProcess(), TOKEN_ALL_ACCESS, &mut mine))?;
     let mine = Open(mine);
     let user = about(mine.0, TokenUser)?;
+    Ok((mine, user))
+}
+
+/// The account's own access, asked a second time for the mark (see the top).
+unsafe fn restricted() -> Result<Open> {
+    let (mine, user) = own()?;
     let user = (*(user.as_ptr() as *const TOKEN_USER)).User.Sid;
     let groups = about(mine.0, TokenGroups)?;
     let groups = &*(groups.as_ptr() as *const TOKEN_GROUPS);
@@ -312,6 +417,13 @@ unsafe fn restricted() -> Result<Open> {
     let new = Open(new);
     let owner = TOKEN_OWNER { Owner: user };
     ok(SetTokenInformation(new.0, TokenOwner, (&owner as *const TOKEN_OWNER).cast(), size_of::<TOKEN_OWNER>() as u32))?;
+    // What it makes is its own, which for an administrator would be the administrators' alone.
+    let entries = [entry(user, GRANT_ACCESS, GENERIC_ALL, 0), entry(psid(&SYSTEM), GRANT_ACCESS, GENERIC_ALL, 0)];
+    let mut list = TOKEN_DEFAULT_DACL { DefaultDacl: null_mut() };
+    no_error(SetEntriesInAclW(entries.len() as u32, entries.as_ptr(), null(), &mut list.DefaultDacl))?;
+    let set = [mine.0, new.0].map(|t| ok(SetTokenInformation(t, TokenDefaultDacl, (&list as *const TOKEN_DEFAULT_DACL).cast(), size_of::<TOKEN_DEFAULT_DACL>() as u32)));
+    LocalFree(list.DefaultDacl as _);
+    set.into_iter().collect::<Result<()>>()?;
     // Started by an administrator, it would still be trusted as one.
     let trust = about(new.0, TokenIntegrityLevel)?;
     let trust = &*((*(trust.as_ptr() as *const TOKEN_MANDATORY_LABEL)).Label.Sid as *const Sid<1>);
@@ -344,42 +456,99 @@ fn quoted(arg: &OsStr, line: &mut Vec<u16>) {
     line.push(b'"'.into());
 }
 
-/// Close the places, and run `command` with the restricted access until it ends.
+/// Whether only the account's own sign-in has the drive a folder is on: a network folder, or a letter given to a folder.
+fn only_here(folder: &Path) -> bool {
+    let letter = match folder.components().next() {
+        Some(Component::Prefix(p)) => match p.kind() {
+            Prefix::Disk(l) | Prefix::VerbatimDisk(l) => l,
+            _ => return true,
+        },
+        _ => return false,
+    };
+    let mut leads_to = [0u16; 512];
+    let drive = [u16::from(letter), u16::from(b':'), 0];
+    let root = [u16::from(letter), u16::from(b':'), u16::from(b'\\'), 0];
+    let known = unsafe { QueryDosDeviceW(drive.as_ptr(), leads_to.as_mut_ptr(), leads_to.len() as u32) };
+    // 4: a drive of another computer's.
+    known == 0 || String::from_utf16_lossy(&leads_to).starts_with(r"\??\") || unsafe { GetDriveTypeW(root.as_ptr()) } == 4
+}
+
+/// Start another copy of the app with this one's input and outputs.
+fn with_ours() -> STARTUPINFOW {
+    let mut start: STARTUPINFOW = unsafe { std::mem::zeroed() };
+    start.cb = size_of::<STARTUPINFOW>() as u32;
+    start.dwFlags = STARTF_USESTDHANDLES;
+    [start.hStdInput, start.hStdOutput, start.hStdError] = [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE].map(|h| unsafe { GetStdHandle(h) });
+    start
+}
+unsafe fn how_it_ended(process: &Open) -> Result<i32> {
+    let mut code = 0;
+    ok(GetExitCodeProcess(process.0, &mut code))?;
+    Ok(code as i32)
+}
+
+/// Close the places and the programs, and run `command` in a sign-in of its own until it ends.
 fn stage_one(places: &Places, most: usize, command: &[OsString]) -> Result<i32> {
+    let here = std::env::current_dir()?;
+    if only_here(&here) {
+        return Err(Error::other("This folder is on a network drive or on a drive letter given to a folder, which the sandbox cannot reach."));
+    }
     let _held = places.close(most)?;
     let me = std::env::current_exe()?;
-    let mut line = Vec::new();
-    for a in [me.as_os_str(), OsStr::new(STAGE_TWO)].into_iter().chain(command.iter().map(|a| a.as_os_str())) {
-        quoted(a, &mut line);
-    }
+    let (mut line, mut waiting) = (Vec::new(), Vec::new());
+    [me.as_os_str(), OsStr::new(STAGE_OWN)].iter().for_each(|a| quoted(a, &mut line));
     line.push(0);
+    command.iter().for_each(|a| quoted(a, &mut waiting));
+    std::env::set_var(LINE, OsString::from_wide(&waiting));
     unsafe {
-        let token = restricted()?;
+        let (_, user) = own()?;
+        let user = (*(user.as_ptr() as *const TOKEN_USER)).User.Sid;
         let job = Open(CreateJobObjectW(null(), null()));
         let mut limits: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
         limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
         ok(SetInformationJobObject(job.0, JobObjectExtendedLimitInformation, (&limits as *const JOBOBJECT_EXTENDED_LIMIT_INFORMATION).cast(), size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32))?;
-        let mut start: STARTUPINFOW = std::mem::zeroed();
-        start.cb = size_of::<STARTUPINFOW>() as u32;
-        start.dwFlags = STARTF_USESTDHANDLES;
-        (start.hStdInput, start.hStdOutput, start.hStdError) = (GetStdHandle(STD_INPUT_HANDLE), GetStdHandle(STD_OUTPUT_HANDLE), GetStdHandle(STD_ERROR_HANDLE));
         let mut made: PROCESS_INFORMATION = std::mem::zeroed();
-        ok(CreateProcessAsUserW(token.0, wide(me.as_os_str()).as_ptr(), line.as_mut_ptr(), null(), null(), 1, CREATE_SUSPENDED | CREATE_NO_WINDOW, null(), null(), &start, &mut made))?;
+        // The name is for other computers only, where there is no such account; on this one it stays this account.
+        let name = wide(OsStr::new("agent"));
+        ok(CreateProcessWithLogonW(
+            name.as_ptr(), name.as_ptr(), name.as_ptr(), LOGON_NETCREDENTIALS_ONLY, wide(me.as_os_str()).as_ptr(), line.as_mut_ptr(), CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT, GetEnvironmentStringsW() as *const c_void,
+            wide(here.as_os_str()).as_ptr(), &with_ours(), &mut made,
+        ))?;
         let (process, thread) = (Open(made.hProcess), Open(made.hThread));
-        if let Err(e) = ok(AssignProcessToJobObject(job.0, process.0)) {
+        // Closed before it does anything: it holds the account's whole access.
+        let ready = ok(AssignProcessToJobObject(job.0, process.0)).and_then(|_| close_program(GetCurrentProcess(), user)).and_then(|_| close_program(process.0, user)).and_then(|_| close_programs(user));
+        if let Err(e) = ready {
             TerminateProcess(process.0, NOT_RUN as u32);
             return Err(e);
         }
         ResumeThread(thread.0);
-        WaitForSingleObject(process.0, INFINITE);
-        let mut code = 0;
-        ok(GetExitCodeProcess(process.0, &mut code))?;
-        Ok(code as i32)
+        while WaitForSingleObject(process.0, A_WHILE) == WAIT_TIMEOUT {
+            let _ = close_programs(user);
+        }
+        how_it_ended(&process)
     }
 }
 
-/// Close every place, all of it, and try the sandbox on two files made for it:
-/// 0 when a command in it reads the one and not the other.
+/// In the sign-in of its own: run the command with the restricted access until it ends.
+fn stage_own() -> Result<i32> {
+    let command = std::env::var_os(LINE).ok_or_else(|| Error::other("no command was given"))?;
+    std::env::remove_var(LINE);
+    let me = std::env::current_exe()?;
+    let mut line = Vec::new();
+    [me.as_os_str(), OsStr::new(STAGE_TWO)].iter().for_each(|a| quoted(a, &mut line));
+    line.push(b' '.into());
+    line.extend(command.encode_wide().chain(Some(0)));
+    unsafe {
+        let token = restricted()?;
+        let mut made: PROCESS_INFORMATION = std::mem::zeroed();
+        ok(CreateProcessAsUserW(token.0, wide(me.as_os_str()).as_ptr(), line.as_mut_ptr(), null(), null(), 1, CREATE_NO_WINDOW, null(), null(), &with_ours(), &mut made))?;
+        let (process, _thread) = (Open(made.hProcess), Open(made.hThread));
+        WaitForSingleObject(process.0, INFINITE);
+        how_it_ended(&process)
+    }
+}
+
+/// Close every place, all of it, and try the sandbox from inside on two files made for it: 0 when it holds.
 fn prepare(mut places: Places) -> Result<i32> {
     let folder = std::env::temp_dir().join(format!("hashcortx-try-{}", std::process::id()));
     let tried = (|| {
@@ -388,12 +557,38 @@ fn prepare(mut places: Places) -> Result<i32> {
         std::fs::write(folder.join("closed").join("in.txt"), "closed")?;
         std::env::set_current_dir(&folder)?;
         places.private.push(folder.join("closed"));
-        let line = "type open.txt >nul && (type closed\\in.txt >nul 2>&1 && exit 5 || exit 7) || exit 6";
-        stage_one(&places, usize::MAX, &["cmd", "/d", "/c", line].map(OsString::from))
+        stage_one(&places, usize::MAX, &[std::env::current_exe()?.into_os_string(), TRY.into(), std::process::id().to_string().into()])
     })();
     let _ = std::env::set_current_dir(std::env::temp_dir());
     let _ = std::fs::remove_dir_all(&folder);
-    tried.map(|code| if code == 7 { 0 } else { NOT_RUN })
+    match tried? {
+        IT_HOLDS => Ok(0),
+        n => Err(Error::other(format!("The sandbox was tried on this computer and does not hold ({n:#x})."))),
+    }
+}
+
+const IT_HOLDS: i32 = 77;
+/// Inside, for `prepare`: the number of the first thing that is not as it has to be, or `IT_HOLDS`.
+fn try_it(outside: u32) -> i32 {
+    if std::fs::read("open.txt").is_err() {
+        return 1;
+    }
+    if std::fs::write("made.txt", "made").is_err() {
+        return 2;
+    }
+    if std::fs::read(r"closed\in.txt").is_ok() {
+        return 3;
+    }
+    unsafe {
+        if !OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, outside).is_null() {
+            return 4;
+        }
+        let (mut n, mut list): (u32, *mut *mut CREDENTIALW) = (0, null_mut());
+        if CredEnumerateW(null(), 0, &mut n, &mut list) != 0 || Error::last_os_error().raw_os_error() != Some(ERROR_NO_SUCH_LOGON_SESSION as i32) {
+            return 5;
+        }
+    }
+    IT_HOLDS
 }
 
 /// Inside: start the command, and end as it ends.
@@ -410,7 +605,9 @@ pub fn mode(places: impl FnOnce() -> Places) -> Option<i32> {
     let ended = match first.to_str()? {
         PREPARE => prepare(places()).map_err(|e| e.to_string()),
         STAGE_ONE => stage_one(&places(), A_LOOK, rest).map_err(|e| format!("The sandbox could not be made, so the command was not run. {e}")),
+        STAGE_OWN => stage_own().map_err(|e| format!("The sandbox could not be made, so the command was not run. {e}")),
         STAGE_TWO => stage_two(rest).map_err(|e| e.to_string()),
+        TRY => Ok(try_it(rest.first().and_then(|n| n.to_str()?.parse().ok()).unwrap_or(0))),
         _ => return None,
     };
     Some(ended.unwrap_or_else(|why| {
