@@ -233,6 +233,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **A sentence in a chat answer is credited to the page that says it.** A web
+  search counted as one source, whose number opened its first result,
+  whichever result said the sentence. Each result that is cited now has a
+  number of its own, and a page the agent read comes before the search that
+  found it.
 - **The app always appears after the opening screen.** On a slow computer the
   window could stay empty, with only the bar at the top, until HashCortX was
   started again. This could happen on macOS, Windows and Linux.

@@ -16,7 +16,8 @@
 //   · the sources: each search and each page read, with a short preview;
 //   · once the answer is in: which of its sentences each source backs,
 //     numbered in the order first cited, a sentence holding a detail
-//     nothing read gives marked instead; each part at a glance with the
+//     nothing read gives marked instead; a sentence is credited to the
+//     page, or the one result of a search, that gives most of its words; each part at a glance with the
 //     sentence that answers it; how many sentences came from what was
 //     read; what is not confirmed. What the sources were matched on is
 //     dropped then, so the reply keeps only what it shows.
@@ -85,10 +86,10 @@
     let source = null;
     if (SEARCHES[name]) {
       const list = Array.isArray(data.results) ? data.results : Array.isArray(data.papers) ? data.papers : [];
-      const top = list[0] || {};
-      const text = list.map((r) => [r.title, r.snippet || r.abstract].filter(Boolean).join('. ')).join('\n');
+      const results = list.map((r) => ({ url: webUrl(r.url), site: hostOf(r.url), title: cut(r.title, 90), excerpt: cut(r.snippet || r.abstract, EXCERPT), text: [r.title, r.snippet || r.abstract].filter(Boolean).join('. ').slice(0, MATCH) }));
+      const text = results.map((r) => r.text).join('\n');
       if (!text.trim()) return m;
-      source = { kind: 'search', label: `${SEARCHES[name]}${p.query ? ` · ${p.query}` : ''}`, url: webUrl(top.url), site: hostOf(top.url), title: cut(top.title, 90), excerpt: cut(top.snippet || top.abstract, EXCERPT), text: text.slice(0, MATCH) };
+      source = { kind: 'search', label: `${SEARCHES[name]}${p.query ? ` · ${p.query}` : ''}`, ...results[0], text: text.slice(0, MATCH), results };
     } else if (name === 'fetch_url' && typeof data.text === 'string' && data.text.trim()) {
       const site = hostOf(data.url || p.url);
       source = { kind: 'page', label: site, url: webUrl(data.url || p.url), site, title: cut(data.text.split(/(?<=[.!?])\s|\s-\s/)[0], 90), excerpt: cut(data.text, EXCERPT), text: data.text.slice(0, MATCH) };
@@ -203,6 +204,29 @@
   }
 
   /**
+   * The source a sentence comes from: of the pages read and the results
+   * searched, the one that gives most of its words, a page before a result
+   * that gives as many. Words spread over several results are credited to the
+   * one that gives most of them. A search stands for its first result; any
+   * other result that is cited becomes a source of its own, so its number
+   * opens the page that says it. null when nothing read covers the sentence.
+   */
+  function sourceOf(m, sentence) {
+    const F = window.HCChatFinish, share = (text) => (F && F.share ? F.share(text, sentence) : 0);
+    const read = m.sources.filter((s) => s.text), most = (list) => list.reduce((a, c) => (c.share > (a ? a.share : 0) ? c : a), null);
+    const each = [...read.filter((s) => !s.results).map((s) => ({ s, text: s.text })), ...read.filter((s) => s.results).flatMap((s) => s.results.map((r) => ({ s, r, text: r.text })))]
+      .map((c) => ({ ...c, share: share(c.text) }));
+    const best = most(each.filter((c) => covers(c.text, sentence))) || most(each.filter((c) => c.r && covers(c.s.text, sentence)));
+    if (!best) return null;
+    const { s, r } = best;
+    if (!r || r === s.results[0]) return s;
+    const same = r.url && m.sources.find((x) => x.url === r.url);
+    if (same) return same;
+    if (!r.own) { r.own = { kind: 'search', label: r.site || s.label, url: r.url, site: r.site, title: r.title, excerpt: r.excerpt }; m.sources.push(r.own); }
+    return r.own;
+  }
+
+  /**
    * The answer is in. `o`: unsourced (the details nothing read gives, as
    * js/code/facts.js lists them), ended (when), checked (the answer went
    * through the finishing checks).
@@ -217,7 +241,7 @@
       const words = s.split(/\s+/);
       const tail = words.slice(-4).join(' ');
       if (unsourced.some((d) => s.includes(d))) { m.chips.push({ tail, n: '?', warn: true }); chipOf.set(s, '?'); continue; }
-      const source = m.sources.find((src) => src.text && covers(src.text, s));
+      const source = sourceOf(m, s);
       if (!source) continue;
       if (!source.n) source.n = next++;
       m.chips.push({ tail, n: source.n, warn: false });
@@ -230,7 +254,7 @@
     }).filter((g) => g.answer);
     m.grounding = m.sources.length && sentences.length ? { sourced: m.chips.filter((c) => !c.warn).length, total: sentences.length } : null;
     m.caution = unsourced;
-    for (const s of m.sources) delete s.text;
+    for (const s of m.sources) { delete s.text; delete s.results; }
     m.pending = null;
     m.done = true;
     m.took = Number.isFinite(o.ended) ? Math.max(0, o.ended - m.startedAt) : m.took;

@@ -131,6 +131,34 @@ console.log('\nA source cited twice keeps its number:');
   ok('two sentences from the first source, one from the second: 1, 1, 2', json(t.chips.map((c) => c.n)) === '[1,1,2]', json(t.chips));
 }
 
+console.log('\nA sentence is credited to the page that says it:');
+{
+  const TWO = { results: [
+    { title: 'Buying a used bicycle', snippet: 'Ask the seller for a receipt and check the frame number before paying.', url: 'https://workshop.example/used' },
+    { title: 'How long a battery lasts', snippet: 'Most batteries keep about eighty percent of their range after five hundred full charges.', url: 'https://battery.example/life' },
+  ] };
+  const SAYS = 'Check the frame number before paying the seller. Most batteries keep eighty percent of their range after five hundred charges.';
+  const searched = (more = () => {}) => { const x = V.start('What should I check?', 0); V.toolCall(x, 'web_search', { query: 'used bicycle' }); V.toolResult(x, 'web_search', TWO); more(x); return x; };
+  const cited = (x) => json(x.chips.map((c) => (x.sources.find((s) => s.n === c.n) || {}).url));
+  const t = searched(); V.finish(t, SAYS, { ended: 1 });
+  ok('each result of one search that is cited has a number of its own, which opens its own page', json(t.chips.map((c) => c.n)) === '[1,2]' && cited(t) === json(['https://workshop.example/used', 'https://battery.example/life']), json(t.sources));
+  ok('...with its own site and title', t.sources[1].site === 'battery.example' && t.sources[1].title === 'How long a battery lasts' && /eighty percent/.test(t.sources[1].excerpt), json(t.sources[1]));
+  ok('...and what it was matched on is not kept, nor the results nobody cited', t.sources.length === 2 && t.sources.every((s) => !('text' in s) && !('results' in s)) && json(JSON.parse(json(t))) === json(t), json(t.sources));
+  const again = searched(); V.finish(again, `${SAYS} After five hundred full charges most batteries keep eighty percent of their range.`, { ended: 1 });
+  ok('a result cited twice keeps its number', json(again.chips.map((c) => c.n)) === '[1,2,2]' && again.sources.length === 2, json(again.chips));
+  const page = searched((x) => { V.toolCall(x, 'fetch_url', { url: 'https://battery.example/life' }); V.toolResult(x, 'fetch_url', { url: 'https://battery.example/life', text: 'How long a battery lasts. Most batteries keep about eighty percent of their range after five hundred full charges. Store them half full.' }); });
+  V.finish(page, SAYS, { ended: 1 });
+  ok('a page that was read is cited before the search that found it', page.sources.length === 2 && page.sources[1].kind === 'page' && json(page.chips.map((c) => c.n)) === '[1,2]' && cited(page) === json(['https://workshop.example/used', 'https://battery.example/life']), json(page.sources));
+  const near = V.start('x', 0);
+  for (const [url, text] of [['https://a.example/', 'Batteries keep their range for years when stored half full, says the maker.'], ['https://b.example/', 'Batteries keep eighty percent of their range after five hundred charges.']]) { V.toolCall(near, 'fetch_url', { url }); V.toolResult(near, 'fetch_url', { url, text }); }
+  V.finish(near, 'Batteries keep eighty percent of their range after five hundred charges.', { ended: 1 });
+  ok('of two pages, the one that says more of it', cited(near) === json(['https://b.example/']), json(near.sources));
+  const over = searched(); V.finish(over, 'Check the frame number, the receipt and how long the battery keeps its range.', { ended: 1 });
+  ok('words spread over two results: the one that gives most of them', cited(over) === json(['https://workshop.example/used']), json(over.chips));
+  const none = searched(); V.finish(none, 'It is up to you. The moon rises in the east tonight.', { ended: 1 });
+  ok('a sentence nothing read says is credited to nothing', none.chips.length === 0 && none.sources.every((s) => !s.n), json(none.chips));
+}
+
 console.log('\nWhat counts as a sentence:');
 {
   const S = (t) => json(V.sentencesOf?.(t));

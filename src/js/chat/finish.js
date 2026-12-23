@@ -43,12 +43,18 @@
    * (every word, exactly) does not allow for.
    */
   function covers(reply, ask) {
-    const want = [...new Set(wordsOf(ask).map(keyOf))];
-    if (!want.length) return true;
-    const said = wordsOf(reply);
-    const hits = want.filter((k) => said.some((w) => w.startsWith(k))).length;
-    return want.length <= 2 ? hits === want.length : hits >= Math.ceil(want.length * 0.6);
+    const { want, hits } = given(reply, ask);
+    if (!want) return true;
+    return want <= 2 ? hits === want : hits >= Math.ceil(want * 0.6);
   }
+  /** An ask's words, each once, and how many of them a text gives. */
+  function given(text, ask) {
+    const want = [...new Set(wordsOf(ask).map(keyOf))];
+    const said = want.length ? wordsOf(text) : [];
+    return { want: want.length, hits: want.filter((k) => said.some((w) => w.startsWith(k))).length };
+  }
+  /** How much of an ask's words a text gives, 0 to 1: which of two texts that both cover it says more of it. */
+  const share = (text, ask) => { const { want, hits } = given(text, ask); return want ? hits / want : 0; };
 
   /** An answer's words outside its code blocks. */
   const proseOf = (reply) => {
@@ -214,5 +220,5 @@
     return lines.join(' ');
   }
 
-  window.HCChatFinish = { ASKS_STEP, FACTS_STEP, GRADED_STEP, covers, citesIn, unreadCites, unsourcedIn, gradesOf, checks, leftLine };
+  window.HCChatFinish = { ASKS_STEP, FACTS_STEP, GRADED_STEP, covers, share, citesIn, unreadCites, unsourcedIn, gradesOf, checks, leftLine };
 })();
