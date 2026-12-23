@@ -201,7 +201,7 @@ pub async fn browser_act(app: tauri::AppHandle, run: String, step: Value) -> Res
             let site = checked["tab"].as_u64().and_then(|t| browser.slot.tab_host(t)).unwrap_or_default();
             let _ = super::audit::audit_log_append("browser-allow-once".into(), action.into(), format!("{site} control {}", checked["control"]));
         }
-        browser.slot.act(&run, checked)
+        browser.slot.act(&run, checked).map(|r| steps::only_listed(r, &list))
     })
     .await
 }

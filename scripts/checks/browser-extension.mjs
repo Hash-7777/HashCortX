@@ -103,6 +103,50 @@ ok('...and so does one showing a check in a frame', P.stopReason() === 'check');
 page = { inputs: [], frames: [], text: 'Orders for May. Search orders.' };
 ok('an ordinary page does not stop the work', P.stopReason() === '');
 
+console.log('\nA listed site can send a tab on to one that is not listed, and that page is not read:');
+{
+  // The background as it is, with a stand-in for Chrome and for the app: `goesTo` is where a page ends up.
+  const drive = async (steps, goesTo, allowed = () => true) => {
+    const tabs = new Map(), got = [], read = []; let hear = null, next = 0;
+    const on = { addListener() {}, removeListener() {} };
+    const say = (m, more) => setTimeout(() => hear({ req: m.req, ok: true, ...more }), 0);
+    const chrome = {
+      runtime: { id: 'x', onMessage: on, onStartup: on, onInstalled: on, sendMessage() {}, connectNative: () => ({
+        onMessage: { addListener: (f) => { hear = f; } }, onDisconnect: on, disconnect() {},
+        postMessage(m) {
+          if (m.type === 'hello') say(m, { sites: [{ host: 'shop.example', read: true, type: true, press: true }] });
+          if (m.type === 'poll' && steps.length) say(m, { step: { id: ++next, do: steps.shift() } });
+          if (m.type === 'result') { got.push(m.result); say(m, {}); }
+        } }) },
+      alarms: { create() {}, onAlarm: on },
+      tabs: { onRemoved: on, onUpdated: on, group: async () => 1,
+        create: async ({ url }) => { const t = { id: tabs.size + 10, url: goesTo(url), status: 'complete' }; tabs.set(t.id, t); return { ...t, url }; },
+        update: async (id, { url }) => { if (url) tabs.get(id).url = goesTo(url); }, get: async (id) => ({ ...tabs.get(id) }) },
+      tabGroups: { update: async () => {} }, permissions: { contains: async (o) => allowed(o) },
+      scripting: { executeScript: async ({ target, func }) => {
+        const t = tabs.get(target.tabId); if (func) read.push(t.url);
+        if (/\.type\(/.test(String(func))) { t.url = goesTo('typed:' + t.url); return [{ result: { ok: true } }]; }
+        return [{ result: { ok: true, text: `words of ${t.url}` } }];
+      } },
+    };
+    const box = { console, URL, chrome, setTimeout: (f, ms) => setTimeout(f, Math.min(ms, 5)), clearTimeout, Date: { now: () => 1e12 } };
+    box.globalThis = box; vm.createContext(box); vm.runInContext(code['sites.js'], box);
+    vm.runInContext(code['background.js'].replace(/^import .*$/m, ''), box);
+    const want = steps.length; for (let i = 0; i < 400 && got.length < want; i++) await new Promise((r) => setTimeout(r, 5));
+    return { got, read };
+  };
+  const stays = await drive([{ action: 'open', url: 'https://shop.example/a' }, { action: 'read', tab: 1 }], (u) => u);
+  ok('a page that stays on its site is read', stays.got.length === 2 && stays.got.every((r) => r.ok && r.text === 'words of https://shop.example/a'), json(stays.got));
+  const away = (u) => 'https://other.example/';
+  const opened = await drive([{ action: 'open', url: 'https://shop.example/a' }, { action: 'read', tab: 1 }], away);
+  ok('opened and sent on: nothing is run in that page, though Chrome would let it', opened.read.length === 0 && opened.got.every((r) => r.ok === false && r.text === undefined) && /not on the list/.test(opened.got[0].error), json(opened));
+  const went = await drive([{ action: 'open', url: 'https://shop.example/a' }, { action: 'go', tab: 1, url: 'https://shop.example/b' }], (u) => (/\/b$/.test(u) ? away() : u));
+  ok('the same for a tab taken to another page', went.got[0].ok === true && went.got[1].ok === false && !went.read.some((u) => /other/.test(u)), json(went));
+  const typed = await drive([{ action: 'open', url: 'https://shop.example/a' }, { action: 'type', tab: 1, control: 1, text: 'x' }], (u) => (u.startsWith('typed:') ? away() : u));
+  ok('and for a page that moves on when it is typed into', typed.got[1].typed === true && typed.got[1].text === undefined && !typed.read.some((u) => /other/.test(u)), json(typed));
+  ok('nor is one Chrome has not let the extension into', (await drive([{ action: 'open', url: 'https://shop.example/a' }], (u) => u, () => false)).read.length === 0);
+}
+
 console.log('\nWhere it is wired:');
 ok('it is part of npm run check', /npm run check:browser-extension\b/.test(readFileSync(join(root, 'package.json'), 'utf8')));
 ok('the emoji check reads the extension too', /const ROOTS = \[[^\]]*'extension'/.test(readFileSync(join(here, 'no-emoji.mjs'), 'utf8')));

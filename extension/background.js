@@ -203,6 +203,17 @@ async function finish() {
 
 const reading = (tab) => inPage(tab, () => globalThis.__hashcortxPage.read());
 
+const MOVED = 'The page moved to a site that is not on the list, so it was not read.';
+/** Whether the page a tab is on now may be read: a listed site can send it on to another. */
+const mayRead = async (tab) => S.allows(tab.url || '', 'read', sites) && granted(tab.url || '');
+
+/** The page a tab came to, read when it may be. */
+async function landed(n, step) {
+  const tab = await tabOf(n);
+  if (!(await mayRead(tab))) return { ok: false, tab: Number(n), url: tab.url, error: MOVED };
+  return withTab(tab, n, step, () => reading(tab));
+}
+
 async function withTab(tab, n, step, act) {
   count += 1;
   await mark(tab, describe[step.action]?.(step) || 'Working');
@@ -229,7 +240,7 @@ async function run(step) {
       tabs.set(n, tab.id);
       await intoGroup(tab.id);
       await loaded(tab.id);
-      return withTab(await tabOf(n), n, step, () => reading(tab));
+      return landed(n, step);
     }
     case 'go': {
       await check(step.url, 'read');
@@ -238,7 +249,7 @@ async function run(step) {
       await chrome.tabs.update(tab.id, { url: step.url });
       await sleep(300);
       await loaded(tab.id);
-      return withTab(await tabOf(step.tab), step.tab, step, () => reading(tab));
+      return landed(step.tab, step);
     }
     case 'read':
     case 'scroll': {
@@ -252,7 +263,8 @@ async function run(step) {
       return withTab(tab, step.tab, step, async () => {
         const did = await inPage(tab, (n, text) => globalThis.__hashcortxPage.type(n, text).catch((e) => ({ ok: false, error: String(e.message || e) })), [step.control, step.text]);
         if (!did?.ok) return did;
-        return { ...(await reading(tab)), typed: true };
+        const now = await chrome.tabs.get(tab.id);
+        return (await mayRead(now)) ? { ...(await reading(now)), typed: true } : { ok: true, typed: true, error: MOVED };
       });
     }
     case 'press': {
@@ -265,9 +277,7 @@ async function run(step) {
         await sleep(600);
         await loaded(tab.id);
         const now = await chrome.tabs.get(tab.id);
-        if (now.url !== before && !(S.allows(now.url || '', 'read', sites) && (await granted(now.url || '')))) {
-          return { ok: true, pressed: true, error: 'The page moved to a site that is not on the list, so it was not read.' };
-        }
+        if (!(await mayRead(now))) return { ok: true, pressed: true, error: MOVED };
         if (now.url !== before) await mark(now, 'Reading the new page');
         return { ...(await reading(now)), pressed: true };
       });
