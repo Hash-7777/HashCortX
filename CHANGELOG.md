@@ -66,6 +66,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   no network, and in Auto the project's own tests run without asking, with
   the network closed. Without bubblewrap the question for a command says so,
   and what to install.
+- **A sandbox around HashGentic's commands on Windows.** With nothing to
+  install, every command the agent runs is kept out of your keys, saved
+  passwords, browser data, shell start-up files and the app's own data, and
+  cannot add a program that starts by itself. What it leaves running ends with
+  it. Windows cannot close the network for it, so the project's tests still ask
+  first there. A tool that uses Windows' own secure connections, such as cargo
+  or .NET, cannot download from inside it: the app then asks you about that one
+  command outside the sandbox, each time.
 - **HashGentic's commands are kept away from terminals held open by tmux**, on
   macOS and Linux.
 - **AI/ML API, a cloud provider with one key for the models of many labs.**

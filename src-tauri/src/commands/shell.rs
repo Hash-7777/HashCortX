@@ -172,9 +172,22 @@ pub struct PlatformInfo {
     pub separator: String,
     /// A command line that prints the home directory.
     pub home_probe: String,
-    /// Whether an agent's command runs in a system sandbox here, which can also
-    /// close its network (security/agent_sandbox.rs).
+}
+
+/// What the system's sandbox does here for an agent's command (security/agent_sandbox.rs).
+#[derive(Serialize)]
+pub struct Fence {
+    /// Whether the command runs in one.
     pub fenced: bool,
+    /// Whether its network can be closed as well.
+    pub offline: bool,
+}
+
+/// Whether the sandbox works here, which is tried the first time it is asked:
+/// on Windows that can take seconds, so it is asked apart from the rest.
+#[tauri::command]
+pub async fn shell_fence() -> Result<Fence, String> {
+    super::off_main(|| Ok(Fence { fenced: agent_sandbox::fences(), offline: agent_sandbox::closes_network() })).await
 }
 
 #[tauri::command]
@@ -185,7 +198,6 @@ pub fn shell_platform() -> PlatformInfo {
         shell: shell.to_string(),
         separator: std::path::MAIN_SEPARATOR.to_string(),
         home_probe: HOME_PROBE.to_string(),
-        fenced: agent_sandbox::fences(),
     }
 }
 
@@ -249,6 +261,8 @@ fn prepare(command: &str, args: &[String], cwd: &Option<String>, caller: Caller)
         Caller::AgentOffline => agent_sandbox::command_offline(command)?,
         // A commit the person agreed to, with their own git setup (git_commit.rs).
         Caller::Signed => Command::new(command),
+        // Asked about on its own, after the sandbox could not carry it out.
+        Caller::AgentOutside => Command::new(command),
     };
     cmd.args(args);
     if let Some(dir) = cwd.as_ref().or(opened.as_ref()) {
@@ -271,7 +285,7 @@ fn prepare(command: &str, args: &[String], cwd: &Option<String>, caller: Caller)
         // wherever they like; it is their terminal.
         match caller {
             Caller::Person => crate::commands::fs::guard_path(dir),
-            Caller::Agent | Caller::AgentOffline | Caller::Signed => crate::commands::fs::guard_agent_path(dir),
+            _ => crate::commands::fs::guard_agent_path(dir),
         }
         .map_err(|why| format!("Working directory refused: {why}"))?;
         cmd.current_dir(dir);
@@ -355,6 +369,10 @@ enum Caller {
     /// because it can only read the project or run its own checks: the same,
     /// and the network closed. Refused where it cannot be closed.
     AgentOffline,
+    /// The agent, on Windows, for a command that needs one of Windows' own
+    /// secure connections, which its sandbox cannot make, once the person has
+    /// agreed to this one command outside it: the agent's other limits hold.
+    AgentOutside,
     /// A commit the person agreed to (commands/git_commit.rs): no sandbox, so
     /// it is signed as their other commits are, but in the open project only
     /// and without the settings named like a secret, as the agent's are.
@@ -363,7 +381,7 @@ enum Caller {
 
 impl Caller {
     fn is_agent(self) -> bool {
-        matches!(self, Caller::Agent | Caller::AgentOffline | Caller::Signed)
+        self != Caller::Person
     }
 
     /// The start-up places to look at again once the command has ended, for one
@@ -698,6 +716,16 @@ pub async fn shell_run_line_stream(
     super::off_main(move || run_stream_blocking(shell.to_string(), args, cwd, timeout_ms, None, Caller::Person, on_chunk)).await
 }
 
+/// How an agent's command runs: with its network closed, outside the sandbox
+/// (only on Windows, only when that was asked), or as every other.
+fn agent_caller(offline: Option<bool>, outside: Option<bool>) -> Caller {
+    match (offline, outside) {
+        (Some(true), _) => Caller::AgentOffline,
+        (_, Some(true)) if cfg!(windows) => Caller::AgentOutside,
+        _ => Caller::Agent,
+    }
+}
+
 // The commands run on a worker thread (see `off_main`); the work itself is
 // below, as ordinary blocking functions.
 //
@@ -712,8 +740,9 @@ pub async fn shell_run(
     timeout_ms: Option<u64>,
     cancel_key: Option<String>,
     offline: Option<bool>,
+    outside: Option<bool>,
 ) -> Result<ShellOutput, String> {
-    let caller = if offline == Some(true) { Caller::AgentOffline } else { Caller::Agent };
+    let caller = agent_caller(offline, outside);
     super::off_main(move || run_blocking(command, args, cwd, timeout_ms, cancel_key, caller)).await
 }
 
@@ -725,9 +754,10 @@ pub async fn shell_run_stream(
     timeout_ms: Option<u64>,
     cancel_key: Option<String>,
     offline: Option<bool>,
+    outside: Option<bool>,
     on_chunk: Channel<StreamChunk>,
 ) -> Result<(), String> {
-    let caller = if offline == Some(true) { Caller::AgentOffline } else { Caller::Agent };
+    let caller = agent_caller(offline, outside);
     super::off_main(move || run_stream_blocking(command, args, cwd, timeout_ms, cancel_key, caller, on_chunk)).await
 }
 
@@ -739,7 +769,7 @@ fn run_blocking(
     cancel_key: Option<String>,
     caller: Caller,
 ) -> Result<ShellOutput, String> {
-    let args = if matches!(caller, Caller::Agent | Caller::AgentOffline) { git_quiet(&command, args) } else { args };
+    let args = if matches!(caller, Caller::Agent | Caller::AgentOffline | Caller::AgentOutside) { git_quiet(&command, args) } else { args };
     let mut cmd = prepare(&command, &args, &cwd, caller)?;
     if caller.is_agent() {
         without_secrets(&mut cmd);
@@ -803,7 +833,7 @@ fn run_stream_blocking(
     caller: Caller,
     on_chunk: Channel<StreamChunk>,
 ) -> Result<(), String> {
-    let args = if matches!(caller, Caller::Agent | Caller::AgentOffline) { git_quiet(&command, args) } else { args };
+    let args = if matches!(caller, Caller::Agent | Caller::AgentOffline | Caller::AgentOutside) { git_quiet(&command, args) } else { args };
     let mut cmd = prepare(&command, &args, &cwd, caller)?;
     if caller.is_agent() {
         without_secrets(&mut cmd);

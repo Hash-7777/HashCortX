@@ -695,7 +695,7 @@ console.log('\nA change Undo cannot take back is asked about:');
   const prepared = shell.slice(shell.indexOf('fn prepare('), shell.indexOf('\n}\n', shell.indexOf('fn prepare(')));
   assert('on Windows every command starts without a console window of its own', /#\[cfg\(windows\)\]\s*\{[^}]*cmd\.creation_flags\(CREATE_NO_WINDOW\);/.test(prepared));
   assert('an agent\'s working directory is behind it too, and so is a commit the person agreed to',
-    /Caller::Agent \| Caller::AgentOffline \| Caller::Signed => crate::commands::fs::guard_agent_path\(dir\)/.test(shell),
+    /Caller::Person => crate::commands::fs::guard_path\(dir\),\n\s+_ => crate::commands::fs::guard_agent_path\(dir\),/.test(shell),
     'every relative path in a command is read from there, so a command run outside the folder works outside it');
   assert('and a command a person typed is not',
     /Caller::Person => crate::commands::fs::guard_path\(dir\)/.test(shell));
@@ -818,6 +818,7 @@ console.log('\nWhat the question says where the system cannot fence a command in
   assert('on Linux it also says what would fence commands in', guard.UNFENCED_LINUX.startsWith(guard.UNFENCED) && /install bubblewrap and open the app again/.test(guard.UNFENCED_LINUX));
   assert('on Linux with a sandbox that works, it does not', (await on('linux', 'shell', 'npm test', 'Run the tests', true)) === 'Run the tests');
   assert('what the native side reports is believed over the name of the system', (await on('macos', 'shell', 'npm test', 'Run the tests', false)) === `Run the tests\n${guard.UNFENCED}`);
+  assert('on Windows with a sandbox that works, it does not', (await on('windows', 'shell', 'npm test', 'Run the tests', true)) === 'Run the tests');
   assert('on macOS, which runs the command in its sandbox, it does not', (await on('macos')) === 'Run the tests' && !nodes['hc-perm-reason'].classList.contains('whole'));
   assert('nor before the system is known', (await on(null)) === 'Run the tests');
   assert('nor on a question that is not a command', (await on('windows', 'fetch', 'https://example.com/', 'Reading a page')) === 'Reading a page');
@@ -1009,6 +1010,10 @@ console.log('\nA command with the network closed, on macOS:');
   guard.clearSession();
   await guard.request('shell', `npm test (in ${R})`, 'Run the tests', detail);
   assert('where the system cannot close a command\'s network, it is not offered', offlineShownWhenAsked === false);
+  sandbox.HC.code = Object.assign({}, was || {}, { platform: { os: 'windows', fenced: true, offline: false } });
+  guard.clearSession();
+  await guard.request('shell', `npm test (in ${R})`, 'Run the tests', detail);
+  assert('...nor in Windows\' sandbox, which leaves the network open', offlineShownWhenAsked === false);
   for (const fenced of [true, false]) {
     sandbox.HC.code = Object.assign({}, was || {}, { platform: { os: 'linux', fenced } });
     guard.clearSession();
@@ -1018,6 +1023,29 @@ console.log('\nA command with the network closed, on macOS:');
   sandbox.HC.code = was;
   const tools = readFileSync(join(dirname(guardPath), 'hashgentic.js'), 'utf8');
   assert('HashGentic runs a command answered that way with the network closed', /const offline = HC\.guard\.takeOffline\?\.\(shown\) === true \|\| ok === 'offline';/.test(tools));
+  guard.clearSession();
+  answer = 'allow-once';
+}
+
+console.log('\nA command asked about outside the sandbox, on Windows:');
+{
+  const was = sandbox.HC.code;
+  sandbox.HC.code = Object.assign({}, was || {}, { platform: { os: 'windows', fenced: true, offline: false } });
+  guard.clearSession();
+  guard.setProjectRoot(R);
+  const inside = { command: 'cargo', args: ['build'], cwd: R }, target = `cargo build (in ${R})`;
+  answer = 'allow-session';
+  await guard.request('shell', target, 'Build it', inside);
+  await check('allowed for the session inside it, the same command is asked about outside', () => guard.request('shell', target, 'why', { ...inside, outside: true }), { allowed: true, asked: true });
+  await check('...every time', () => guard.request('shell', target, 'why', { ...inside, outside: true }), { allowed: true, asked: true });
+  assert('...and never offered with its network closed, which is what it needs', offlineShownWhenAsked === false);
+  for (const m of ['auto', 'plan']) {
+    guard.setMode(m); guard.beginRun(); answer = 'deny';
+    await check(`in ${m === 'auto' ? 'Auto it is asked about' : 'Plan only it is refused, with no question,'} as well`, () => guard.request('shell', `git log (in ${R})`, 'why', { command: 'git', args: ['log'], cwd: R, outside: true }), { allowed: false, asked: m === 'auto' });
+    guard.endRun();
+  }
+  guard.setMode('edits');
+  sandbox.HC.code = was;
   guard.clearSession();
   answer = 'allow-once';
 }

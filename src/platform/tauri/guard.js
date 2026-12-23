@@ -304,14 +304,16 @@
     if (/^git$/i.test(name)) return a.some((x) => NETWORK_GIT.test(x));
     return a.some((x) => /^https?:\/\//i.test(x)) || (/^(?:npm|pnpm|yarn|bun|pip3?|uv|cargo|go|gem)$/i.test(name) && a.some((x) => /^(?:install|i|add|update|upgrade|publish|download|get|fetch)$/.test(x)));
   }
-  /** Whether an agent's command runs in a system sandbox here, which can also close its network: as the native side reports it (shell_platform). */
+  /** Whether an agent's command runs in a system sandbox here: as the native side reports it (shell_fence). */
   const fences = () => { const p = HC.code?.platform || {}; return typeof p.fenced === 'boolean' ? p.fenced : /^mac/i.test(String(p.os || '')); };
-  /** Whether a command's question offers Allow once, no network: only for a command, only where the system can close it, never for an install. */
-  const offersOffline = (action, detail) => action === 'shell' && fences() && !!detail && !detail.install && !detail.commit && !detail.remote;
+  /** Whether the sandbox can also close a command's network: Windows' own cannot. */
+  const closes = () => { const p = HC.code?.platform || {}; return typeof p.offline === 'boolean' ? p.offline : fences() && !/^windows$/i.test(String(p.os || '')); };
+  /** Whether a command's question offers Allow once, no network: only for a command, only where the system can close it, never for an install or one asked about outside the sandbox. */
+  const offersOffline = (action, detail) => action === 'shell' && closes() && !!detail && !detail.install && !detail.commit && !detail.remote && !detail.outside;
 
   /**
    * Said in a command's question where the system cannot fence the command in.
-   * macOS runs an agent's command inside its sandbox, and Linux in bubblewrap
+   * macOS and Windows run an agent's command inside a sandbox, and Linux in bubblewrap
    * where that is installed and works (src-tauri/src/security/agent_sandbox.rs).
    * Elsewhere the command has the account's whole reach, held back only by the
    * commands and places the app refuses by name. A person deciding on a
@@ -715,7 +717,7 @@
 
       // A run that has read from outside and holds private material asks every time before it sends anything out (js/code/outward.js).
       const out = window.HCCodeOutward ? window.HCCodeOutward.judge(action, target, factsNow()) : null;
-      const once = !!out || !!(detail && (detail.install || detail.destroys || detail.commit || detail.remote));   // an install, a command Undo cannot put back, a commit, and a push or pull are asked about every time too (js/code/permissions.js, js/code/git.js)
+      const once = !!out || !!(detail && (detail.install || detail.destroys || detail.commit || detail.remote || detail.outside));   // an install, a command Undo cannot put back, a commit, and a push or pull are asked about every time too (js/code/permissions.js, js/code/git.js)
       if (out) reason = `${out.why}${action === 'fetch' ? `\n${window.HCCodeOutward.shownAddress(target)}` : ''}${reason ? `\n(${reason})` : ''}`;
 
       // Plan only: a command that only reads runs; every other change or command is refused, with no question (js/code/permissions.js planDecision).
@@ -745,7 +747,7 @@
 
       // Auto: a command that only reads, or runs the project's own checks (js/code/permissions.js).
       if (!once && action === 'shell' && _run && _mode === 'auto' && detail && modes()) {
-        const closable = fences();   // where a command can be run with the network closed (agent_sandbox.rs)
+        const closable = closes();   // where a command can be run with the network closed (agent_sandbox.rs)
         const d = await modes().autoDecision({ ...judged(detail), checks: _checks, offline: closable });
         if (d.auto) {
           auditLog('allow-auto', action, `${target} — ${d.why}`);

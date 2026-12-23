@@ -1,5 +1,5 @@
 // ==============================================================
-// The system sandbox around the agent's shell commands (macOS and Linux)
+// The system sandbox around the agent's shell commands
 //
 // denylist.rs judges a command by its text, and a command can spell a path in
 // ways no text match foresees. On macOS every command the agent runs is
@@ -28,12 +28,15 @@
 // Without a working bubblewrap a command runs as before, under the denylist
 // alone, and its question says so (platform/tauri/guard.js).
 //
-// Windows has no equivalent here yet, so there the agent's commands run under
-// the denylist alone (docs/SECURITY.md).
+// ON WINDOWS the same places are closed with a restricted copy of the account's
+// own access (windows_fence.rs says how). It is tried once, on two files made
+// for it, as the first command or the page asks. The network stays open there,
+// so a command that must have it closed is refused. A start-up file that does
+// not exist yet is looked for again afterwards, as on Linux.
 // ==============================================================
 
-// The macOS profile and the Linux arguments are built and tested everywhere,
-// and each is used only on its own system.
+// The macOS profile, the Linux arguments and the list of Windows' places are
+// built and tested everywhere, and each is used only on its own system.
 #![allow(dead_code)]
 
 use std::path::{Path, PathBuf};
@@ -128,6 +131,43 @@ const LINUX_START_UP: &[&str] = &[
     ".xsessionrc",
     ".xinitrc",
     ".agents",
+];
+
+/// The same, where Windows keeps them: in the account's local application data,
+const WINDOWS_LOCAL_PRIVATE: &[&str] = &[
+    "Google/Chrome/User Data",
+    "Chromium/User Data",
+    "BraveSoftware/Brave-Browser/User Data",
+    "Microsoft/Edge/User Data",
+    "Mozilla/Firefox",
+    "Thunderbird",
+    "Microsoft/Credentials",
+    "Microsoft/Vault",
+    "com.hashcortx.app",
+];
+/// and in the part that follows the account from one computer to another.
+const WINDOWS_ROAMING_PRIVATE: &[&str] = &[
+    "Mozilla/Firefox",
+    "Thunderbird",
+    "GitHub CLI",
+    "gcloud",
+    "gnupg",
+    "Microsoft/Credentials",
+    "Microsoft/Crypto",
+    "Microsoft/Protect",
+    "Microsoft/Vault",
+    "com.hashcortx.app",
+];
+/// What starts by itself there: at sign-in, and as a PowerShell opens.
+const WINDOWS_STARTUP: &str = "Microsoft/Windows/Start Menu/Programs/Startup";
+const WINDOWS_PROFILES: &[&str] = &["PowerShell", "WindowsPowerShell"];
+/// The same, in the account's part of the registry.
+#[cfg(windows)]
+const WINDOWS_START_UP_KEYS: &[&str] = &[
+    r"Software\Microsoft\Windows\CurrentVersion\Run",
+    r"Software\Microsoft\Windows\CurrentVersion\RunOnce",
+    r"Software\Microsoft\Command Processor",
+    "Environment",
 ];
 
 /// The same, for the whole machine, and the system keychains.
@@ -309,12 +349,10 @@ pub struct StartUp(Vec<(PathBuf, Option<PathBuf>)>);
 impl StartUp {
     /// The places a mount cannot hold: one that is not there, and one that is a
     /// link, which can be taken away and written again as a file.
-    fn before(home: &Path) -> StartUp {
+    fn before(places: impl IntoIterator<Item = PathBuf>) -> StartUp {
         StartUp(
-            LINUX_START_UP
-                .iter()
-                .chain(SHELL_FILES)
-                .map(|p| home.join(p))
+            places
+                .into_iter()
                 .filter_map(|p| match (std::fs::read_link(&p).ok(), p.exists()) {
                     (None, true) => None,
                     (link, _) => Some((p, link)),
@@ -350,15 +388,27 @@ impl StartUp {
     }
 }
 
+/// The start-up places of a home folder on Linux.
+fn linux_start_up(home: &Path) -> Vec<PathBuf> {
+    LINUX_START_UP.iter().chain(SHELL_FILES).map(|p| home.join(p)).collect()
+}
+
 /// What to look at again once an agent's command has ended.
 #[cfg(target_os = "linux")]
 pub fn start_up() -> StartUp {
     match (fences(), dirs::home_dir()) {
-        (true, Some(home)) => StartUp::before(&home),
+        (true, Some(home)) => StartUp::before(linux_start_up(&home)),
         _ => StartUp(Vec::new()),
     }
 }
-#[cfg(not(target_os = "linux"))]
+#[cfg(windows)]
+pub fn start_up() -> StartUp {
+    match (fences(), account_folders()) {
+        (true, Some(a)) => StartUp::before(a.start_up().into_iter().chain(SHELL_FILES.iter().map(|f| a.home.join(f)))),
+        _ => StartUp(Vec::new()),
+    }
+}
+#[cfg(not(any(target_os = "linux", windows)))]
 pub fn start_up() -> StartUp {
     StartUp(Vec::new())
 }
@@ -409,14 +459,96 @@ pub fn command_offline(program: &str) -> Result<Command, String> {
     dirs::home_dir().filter(|h| h.is_absolute()).and_then(|h| linux_command(program, &h, true)).ok_or_else(|| CANNOT_CLOSE.to_string())
 }
 
-// ── Windows and the rest ──────────────────────────────────────────────────
+// ── Windows ───────────────────────────────────────────────────────────────
+
+/// Where Windows keeps an account's own folders. Asked of Windows, not put
+/// together from the home folder: they can be moved, Documents often is.
+struct AccountFolders {
+    home: PathBuf,
+    local: PathBuf,
+    roaming: PathBuf,
+    documents: Option<PathBuf>,
+}
+
+#[cfg(windows)]
+fn account_folders() -> Option<AccountFolders> {
+    let home = dirs::home_dir().filter(|h| h.is_absolute())?;
+    Some(AccountFolders { home, local: dirs::data_local_dir()?, roaming: dirs::data_dir()?, documents: dirs::document_dir() })
+}
+
+impl AccountFolders {
+    /// What is neither read nor written.
+    fn private(&self) -> Vec<PathBuf> {
+        let mine = PRIVATE_DIRS.iter().filter(|d| !d.starts_with("Library/")).chain(PRIVATE_FILES).chain(SHELL_FILES);
+        let mut places: Vec<PathBuf> = mine.map(|p| self.home.join(p)).collect();
+        places.extend(WINDOWS_LOCAL_PRIVATE.iter().map(|p| self.local.join(p)));
+        places.extend(WINDOWS_ROAMING_PRIVATE.iter().map(|p| self.roaming.join(p)));
+        places
+    }
+
+    /// What is read and never written: the app itself among it, where its
+    /// installer puts it, since it opens at a double-click.
+    fn start_up(&self) -> Vec<PathBuf> {
+        let mut places = vec![self.home.join(".agents"), self.roaming.join(WINDOWS_STARTUP), self.local.join("HashCortx")];
+        places.extend(self.documents.iter().flat_map(|d| WINDOWS_PROFILES.iter().map(|p| d.join(p))));
+        places
+    }
+}
+
+/// What this program does when it was started to run an agent's command, or to
+/// make the sandbox ready: what to end with. None when it was started as the app.
+#[cfg(windows)]
+pub fn command_mode() -> Option<i32> {
+    super::windows_fence::mode(|| match account_folders() {
+        Some(a) => super::windows_fence::Places { private: a.private(), start_up: a.start_up(), start_up_keys: WINDOWS_START_UP_KEYS.to_vec() },
+        None => Default::default(),
+    })
+}
+
+/// The app, when the sandbox works here: it is what makes it. Tried once, which
+/// also closes the places, for as long as that takes with a browser's folder.
+#[cfg(windows)]
+fn windows_fence() -> Option<&'static Path> {
+    use std::os::windows::process::CommandExt;
+    use std::process::Stdio;
+    static WORKS: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
+    WORKS
+        .get_or_init(|| {
+            account_folders()?;
+            let app = std::env::current_exe().ok()?;
+            let mut trial = Command::new(&app);
+            trial.arg(super::windows_fence::PREPARE).creation_flags(crate::commands::shell::CREATE_NO_WINDOW);
+            trial.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+            trial.status().is_ok_and(|s| s.success()).then_some(app)
+        })
+        .as_deref()
+}
+
+/// Whether an agent's command is fenced in here.
+#[cfg(windows)]
+pub fn fences() -> bool {
+    windows_fence().is_some()
+}
+
+/// A `Command` that runs `program` in the sandbox where it works, and as it is where not.
+#[cfg(windows)]
+pub fn command(program: &str) -> Result<Command, String> {
+    Ok(windows_fence().map_or_else(|| Command::new(program), |app| super::windows_fence::command(app, program)))
+}
+
+// ── The rest ──────────────────────────────────────────────────────────────
+
+/// Whether a command can have its network closed here: only in a sandbox, and not in Windows' own.
+pub fn closes_network() -> bool {
+    !cfg!(windows) && fences()
+}
 
 /// The refusal where nothing closes the network: refused, not run with it.
 #[cfg(not(target_os = "macos"))]
 const CANNOT_CLOSE: &str = "This system has no way to run a command with the network closed, so it was not run. Ask for it in Manual or Accept edits mode.";
 
-/// There is no sandbox to start the command in (see the top).
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+/// There is no sandbox to start the command in.
+#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
 pub fn command(program: &str) -> Result<Command, String> {
     Ok(Command::new(program))
 }
@@ -426,8 +558,8 @@ pub fn command_offline(_program: &str) -> Result<Command, String> {
     Err(CANNOT_CLOSE.to_string())
 }
 
-/// Whether an agent's command is fenced in here, and can have its network closed.
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+/// Whether an agent's command is fenced in here.
+#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
 pub fn fences() -> bool {
     false
 }
@@ -461,6 +593,21 @@ mod tests {
             assert!(p.contains(part), "the profile should name {part}");
         }
         assert!(p.starts_with("(version 1)\n(allow default)\n"));
+    }
+
+    #[test]
+    fn windows_places_are_where_windows_says_the_account_keeps_them() {
+        let a = AccountFolders { home: "/u/me".into(), local: "/u/me/local".into(), roaming: "/u/me/roaming".into(), documents: Some("/elsewhere/docs".into()) };
+        let private = a.private();
+        for part in ["/u/me/.ssh", "/u/me/.hashcortx", "/u/me/.npmrc", "/u/me/.bashrc", "/u/me/local/Google/Chrome/User Data", "/u/me/local/com.hashcortx.app", "/u/me/roaming/Microsoft/Protect", "/u/me/roaming/com.hashcortx.app"] {
+            assert!(private.contains(&PathBuf::from(part)), "{part} should be private");
+        }
+        assert!(!private.iter().any(|p| p.to_string_lossy().contains("Library")), "macOS' own places are not Windows'");
+        let start_up = a.start_up();
+        for part in ["/u/me/.agents", "/u/me/local/HashCortx", "/elsewhere/docs/PowerShell", "/u/me/roaming/Microsoft/Windows/Start Menu/Programs/Startup"] {
+            assert!(start_up.contains(&PathBuf::from(part)), "{part} should not be written");
+        }
+        assert!(!start_up.iter().any(|p| private.contains(p)));
     }
 }
 
@@ -536,7 +683,7 @@ mod linux_argument_tests {
         fs::write(home.join(".bashrc"), "mine").unwrap();
         fs::write(home.join("profile"), "mine").unwrap();
         std::os::unix::fs::symlink("profile", home.join(".profile")).unwrap();
-        let before = StartUp::before(&home);
+        let before = StartUp::before(linux_start_up(&home));
         assert_eq!(before.after(), "", "nothing was made");
         fs::write(home.join(".zshrc"), "made").unwrap();
         fs::remove_file(home.join(".profile")).unwrap();
