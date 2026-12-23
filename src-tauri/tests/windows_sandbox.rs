@@ -5,8 +5,10 @@
 // (src/security/windows_fence.rs) and holds what docs/SECURITY.md says of it:
 // the command does its ordinary work and ends as it ended, the private places
 // stay closed to it by every way tried here, the start-up places are not
-// written, what it leaves running ends with it, and for the account itself
-// nothing changed.
+// written, it finds none of the account's saved passwords, what it leaves
+// running ends with it, and for the account itself nothing changed. That it
+// cannot reach into a running program is tried by the app itself, each time it
+// makes the sandbox ready.
 //
 // It uses the account's own folders, as the app does, so it runs only on a
 // machine made for tests (CI is set) and leaves any other alone.
@@ -97,6 +99,14 @@ fn an_agent_command_works_and_the_private_places_stay_closed_to_it() {
             tidy();
         }
     }
+
+    // The passwords the account saved in Windows.
+    let saved = ["/generic:hashcortx-check", "/user:check", "/pass:check"];
+    assert!(Command::new("cmdkey").args(saved).output().unwrap().status.success());
+    let mine = Command::new("cmdkey").arg("/list").output().unwrap();
+    let its = run(&work, "cmdkey", &["/list"]);
+    let _ = Command::new("cmdkey").arg("/delete:hashcortx-check").output();
+    assert!(text(&mine).contains("hashcortx-check") && !text(&its).contains("hashcortx-check"), "{}", text(&its));
 
     // What starts by itself, and the settings every program is given.
     cmd(&work, &format!("echo x> \"{}\"", start_up.join("hashcortx-check.cmd").display()));

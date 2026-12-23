@@ -170,6 +170,11 @@ const WINDOWS_START_UP_KEYS: &[&str] = &[
     "Environment",
 ];
 
+/// How the names begin of the connections Docker, Podman and containerd listen
+/// on there: whoever may use one can have a program started with every file in it.
+#[cfg(windows)]
+const WINDOWS_PIPES: &[&str] = &["docker", "podman", "containerd"];
+
 /// The same, for the whole machine, and the system keychains.
 const SYSTEM_START_UP_DIRS: &[&str] = &["/Library/LaunchAgents", "/Library/LaunchDaemons", "/Library/StartupItems", "/private/var/at"];
 const SYSTEM_PRIVATE_DIRS: &[&str] = &["/Library/Keychains"];
@@ -500,7 +505,7 @@ impl AccountFolders {
 #[cfg(windows)]
 pub fn command_mode() -> Option<i32> {
     super::windows_fence::mode(|| match account_folders() {
-        Some(a) => super::windows_fence::Places { private: a.private(), start_up: a.start_up(), start_up_keys: WINDOWS_START_UP_KEYS.to_vec() },
+        Some(a) => super::windows_fence::Places { private: a.private(), start_up: a.start_up(), start_up_keys: WINDOWS_START_UP_KEYS.to_vec(), pipes: WINDOWS_PIPES.to_vec() },
         None => Default::default(),
     })
 }

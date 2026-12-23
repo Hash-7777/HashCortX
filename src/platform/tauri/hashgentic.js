@@ -290,11 +290,11 @@
       const offline = HC.guard.takeOffline?.(shown) === true || ok === 'offline';   // and one the person allowed with no network
 
       const result = await runAllowed({ command, args, cwd, offline }, display);
-      // On Windows the sandbox cannot make Windows' own secure connections: asked about outside it, each time (platform/tauri/outside.js).
-      const out = window.HCOutside;
-      if (!out?.stopped(result, HC.code.platform)) return result;
-      const agreed = await HC.guard.request('shell', shown, out.ASK, { command, args, cwd, outside: true });
-      return agreed ? runAllowed({ command, args, cwd, offline: false, outside: true }, display) : { ...result, note: out.TOLD };
+      // What Windows' sandbox could not carry out is asked about outside it, each time (platform/tauri/outside.js).
+      const out = window.HCOutside?.stopped(result, HC.code.platform);
+      if (!out) return result;
+      const agreed = await HC.guard.request('shell', shown, out.ask, { command, args, cwd, outside: true });
+      return agreed ? runAllowed({ command, args, cwd, offline: false, outside: true }, display) : { ...result, note: out.told };
     },
 
     /**

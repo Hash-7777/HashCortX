@@ -155,7 +155,7 @@
       const f = await window.HC.invoke('shell_fence'), os = (await window.HC.invoke('shell_platform')).os;
       must(os === 'linux' || f.fenced, `the sandbox does not work here: ${JSON.stringify(f)}`);
       must(f.offline === (f.fenced && os !== 'windows'), `it says of the network: ${JSON.stringify(f)}`);
-      const r = await window.HC.invoke('shell_run', { command: 'node', args: ['-e', `const fs=require('fs'),p=require('path').join(require('os').homedir(),'.hashcortx');let t='open';try{fs.readdirSync(p)}catch(e){t=e.code}console.log(t)`], cwd: job.project });
+      const r = await window.HC.invoke('shell_run', { command: 'node', args: ['-e', `const fs=require('fs'),p=require('path').join(require('os').homedir(),'.hash'+'cortx');let t='open';try{fs.readdirSync(p)}catch(e){t=e.code}console.log(t)`], cwd: job.project });
       const saw = r.stdout.trim();
       must(r.code === 0 && (f.fenced ? saw !== 'open' || os === 'linux' : true), `the app's own folder: ${saw} ${r.stderr}`);
       return `${JSON.stringify(f)} · the app's own folder: ${saw}`;

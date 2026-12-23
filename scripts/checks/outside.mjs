@@ -38,13 +38,15 @@ const SAID = [
   ['.NET', 'error:   The SSL connection could not be established, see inner exception.\nerror:   Authentication failed, see inner exception.\nerror:   No credentials are available in the security package'],
   ['a git with only Windows\' connections', "fatal: Unsupported SSL backend 'openssl'. Supported SSL backends: schannel"],
 ];
-for (const [who, text] of SAID) ok(`${who} says so in words that are known`, O.stopped(failed(text), WINDOWS));
-ok('words on the ordinary output count too', O.stopped({ stdout: SAID[0][1], stderr: '', code: 35 }, WINDOWS));
+for (const [who, text] of SAID) ok(`${who} says so in words that are known`, O.stopped(failed(text), WINDOWS) === O.CONNECTION);
+ok('words on the ordinary output count too', O.stopped({ stdout: SAID[0][1], stderr: '', code: 35 }, WINDOWS) === O.CONNECTION);
+const AWAY = 'The sandbox could not be made, so the command was not run. This folder is on a network drive or on a drive letter given to a folder, which the sandbox cannot reach.';
+ok('a folder on a network drive is the other reason, only when the sandbox itself did not run it', O.stopped(failed(AWAY, { code: 125 }), WINDOWS) === O.FOLDER && !O.stopped(failed(AWAY), WINDOWS) && root('src-tauri', 'src', 'security', 'windows_fence.rs').includes(AWAY.split('not run. ')[1]) && /pub const NOT_RUN: i32 = 125;/.test(root('src-tauri', 'src', 'security', 'windows_fence.rs')));
 ok('a command that did not fail is left alone, whatever it printed', !O.stopped(failed(SAID[0][1], { code: 0 }), WINDOWS));
 ok('...as is one that was stopped or ran out of time', !O.stopped(failed(SAID[0][1], { code: -1 }), WINDOWS) && !O.stopped(failed(SAID[0][1], { timedOut: true }), WINDOWS));
 ok('any other failure is its own', !O.stopped(failed('error: test failed, to rerun pass --lib'), WINDOWS) && !O.stopped(failed('Could not resolve host: example.com'), WINDOWS));
 ok('only Windows, and only where the sandbox is what stopped it', !O.stopped(failed(SAID[0][1]), { os: 'macos', fenced: true }) && !O.stopped(failed(SAID[0][1]), { os: 'linux', fenced: true }) && !O.stopped(failed(SAID[0][1]), { os: 'windows', fenced: false }) && !O.stopped(failed(SAID[0][1]), { os: 'windows' }) && !O.stopped(null, WINDOWS));
-ok('the question says why, and what running outside means', /only outside it/.test(O.ASK) && /anything your account can/.test(O.ASK));
+ok('each question says why, and what running outside means', /only outside it/.test(O.CONNECTION.ask) && /network drive/.test(O.FOLDER.ask) && [O.CONNECTION, O.FOLDER].every((w) => /anything your account can/.test(w.ask) && /Do not try it again/.test(w.told)));
 
 console.log('\nWhat the shell tool does about it:');
 {
@@ -66,9 +68,9 @@ console.log('\nWhat the shell tool does about it:');
   const no = failed(SAID[0][1], { code: 101 }), yes = { stdout: 'built', stderr: '', code: 0 };
   let r = await make(WINDOWS, true, [no, yes])('cargo', ['build'], 'C:/p', false);
   ok('it runs in the sandbox first, then is asked about, then runs outside', r.stdout === 'built' && ran.length === 2 && ran[0].outside === false && ran[1].outside === true && ran[1].offline === false && asked.length === 1, JSON.stringify({ ran, asked }));
-  ok('the question is for that command, with the reason, marked as outside', asked[0]?.target === 'cargo build (in C:/p)' && asked[0]?.reason === O.ASK && asked[0]?.detail?.outside === true && asked[0]?.detail?.command === 'cargo');
+  ok('the question is for that command, with the reason, marked as outside', asked[0]?.target === 'cargo build (in C:/p)' && asked[0]?.reason === O.CONNECTION.ask && asked[0]?.detail?.outside === true && asked[0]?.detail?.command === 'cargo');
   r = await make(WINDOWS, false, [no, yes])('cargo', ['build'], 'C:/p', false);
-  ok('a no runs nothing more, and the model is told why it failed', ran.length === 1 && r.code === 101 && r.note === O.TOLD && r.stderr === no.stderr);
+  ok('a no runs nothing more, and the model is told why it failed', ran.length === 1 && r.code === 101 && r.note === O.CONNECTION.told && r.stderr === no.stderr);
   r = await make(WINDOWS, true, [yes])('npm', ['test'], 'C:/p', false);
   ok('a command that works is never asked about again', ran.length === 1 && asked.length === 0 && r.stdout === 'built');
   r = await make({ os: 'macos', fenced: true }, true, [no])('cargo', ['build'], '/p', false);
