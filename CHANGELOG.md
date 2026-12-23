@@ -8,6 +8,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+---
+
+## [5.0.0] — 2026-12-23
+
+Put to work. The ERP runs a shop, with a till, stock, reports and an agent
+you tell what was sold. HashCoder is now HashGentic, and it changes Word and
+Excel files, works in your own Chrome, makes short films, follows skills,
+plans without changing anything and uses your TV, asking you first. Its
+commands run in a sandbox on Linux and Windows too, and there are downloads
+for Intel Macs and for older PCs.
+
 ### Added
 
 - **HashGentic can make short films.** Ask for a launch film, a reel or an
@@ -203,8 +214,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - **The Mac app says it needs macOS 13.3.** It said 10.15, where parts of it,
-  3D Forge, Finance and the Agent Swarm among them, cannot load. macOS now says so itself,
-  before the app opens.
+  3D Forge, Finance and the Agent Swarm among them, cannot load. macOS now
+  says so itself, before the app opens.
 
 - **What the app tells its models was gone over, mode by mode.** The Coder and
   the ready-made prompts no longer ask for the look every generated page has,
@@ -4426,7 +4437,8 @@ First public release. macOS Apple Silicon, unsigned, 8.9 MB DMG.
 
 Development history predating the first public release was not kept as a changelog. The repository history begins on 2026-05-16.
 
-[Unreleased]: https://github.com/Hash-7777/HashCortX/compare/v4.5.0...HEAD
+[Unreleased]: https://github.com/Hash-7777/HashCortX/compare/v5.0.0...HEAD
+[5.0.0]: https://github.com/Hash-7777/HashCortX/releases/tag/v5.0.0
 [4.5.0]: https://github.com/Hash-7777/HashCortX/releases/tag/v4.5.0
 [4.0.0]: https://github.com/Hash-7777/HashCortX/releases/tag/v4.0.0
 [3.3.0]: https://github.com/Hash-7777/HashCortX/releases/tag/v3.3.0
