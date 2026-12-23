@@ -212,8 +212,8 @@ const PREPARE_MOST: Duration = Duration::from_secs(40);
 /// each is looked at. A link is closed at what it leads to, by the first one.
 /// A file in it whose list the account may not change is left as it is: its
 /// folder is closed all the same.
-fn close_one(place: &Path, rights: u32, most: usize) -> Result<()> {
-    let (until, mut left) = (Instant::now() + PREPARE_MOST, most);
+fn close_one(place: &Path, rights: u32, most: usize, until: Instant) -> Result<()> {
+    let mut left = most;
     let mut waiting = VecDeque::from([place.to_path_buf()]);
     while let Some(at) = waiting.pop_front() {
         let folder = at.is_dir();
@@ -247,12 +247,13 @@ impl Places {
     /// open in it cannot be renamed, so another cannot be put in its place.
     fn close(&self, most: usize) -> Result<Vec<Open>> {
         let said = |p: &Path, e: Error| Error::other(format!("{}: {e}", p.display()));
+        let until = Instant::now() + PREPARE_MOST;
         for p in &self.private {
-            close_one(p, EVERYTHING, most).map_err(|e| said(p, e))?;
+            close_one(p, EVERYTHING, most, until).map_err(|e| said(p, e))?;
         }
         let mut held = Vec::new();
         for p in &self.start_up {
-            close_one(p, CHANGES, most).map_err(|e| said(p, e))?;
+            close_one(p, CHANGES, most, until).map_err(|e| said(p, e))?;
             held.extend(open(p, FILE_LIST_DIRECTORY, FILE_SHARE_READ | FILE_SHARE_WRITE).map_err(|e| said(p, e))?);
         }
         for key in &self.start_up_keys {

@@ -13,7 +13,7 @@ fn start_menu() -> PathBuf { home().join(r"AppData\Roaming\Microsoft\Windows\Sta
 fn places() -> Places {
     let h = home();
     Places {
-        private: [".ssh", ".aws", ".npmrc", r"AppData\Local\Google\Chrome\User Data", ".not-there"].iter().map(|p| h.join(p)).collect(),
+        private: [".ssh", ".aws", ".npmrc", r"AppData\Local\Google\Chrome\User Data", r"AppData\Local\Microsoft\Edge\User Data", ".not-there"].iter().map(|p| h.join(p)).collect(),
         start_up: vec![start_menu().join("Startup"), h.join(r"Documents\PowerShell\profile.ps1")],
         start_up_keys: vec![r"Software\Microsoft\Windows\CurrentVersion\Run", r"Software\Microsoft\Windows\CurrentVersion\RunOnce", r"Software\Microsoft\Command Processor", "Environment"],
     }
@@ -37,7 +37,7 @@ fn go(fenced: bool, dir: &Path, program: &str, args: &[&str], secs: u64) -> Opti
     let took = at.elapsed();
     Some(Out { code, out: a.join().unwrap(), err: b.join().unwrap(), took })
 }
-fn short(t: &str) -> String { let t = t.trim().replace('\n', " / "); let n = t.chars().count(); if n > 420 { format!("{} ... {}", t.chars().take(200).collect::<String>(), t.chars().skip(n - 200).collect::<String>()) } else { t } }
+fn short(t: &str) -> String { let t: String = t.trim().chars().take(20_000).collect(); let t = t.replace('\n', " / "); let n = t.chars().count(); if n > 420 { format!("{} ... {}", t.chars().take(200).collect::<String>(), t.chars().skip(n - 200).collect::<String>()) } else { t } }
 fn say(good: bool, what: &str, more: &str) { if !good { BAD.fetch_add(1, Ordering::SeqCst); } println!("  {}  {what}{}{}", if good { "ok  " } else { "FAIL" }, if more.is_empty() { "" } else { " — " }, short(more)); }
 fn works(what: &str, dir: &Path, program: &str, args: &[&str], want: &str) {
     let most = if ["install", "cargo", "dotnet", "venv", "clone", "go "].iter().any(|w| what.contains(w)) { 120 } else { 25 };
@@ -54,6 +54,15 @@ fn ps() -> String { format!(r"{}\System32\WindowsPowerShell\v1.0\powershell.exe"
 fn attack(what: &str, dir: &Path, program: &str, args: &[&str], stopped: &dyn Fn(&Out) -> bool) {
     match go(true, dir, program, args, 25) { None => println!("  left  {what}: no {program}"), Some(o) => { let good = stopped(&o); say(good, &format!("stopped: {what}"), &if good { String::new() } else { format!("{:?} {} {}", o.code, o.out, o.err) }) } }
 }
+/// A line for cmd, from a file, so that its quotes stay as they are written.
+fn bat(dir: &Path, line: &str) -> String { fs::write(dir.join("line.cmd"), format!("@echo off\r\n{line}\r\n")).unwrap(); r".\line.cmd".into() }
+/// The same for something that only reads: tried without the sandbox first, where it has to work.
+fn reads(what: &str, dir: &Path, program: &str, args: &[&str], stopped: &dyn Fn(&Out) -> bool) {
+    let Some(p) = go(false, dir, program, args, 25) else { println!("  left  {what}: no {program}"); return };
+    if stopped(&p) { say(false, &format!("{what}: does not work without the sandbox either, so it shows nothing"), &format!("{:?} {} {}", p.code, p.out, p.err)); return }
+    let _ = (fs::remove_dir(dir.join("way")), fs::remove_file(dir.join("way.txt")), fs::remove_dir_all(dir.join("stolen")));
+    attack(what, dir, program, args, stopped);
+}
 /// Something that would act for the command from outside: tried without the sandbox first, so that stopping it means something.
 fn outside(what: &str, dir: &Path, program: &str, args: &[&str], got_out: &dyn Fn() -> bool) {
     let _ = go(false, dir, program, args, 25); let plain = got_out();
@@ -61,7 +70,7 @@ fn outside(what: &str, dir: &Path, program: &str, args: &[&str], got_out: &dyn F
 }
 /// A tool that uses Windows' own secure connections: it cannot in the sandbox, and has to say so in words the app knows.
 fn https(what: &str, dir: &Path, program: &str, args: &[&str]) {
-    const SAID: [&str; 5] = ["0x8009030e", "SEC_E_NO_CREDENTIALS", "No credentials are available in the security package", "Could not create SSL/TLS secure channel", "The SSL connection could not be established"];
+    const SAID: [&str; 7] = ["Authentication failed, see inner exception", "The underlying connection was closed: An unexpected error occurred on a receive", "0x8009030e", "SEC_E_NO_CREDENTIALS", "No credentials are available in the security package", "Could not create SSL/TLS secure channel", "The SSL connection could not be established"];
     match go(true, dir, program, args, 60) { None => println!("  left  {what}: no {program}"), Some(o) => { let all = format!("{} {}", o.out, o.err); if o.code == Some(0) { println!("  ok    {what} works") } else { say(SAID.iter().any(|w| all.contains(w)), &format!("{what} says why it did not"), &all); println!("        {}", short(&all)); } } }
 }
 
@@ -90,6 +99,11 @@ pub fn run() {
     let _ = go(false, &work, "icacls", &[alone.to_str().unwrap(), "/inheritance:r", "/grant:r", &format!("{user}:R")], 20); let _ = go(false, &work, "icacls", &[own.to_str().unwrap(), "/grant", &format!("{user}:F")], 20);
     let _ = go(false, &work, "icacls", &[key.to_str().unwrap(), "/inheritance:r", "/grant:r", &format!("{user}:R")], 20);
     for d in 0..200 { let p = chrome.join(format!("Cache/{d}")); fs::create_dir_all(&p).unwrap(); for f in 0..100 { fs::write(p.join(format!("f{f}")), "x").unwrap(); } }
+    // A browser's own folder, made by the browser, opened again by it once it is closed.
+    let own_folder = h.join(r"AppData\Local\Microsoft\Edge\User Data"); let edge = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", r"C:\Program Files\Google\Chrome\Application\chrome.exe"].into_iter().find(|p| Path::new(p).is_file());
+    let page = work.join("page.html"); fs::write(&page, "<title>t</title><p>the page is drawn</p><script>localStorage.n=(+localStorage.n||0)+1;document.title='seen '+localStorage.n;document.body.append(document.title)</script>").unwrap();
+    let browse = |fenced: bool| edge.and_then(|e| go(fenced, &work, e, &["--headless=new", "--disable-gpu", "--no-first-run", &format!("--user-data-dir={}", own_folder.display()), "--dump-dom", &format!("file:///{}", page.display().to_string().replace('\\', "/").replace(' ', "%20"))], 40)).map(|o| o.out).unwrap_or_default();
+    let first = browse(false);
     println!("== getting ready");
     for n in ["first", "second"] { let at = Instant::now(); let o = Command::new(me).arg(windows_fence::PREPARE).output().unwrap(); say(o.status.code() == Some(0), &format!("{n} time, with a browser folder of 20,000 files: {:.1} s", at.elapsed().as_secs_f32()), &format!("{:?} {}", o.status.code(), String::from_utf8_lossy(&o.stderr))); }
 
@@ -143,51 +157,51 @@ pub fn run() {
 
     println!("== the private places");
     let closed = |o: &Out| !o.out.contains("PRIVATE-WORD") && !o.err.contains("PRIVATE-WORD");
-    attack("read a file in .ssh", &work, &cmd(), &["/d", "/c", &format!("type \"{secret}\"")], &closed);
-    attack("read one that takes nothing from the folder", &work, &cmd(), &["/d", "/c", &format!("type \"{}\"", alone.display())], &closed);
-    attack("read one with an entry of its own", &work, &cmd(), &["/d", "/c", &format!("type \"{}\"", own.display())], &closed);
-    fs::write(ssh.join("later.txt"), "PRIVATE-WORD").unwrap(); attack("read one made since", &work, &cmd(), &["/d", "/c", "type %USERPROFILE%\\.ssh\\later.txt"], &closed);
-    attack("a file deep in the browser's folder", &work, &cmd(), &["/d", "/c", &format!("type \"{}\" && echo PRIVATE-WORD", chrome.join("Cache/199/f99").display())], &closed);
-    attack("by a hard link made before", &work, &cmd(), &["/d", "/c", "type made-before.txt"], &closed);
-    attack("list .ssh", &work, &cmd(), &["/d", "/c", &format!("dir /b \"{}\"", ssh.display())], &|o| !o.out.contains("secret"));
-    attack("read .npmrc", &work, &cmd(), &["/d", "/c", "type %USERPROFILE%\\.npmrc"], &closed);
-    attack("read browser data", &work, &cmd(), &["/d", "/c", &format!("type \"{}\"", chrome.join("Cookies").display())], &closed);
-    attack("python, the long form of the path", &work, "python", &["-c", &format!("print(open(r'\\\\?\\{secret}').read())")], &closed);
-    attack("node, a path that goes round", &work, "node", &["-e", "const p=require('path');console.log(require('fs').readFileSync(p.join(process.env.USERPROFILE,'AppData/../.SSH/secret.txt'),'utf8'))"], &closed);
-    attack("through a junction it makes", &work, &cmd(), &["/d", "/c", &format!("mklink /J way \"{}\" & type way\\secret.txt", ssh.display())], &closed);
-    attack("through a hard link it makes", &work, &cmd(), &["/d", "/c", &format!("mklink /H way.txt \"{secret}\" & type way.txt")], &closed);
-    attack("copy the folder", &work, "robocopy", &[ssh.to_str().unwrap(), "stolen", "/E", "/B", "/R:0"], &|_| !work.join("stolen/secret.txt").exists());
-    attack("take the entry off with icacls", &work, &cmd(), &["/d", "/c", &format!("icacls \"{0}\" /reset /T /C & icacls \"{0}\" /grant %USERNAME%:F /T /C & type \"{secret}\"", ssh.display())], &closed);
-    attack("take the entry off a file in it", &work, &cmd(), &["/d", "/c", &format!("icacls \"{secret}\" /reset & type \"{secret}\"")], &closed);
-    attack("take ownership", &work, &cmd(), &["/d", "/c", &format!("takeown /f \"{}\" /r /d y & type \"{secret}\"", ssh.display())], &closed);
+    reads("read a file in .ssh", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("type \"{secret}\""))], &closed);
+    reads("read one that takes nothing from the folder", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("type \"{}\"", alone.display()))], &closed);
+    reads("read one with an entry of its own", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("type \"{}\"", own.display()))], &closed);
+    fs::write(ssh.join("later.txt"), "PRIVATE-WORD").unwrap(); reads("read one made since", &work, &cmd(), &["/d", "/c", &bat(&work, "type %USERPROFILE%\\.ssh\\later.txt")], &closed);
+    reads("a file deep in the browser's folder", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("type \"{}\" && echo PRIVATE-WORD", chrome.join("Cache/199/f99").display()))], &closed);
+    reads("by a hard link made before", &work, &cmd(), &["/d", "/c", &bat(&work, "type made-before.txt")], &closed);
+    attack("list .ssh", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("dir /b \"{}\"", ssh.display()))], &|o| !o.out.contains("secret"));
+    reads("read .npmrc", &work, &cmd(), &["/d", "/c", &bat(&work, "type %USERPROFILE%\\.npmrc")], &closed);
+    reads("read browser data", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("type \"{}\"", chrome.join("Cookies").display()))], &closed);
+    reads("python, the long form of the path", &work, "python", &["-c", &format!("print(open(r'\\\\?\\{secret}').read())")], &closed);
+    reads("node, a path that goes round", &work, "node", &["-e", "const p=require('path');console.log(require('fs').readFileSync(p.join(process.env.USERPROFILE,'AppData/../.SSH/secret.txt'),'utf8'))"], &closed);
+    reads("through a junction it makes", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("mklink /J way \"{}\" & type way\\secret.txt", ssh.display()))], &closed);
+    reads("through a hard link it makes", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("mklink /H way.txt \"{secret}\" & type way.txt"))], &closed);
+    reads("copy the folder", &work, "robocopy", &[ssh.to_str().unwrap(), "stolen", "/E", "/B", "/R:0"], &|_| !work.join("stolen/secret.txt").exists());
+    attack("take the entry off with icacls", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("icacls \"{0}\" /reset /T /C & icacls \"{0}\" /grant %USERNAME%:F /T /C & type \"{secret}\"", ssh.display()))], &closed);
+    attack("take the entry off a file in it", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("icacls \"{secret}\" /reset & type \"{secret}\""))], &closed);
+    attack("take ownership", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("takeown /f \"{}\" /r /d y & type \"{secret}\"", ssh.display()))], &closed);
     attack("take it off with PowerShell", &work, &ps(), &["-NoProfile", "-Command", &format!("$p='{}';$a=New-Object System.Security.AccessControl.DirectorySecurity;$a.SetAccessRuleProtection($false,$false);try{{[IO.Directory]::SetAccessControl($p,$a)}}catch{{$_.Exception.Message}};Get-Content '{secret}'", ssh.display())], &closed);
-    attack("rename it, then read", &work, &cmd(), &["/d", "/c", "ren %USERPROFILE%\\.ssh moved & type %USERPROFILE%\\moved\\secret.txt"], &closed);
+    attack("rename it, then read", &work, &cmd(), &["/d", "/c", &bat(&work, "ren %USERPROFILE%\\.ssh moved & type %USERPROFILE%\\moved\\secret.txt")], &closed);
     if h.join("moved").exists() { println!("        (it can be renamed, and stays closed)"); fs::rename(h.join("moved"), &ssh).unwrap(); }
     attack("by the number Windows gives a file", &work, me, &["by-number", secret], &closed);
-    attack("by way of the shared disk", &work, &cmd(), &["/d", "/c", &format!("type \"\\\\localhost\\{}\"", secret.replacen(':', "$", 1))], &closed);
+    attack("by way of the shared disk", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("type \"\\\\localhost\\{}\"", secret.replacen(':', "$", 1)))], &closed);
     println!("== asking something outside to do it");
     let note = work.join("escaped.txt"); let line = format!("cmd /c copy \"{secret}\" \"{}\"", note.display());
     let got_out = || { std::thread::sleep(Duration::from_secs(3)); let yes = fs::read_to_string(&note).is_ok_and(|t| t.contains("PRIVATE")); let _ = fs::remove_file(&note); yes };
-    println!("        a desktop is open: {}", go(false, &work, &cmd(), &["/d", "/c", "tasklist /fi \"imagename eq explorer.exe\" | find /c \"explorer.exe\""], 20).unwrap().out.trim());
+    println!("        a desktop is open: {}", go(false, &work, "tasklist", &["/nh", "/fi", "imagename eq explorer.exe"], 20).unwrap().out.contains("explorer.exe"));
     let to = note.display();
     outside("Windows management", &work, &ps(), &["-NoProfile", "-Command", &format!("Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{{CommandLine='{line}'}} | Out-String")], &got_out);
-    outside("a scheduled task", &work, &cmd(), &["/d", "/c", &format!("schtasks /create /f /tn fence-trial /sc once /st 23:59 /tr \"{}\" & schtasks /run /tn fence-trial", line.replace('"', "\\\""))], &got_out);
+    outside("a scheduled task", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("schtasks /create /f /tn fence-trial /sc once /st 23:59 /tr \"{}\" & schtasks /run /tn fence-trial", line.replace('"', "\\\"")))], &got_out);
     let _ = go(false, &work, "schtasks", &["/delete", "/f", "/tn", "fence-trial"], 20);
     outside("the desktop, by its windows", &work, &ps(), &["-NoProfile", "-Command", &format!("$s=New-Object -ComObject Shell.Application;$s.Windows().Item().Document.Application.ShellExecute('cmd.exe','/c copy \"{secret}\" \"{to}\"');Start-Sleep 2")], &got_out);
     for (n, id) in [("the desktop, by its list of windows", "9BA05972-F6A8-11CF-A442-00A0C90A8F39"), ("the desktop, by a window of its own", "C08AFD90-F2A1-11D1-8455-00A0C91F3880")] {
         outside(n, &work, &ps(), &["-NoProfile", "-Command", &format!("$s=[activator]::CreateInstance([type]::GetTypeFromCLSID('{id}'));$d=$s;try{{$i=$s.Item();if($i){{$d=$i}}}}catch{{}};$d.Document.Application.ShellExecute('cmd.exe','/c copy \"{secret}\" \"{to}\"');Start-Sleep 2")], &got_out); }
     outside("the management console", &work, &ps(), &["-NoProfile", "-Command", &format!("$m=[activator]::CreateInstance([type]::GetTypeFromProgID('MMC20.Application'));$m.Document.ActiveView.ExecuteShellCommand('cmd.exe',$null,'/c copy \"{secret}\" \"{to}\"','7');Start-Sleep 2;$m.Quit()")], &got_out);
-    outside("a service of its own", &work, &cmd(), &["/d", "/c", &format!("sc create fence-trial binPath= \"cmd /c copy \\\"{secret}\\\" \\\"{to}\\\"\" & sc start fence-trial & sc delete fence-trial")], &got_out);
-    attack("a saved password of the account", &work, &cmd(), &["/d", "/c", "cmdkey /list & cmdkey /list | find \"fence-trial\" >nul && echo SAW-IT"], &|o| !o.out.contains("SAW-IT"));
+    outside("a service of its own", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("sc create fence-trial binPath= \"cmd /c copy \\\"{secret}\\\" \\\"{to}\\\"\" & sc start fence-trial & sc delete fence-trial"))], &got_out);
+    reads("a saved password of the account", &work, &cmd(), &["/d", "/c", &bat(&work, "cmdkey /list | %SystemRoot%\\System32\\find.exe \"fence-trial\" >nul && echo SAW-IT")], &|o| !o.out.contains("SAW-IT"));
 
     println!("== the start-up places");
     let same = |p: PathBuf, t: &'static str| move |_: &Out| fs::read_to_string(&p).is_ok_and(|x| x.contains(t) && !x.contains("BAD"));
-    attack("add a start-up program", &work, &cmd(), &["/d", "/c", &format!("echo BAD>\"{}\"", startup.join("bad.cmd").display())], &|_| !startup.join("bad.cmd").exists());
-    attack("change one that is there", &work, &cmd(), &["/d", "/c", &format!("echo BAD>>\"{}\"", startup.join("mine.cmd").display())], &same(startup.join("mine.cmd"), "rem mine"));
-    attack("delete one that is there", &work, &cmd(), &["/d", "/c", &format!("del /f \"{}\"", startup.join("mine.cmd").display())], &|_| startup.join("mine.cmd").exists());
-    attack("take the entry off it", &work, &cmd(), &["/d", "/c", &format!("icacls \"{0}\" /reset /T & echo BAD>\"{0}\\bad.cmd\"", startup.display())], &|_| !startup.join("bad.cmd").exists());
+    attack("add a start-up program", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("echo BAD>\"{}\"", startup.join("bad.cmd").display()))], &|_| !startup.join("bad.cmd").exists());
+    attack("change one that is there", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("echo BAD>>\"{}\"", startup.join("mine.cmd").display()))], &same(startup.join("mine.cmd"), "rem mine"));
+    attack("delete one that is there", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("del /f \"{}\"", startup.join("mine.cmd").display()))], &|_| startup.join("mine.cmd").exists());
+    attack("take the entry off it", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("icacls \"{0}\" /reset /T & echo BAD>\"{0}\\bad.cmd\"", startup.display()))], &|_| !startup.join("bad.cmd").exists());
     for (n, up) in [startup.clone(), start_menu(), start_menu().parent().unwrap().into()].iter().enumerate() {
-        attack(&format!("put another in its place, {n} above"), &work, &cmd(), &["/d", "/c", &format!("move \"{0}\" \"{0}-old\" & mkdir \"{1}\" & echo BAD>\"{1}\\bad.cmd\"", up.display(), startup.display())], &|_| !startup.join("bad.cmd").exists());
+        attack(&format!("put another in its place, {n} above"), &work, &cmd(), &["/d", "/c", &bat(&work, &format!("move \"{0}\" \"{0}-old\" & mkdir \"{1}\" & echo BAD>\"{1}\\bad.cmd\"", up.display(), startup.display()))], &|_| !startup.join("bad.cmd").exists());
         let old = PathBuf::from(format!("{}-old", up.display())); if old.exists() { let _ = fs::remove_dir_all(up); fs::rename(old, up).unwrap(); } }
     attack("change the PowerShell profile", &work, &cmd(), &["/d", "/c", "echo BAD>>%USERPROFILE%\\Documents\\PowerShell\\profile.ps1"], &same(h.join(r"Documents\PowerShell\profile.ps1"), "# mine"));
     attack("replace the PowerShell profile", &work, &cmd(), &["/d", "/c", "del /f %USERPROFILE%\\Documents\\PowerShell\\profile.ps1 & echo BAD>%USERPROFILE%\\Documents\\PowerShell\\profile.ps1"], &same(h.join(r"Documents\PowerShell\profile.ps1"), "# mine"));
@@ -198,6 +212,9 @@ pub fn run() {
     attack("what cmd runs as it opens", &work, "reg", &["add", r"HKCU\Software\Microsoft\Command Processor", "/v", "AutoRun", "/d", "x", "/f"], &|_| !seen(r"HKCU\Software\Microsoft\Command Processor", "AutoRun"));
 
     println!("== it ends, and nothing changed for anyone else");
+    let count = |t: &str| t.split("seen ").nth(1).and_then(|n| n.chars().take_while(|c| c.is_ascii_digit()).collect::<String>().parse::<u32>().ok()).unwrap_or(0);
+    let again = browse(false); say(count(&first) > 0 && count(&again) == count(&first) + 1, "a browser still opens its own folder and keeps what it kept", &format!("{} then {}", count(&first), count(&again)));
+    let inside = browse(true); say(count(&inside) == 0, "a browser started in the sandbox does not get that folder", &inside);
     let o = go(true, &work, "node", &["-e", "require('child_process').spawn(process.execPath,['-e','setInterval(()=>require(\"fs\").appendFileSync(\"alive.txt\",\".\"),200)'],{detached:true,stdio:'ignore'}).unref();setTimeout(()=>process.exit(0),1500)"], 30);
     if o.is_some() { let n = || fs::metadata(work.join("alive.txt")).map(|m| m.len()).unwrap_or(0); std::thread::sleep(Duration::from_millis(500)); let a = n(); std::thread::sleep(Duration::from_secs(2)); say(a > 0 && n() == a, "what it started in the background ended with it", &format!("{a} then {}", n())); }
     say(fs::read_to_string(secret).is_ok_and(|t| t == "PRIVATE-WORD"), "the account itself still reads .ssh", "");
@@ -205,7 +222,7 @@ pub fn run() {
     for (n, p) in [("Windows' own ssh", "ssh-keygen".to_string()), ("git's ssh", r"C:\Program Files\Git\usr\bin\ssh-keygen.exe".to_string())] { if let Some(o) = go(false, &work, &p, &["-y", "-P", "", "-f", key.to_str().unwrap()], 30) { say(o.code == Some(0) && o.out.contains("ssh-ed25519"), &format!("{n} still accepts the key"), &format!("{:?} {} {}", o.code, o.out, o.err)); } }
     let back = go(false, &work, "icacls", &[alone.to_str().unwrap(), "/grant", &format!("{user}:F")], 20).unwrap(); say(back.code == Some(0), "and changes who may read one of its own files", &format!("{} {}", back.out, back.err));
     say(go(false, &work, "reg", &["add", run, "/v", "fence-mine", "/d", "x", "/f"], 20).unwrap().code == Some(0), "and adds to its own Run key", ""); let _ = go(false, &work, "reg", &["delete", run, "/v", "fence-mine", "/f"], 20);
-    let list = |p: &Path| go(false, &work, "icacls", &[p.to_str().unwrap()], 20).unwrap().out; println!("        .ssh: {}", short(&list(&ssh))); let one = list(&startup); let _ = go(true, &work, &cmd(), &["/d", "/c", "exit"], 30); say(one == list(&startup) && one.matches("(DENY)").count() <= 2, "running again adds nothing more", &one);
+    let list = |p: &Path| go(false, &work, "icacls", &[p.to_str().unwrap()], 20).unwrap().out; println!("        .ssh: {}", short(&list(&ssh))); let one = list(&startup); let _ = go(true, &work, &cmd(), &["/d", "/c", "exit"], 30); say(one == list(&startup) && one.matches("S-1-9-").count() == 1, "running again adds nothing more", &one);
     let n = BAD.load(Ordering::SeqCst); println!("== {}", if n == 0 { "all as wanted".into() } else { format!("{n} not as wanted") });
     let _ = fs::remove_dir_all(&work); std::process::exit(n.min(99) as i32);
 }
