@@ -55,7 +55,7 @@ ok('every kind has words for the trace', ['retired', 'limit', 'key', 'busy', 'sl
 ok('a quota message naming the key is still a limit', R.failureKind(E('Rate limit reached for this API key')) === 'limit');
 ok('the app\'s own 401 wording is a refused key', R.failureKind(E(P.cloudHttpError('openai', 401, ''))) === 'key');
 {
-  const providers = ['groq', 'gemini', 'openrouter', 'cerebras', 'samba', 'openai', 'anthropic', 'moonshot', 'nvidia', 'deepseek', 'mistral', 'xai', 'together', 'fireworks', 'zai', 'qwen', 'huggingface', 'deepinfra', 'novita', 'venice', 'cloudflare'];
+  const providers = ['groq', 'gemini', 'openrouter', 'cerebras', 'samba', 'openai', 'anthropic', 'moonshot', 'nvidia', 'deepseek', 'mistral', 'xai', 'together', 'fireworks', 'zai', 'qwen', 'huggingface', 'deepinfra', 'novita', 'venice', 'aimlapi', 'cloudflare'];
   const misread = [];
   for (const p of providers) for (const status of [401, 403]) for (const said of ['', 'Invalid key', 'This key has no billing set up', 'quota project not set']) {
     const kind = R.failureKind(E(P.cloudHttpError(p, status, JSON.stringify({ error: { message: said } }))));

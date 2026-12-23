@@ -42,7 +42,7 @@ If HashCortx is useful to you, a [star on GitHub](https://github.com/Hash-7777/H
 
 <table>
 <tr><td width="28%" valign="top"><b>Nothing phones home</b></td><td valign="top">No analytics, no crash reports, no update checks. Every connection is for work you asked for, and <a href="docs/SECURITY.md">SECURITY.md</a> lists each address.</td></tr>
-<tr><td width="28%" valign="top"><b>Every model, side by side</b></td><td valign="top">Twenty-one cloud providers, Ollama, and any local model app that speaks the common chat format, with your own keys. Fully local whenever you want, with a local model kept on your graphics chip and loaded between steps.</td></tr>
+<tr><td width="28%" valign="top"><b>Every model, side by side</b></td><td valign="top">Twenty-two cloud providers, Ollama, and any local model app that speaks the common chat format, with your own keys. Fully local whenever you want, with a local model kept on your graphics chip and loaded between steps.</td></tr>
 <tr><td width="28%" valign="top"><b>Your documents, searched on your machine</b></td><td valign="top">A local knowledge base (RAG): your PDFs and notes are indexed and searched on this computer, by meaning and by keyword, with the search model built into the app. <a href="#your-documents-a-local-knowledge-base-rag">How</a>.</td></tr>
 <tr><td width="28%" valign="top"><b>An agent that asks first</b></td><td valign="top">Commands, deletions, web pages and anything outside your project wait for your yes. Every file change is a diff you can keep or undo.</td></tr>
 <tr><td width="28%" valign="top"><b>Readable to the last line</b></td><td valign="top">MIT. Vanilla JavaScript and Rust, no bundler, no minified app code.</td></tr>

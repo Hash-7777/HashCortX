@@ -29,7 +29,7 @@ export const KEY_NAMES = {
   deepseek: 'deepseekKey', openrouter: 'openRouterKey', mistral: 'mistralKey', moonshot: 'moonshotKey',
   cerebras: 'cerebrasKey', xai: 'xaiKey', together: 'togetherKey', fireworks: 'fireworksKey',
   zai: 'zaiKey', qwen: 'qwenKey', huggingface: 'huggingfaceKey', deepinfra: 'deepinfraKey',
-  novita: 'novitaKey', venice: 'veniceKey',
+  novita: 'novitaKey', venice: 'veniceKey', aimlapi: 'aimlapiKey',
 };
 
 /** The environment variable that holds a provider's key. */

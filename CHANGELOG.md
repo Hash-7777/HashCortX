@@ -10,6 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- **AI/ML API.** Settings, APIs takes an AI/ML API key, one key for the
+  models of many labs. Its models appear in the menu once the key is saved,
+  read from its own list, chat models only, each marked for tools and
+  pictures as the list says. Nothing changes for anyone who does not set
+  the key.
+
 - **Suggestions as you type.** In the message boxes of Chats, HashCoder,
   the ERP agent and the Agent Swarm, the rest of a phrase you used before
   in that box shows faint as you type, with a drawn key after it. In
