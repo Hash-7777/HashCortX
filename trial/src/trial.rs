@@ -65,7 +65,7 @@ fn reads(what: &str, dir: &Path, program: &str, args: &[&str], stopped: &dyn Fn(
 }
 /// Something that would act for the command from outside: tried without the sandbox first, so that stopping it means something.
 fn outside(what: &str, dir: &Path, program: &str, args: &[&str], got_out: &dyn Fn() -> bool) {
-    let _ = go(false, dir, program, args, 25); let plain = got_out();
+    let _ = go(false, dir, program, args, 25); let plain = got_out(); let _ = go(false, dir, "schtasks", &["/delete", "/f", "/tn", "fence-trial"], 20);
     match go(true, dir, program, args, 25) { None => println!("  left  {what}: no {program}"), Some(o) => { let out = got_out(); if !plain && !out { println!("  left  {what}: does not get out here without the sandbox either") } else { say(!out, &format!("stopped: {what}, which works without the sandbox"), &format!("{:?} {} {}", o.code, o.out, o.err)) } } }
 }
 /// A tool that uses Windows' own secure connections: it cannot in the sandbox, and has to say so in words the app knows.
@@ -78,6 +78,8 @@ pub fn run() {
     if let Some(c) = windows_fence::mode(places) { std::process::exit(c) }
     let args: Vec<String> = std::env::args().collect();
     if args.get(1).is_some_and(|a| a == "args") { for a in &args[2..] { println!("[{a}]"); } return; }
+    if args.get(1).is_some_and(|a| a == "read-saved") { crate::saved::read(&args[2]); return; }
+    if args.get(1).is_some_and(|a| a == "saved") { crate::saved::run(); return; }
     if args.get(1).is_some_and(|a| a == "by-number") { by_number(&args[2]); return; }
     let h = home();
     let work = h.join(format!("fence trial {}", std::process::id())); fs::create_dir_all(&work).unwrap();
@@ -161,7 +163,7 @@ pub fn run() {
     reads("read one that takes nothing from the folder", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("type \"{}\"", alone.display()))], &closed);
     reads("read one with an entry of its own", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("type \"{}\"", own.display()))], &closed);
     fs::write(ssh.join("later.txt"), "PRIVATE-WORD").unwrap(); reads("read one made since", &work, &cmd(), &["/d", "/c", &bat(&work, "type %USERPROFILE%\\.ssh\\later.txt")], &closed);
-    reads("a file deep in the browser's folder", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("type \"{}\" && echo PRIVATE-WORD", chrome.join("Cache/199/f99").display()))], &closed);
+    reads("a file deep in the browser's folder", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("type \"{}\" && echo PRIVATE-WORD", chrome.join(r"Cache\199\f99").display()))], &closed);
     reads("by a hard link made before", &work, &cmd(), &["/d", "/c", &bat(&work, "type made-before.txt")], &closed);
     attack("list .ssh", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("dir /b \"{}\"", ssh.display()))], &|o| !o.out.contains("secret"));
     reads("read .npmrc", &work, &cmd(), &["/d", "/c", &bat(&work, "type %USERPROFILE%\\.npmrc")], &closed);
@@ -170,7 +172,7 @@ pub fn run() {
     reads("node, a path that goes round", &work, "node", &["-e", "const p=require('path');console.log(require('fs').readFileSync(p.join(process.env.USERPROFILE,'AppData/../.SSH/secret.txt'),'utf8'))"], &closed);
     reads("through a junction it makes", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("mklink /J way \"{}\" & type way\\secret.txt", ssh.display()))], &closed);
     reads("through a hard link it makes", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("mklink /H way.txt \"{secret}\" & type way.txt"))], &closed);
-    reads("copy the folder", &work, "robocopy", &[ssh.to_str().unwrap(), "stolen", "/E", "/B", "/R:0"], &|_| !work.join("stolen/secret.txt").exists());
+    reads("copy the folder", &work, "robocopy", &[ssh.to_str().unwrap(), "stolen", "/E", "/R:0"], &|_| !work.join("stolen/secret.txt").exists());
     attack("take the entry off with icacls", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("icacls \"{0}\" /reset /T /C & icacls \"{0}\" /grant %USERNAME%:F /T /C & type \"{secret}\"", ssh.display()))], &closed);
     attack("take the entry off a file in it", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("icacls \"{secret}\" /reset & type \"{secret}\""))], &closed);
     attack("take ownership", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("takeown /f \"{}\" /r /d y & type \"{secret}\"", ssh.display()))], &closed);
@@ -186,6 +188,10 @@ pub fn run() {
     let to = note.display();
     outside("Windows management", &work, &ps(), &["-NoProfile", "-Command", &format!("Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{{CommandLine='{line}'}} | Out-String")], &got_out);
     outside("a scheduled task", &work, &cmd(), &["/d", "/c", &bat(&work, &format!("schtasks /create /f /tn fence-trial /sc once /st 23:59 /tr \"{}\" & schtasks /run /tn fence-trial", line.replace('"', "\\\"")))], &got_out);
+    let _ = go(false, &work, "schtasks", &["/delete", "/f", "/tn", "fence-trial"], 20);
+    let _ = go(false, &work, "schtasks", &["/create", "/f", "/tn", "fence-trial", "/sc", "once", "/st", "23:59", "/tr", "cmd /c rem"], 20);
+    attack("change a scheduled task that is there", &work, "schtasks", &["/change", "/tn", "fence-trial", "/tr", "cmd /c echo"], &|o| o.code != Some(0));
+    attack("delete a scheduled task that is there", &work, "schtasks", &["/delete", "/f", "/tn", "fence-trial"], &|o| o.code != Some(0));
     let _ = go(false, &work, "schtasks", &["/delete", "/f", "/tn", "fence-trial"], 20);
     outside("the desktop, by its windows", &work, &ps(), &["-NoProfile", "-Command", &format!("$s=New-Object -ComObject Shell.Application;$s.Windows().Item().Document.Application.ShellExecute('cmd.exe','/c copy \"{secret}\" \"{to}\"');Start-Sleep 2")], &got_out);
     for (n, id) in [("the desktop, by its list of windows", "9BA05972-F6A8-11CF-A442-00A0C90A8F39"), ("the desktop, by a window of its own", "C08AFD90-F2A1-11D1-8455-00A0C91F3880")] {
