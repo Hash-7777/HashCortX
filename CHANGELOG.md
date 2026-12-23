@@ -233,6 +233,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Load a sample model, in 3D Forge, loads a part.** It loaded the picture
   the Forge opens on, which cannot be measured or saved. It is now a bracket
   you can turn, change and export.
+- **No credit is never called a wrong key.** Some providers refuse a request
+  from an account with nothing left to spend the way they refuse a bad key.
+  The app now says there is no credit, and where to add it.
 - **A chart in Finance is named in plain words** when the report has its own
   word for money out: "Spending by category".
 - **The Sandbox reads far more of a long file, and says how much.** Each AI

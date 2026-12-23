@@ -329,13 +329,15 @@
     // same address as their chat models, and their own list is the only place
     // that says which is which. Where there is nothing to read, the name is
     // all there is, and NOT_CHAT reads that.
-    function openAiShaped(provider, url, { keep, limits } = {}) {
+    function openAiShaped(provider, url, { keep, limits, same } = {}) {
       return async function fetchModels(apiKey) {
         const headers = apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
         const j = await getJson(NAMES[provider], url, headers);
+        const seen = new Set();   // `same` says which names are one model listed twice
         return (j.data || [])
           .filter((m) => m && typeof m.id === 'string' && !NOT_CHAT.test(m.id))
           .filter((m) => (keep ? keep(m) : true))
+          .filter((m) => { const one = same ? same(m.id) : m.id; return !seen.has(one) && !!seen.add(one); })
           .map((m) => entry(provider, m.id, prettify(m.id), limits ? limits(m) : {}))
           .sort(byName);
       };
@@ -382,13 +384,16 @@
         keep: (m) => !m.type || m.type === 'text',
         limits: (m) => ({ ctx: m.context_length, sees: yesNo(m.model_spec && m.model_spec.capabilities && m.model_spec.capabilities.supportsVision) }),
       }),
-      aimlapi: openAiShaped('aimlapi', 'https://api.aimlapi.com/v1/models?include=all', {
+      aimlapi: openAiShaped('aimlapi', 'https://api.aimlapi.com/v1/models?include=capabilities&type=openai%2Fchat-completions', {
         // Each model is listed once for every way of calling it: pictures,
         // video and speech, and the Anthropic and Responses shapes of the
         // chat models. Only the chat-completions row is the one this app
-        // speaks. include=all adds what each model can do, so tools and
+        // speaks, so only those are asked for: the whole list is megabytes.
+        // include=capabilities adds what each model can do, so tools and
         // pictures are read from the list rather than guessed from names.
+        // Some are listed under two spellings, 4-5 and 4.5: the first is kept.
         keep: (m) => m.type === 'openai/chat-completions',
+        same: (id) => id.replace(/(\d)\.(?=\d)/g, '$1-'),
         limits: (m) => {
           const can = Array.isArray(m.capabilities) ? m.capabilities : null;
           return { ctx: m.info && m.info.contextLength, tools: can ? can.includes('tools') : undefined, sees: can ? can.includes('vision') : undefined };

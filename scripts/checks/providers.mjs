@@ -390,6 +390,9 @@ console.log('\nWhat somebody is told when a request failed:');
   ok('where to go comes from this file instead', /cloud\.sambanova\.ai/.test(spent));
   ok('a 402 from any provider reads the same way',
     /no credit left/i.test(E('openai', 402, '{"error":{"message":"Payment required."}}', null)));
+  const spent403 = E('aimlapi', 403, JSON.stringify({ message: "You've run out of credits. Please top up your balance or update your payment method to continue: https://example.com/billing/" }), null);
+  ok('no credit answered with 403 is said as that, and not as a wrong key', /no credit left/i.test(spent403) && !/rejected the API key/.test(spent403) && !/https?:/.test(spent403), spent403);
+  ok('... while any other 403 is still a refused key', ['', '{"message":"This key has no billing set up"}', '{"message":"Usage policy restriction: account"}'].every((b) => /rejected the API key/.test(E('aimlapi', 403, b, null))));
 
   // Every other unhandled status went the same way, so the reading is shared.
   ok('an unknown status passes on the sentence, not the JSON',

@@ -2432,7 +2432,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
           btn.disabled = false;
           btn.textContent = res.ok ? "OK" : "Fail";
           dot.className = "api-key-dot " + (res.ok ? "ok" : "err"); dot.title = res.ok ? res.note : "This key did not pass its test";
-          if (!res.ok && res.error) showError(new Error(`${p.name}: ${res.error}`));
+          if (res.ok) clearError(); else if (res.error) showError(new Error(`${p.name}: ${res.error}`));
           setTimeout(() => { btn.textContent = "Test"; }, res.ok ? 1200 : 2500);
         });
         actions.appendChild(dot);

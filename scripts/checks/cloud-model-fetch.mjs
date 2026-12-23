@@ -254,14 +254,16 @@ console.log('\nWhether a model reads pictures is kept where a list says so, and 
   on([/api\.venice\.ai/, respond(200, { data: [{ id: 'venice-sees', type: 'text', model_spec: { capabilities: { supportsVision: true } } }, { id: 'venice-words', type: 'text', model_spec: { capabilities: { supportsVision: false } } }] })]);
   const ven = await F.venice('k');
   ok('Venice, by supportsVision', find(ven, 'venice-sees').sees === true && find(ven, 'venice-words').sees === false);
-  on([/api\.aimlapi\.com\/v1\/models\?include=all$/, respond(200, { data: [
+  on([/api\.aimlapi\.com\/v1\/models\?include=capabilities&type=openai%2Fchat-completions$/, respond(200, { data: [
     { id: 'lab/chat-sees', type: 'openai/chat-completions', capabilities: ['streaming', 'tools', 'vision'], info: { contextLength: 128000 } },
     { id: 'lab/chat-sees', type: 'anthropic/messages', capabilities: ['tools', 'vision'] },
     { id: 'lab/chat-words', type: 'openai/chat-completions', capabilities: ['streaming'], info: { contextLength: 32000 } },
     { id: 'lab/picture-maker', type: 'openai/image-generations' },
+    { id: 'lab/two-4-5', type: 'openai/chat-completions', capabilities: [] },
+    { id: 'lab/two-4.5', type: 'openai/chat-completions', capabilities: [] },
   ] })]);
   const aiml = await F.aimlapi('k');
-  ok('AI/ML API: only its chat-completions rows, each model once', ids(aiml).join() === 'cloud:aimlapi:lab/chat-sees,cloud:aimlapi:lab/chat-words');
+  ok('AI/ML API: only its chat-completions rows, each model once', ids(aiml).join() === 'cloud:aimlapi:lab/chat-sees,cloud:aimlapi:lab/chat-words,cloud:aimlapi:lab/two-4-5', ids(aiml).join());
   ok('...with tools, pictures and context as the list says', find(aiml, 'lab/chat-sees').sees === true && find(aiml, 'lab/chat-sees').tools === true && find(aiml, 'lab/chat-sees').ctx === 128000 && find(aiml, 'lab/chat-words').sees === false && find(aiml, 'lab/chat-words').tools === false);
   on([/api\.deepinfra\.com/, respond(200, { data: [{ id: 'di/sees', metadata: { tags: ['chat', 'vision'] } }, { id: 'di/words', metadata: { tags: ['chat'] } }] })]);
   const di = await F.deepinfra('k');

@@ -565,6 +565,9 @@ function messageFrom(body) {
     return Object.assign(new Error(cloudHttpError(provider, failed.status, body, null)), { status: failed.status, body, inBody: true });
   }
 
+  /** A refusal that says the account has nothing left to spend, whatever number came with it. */
+  const NO_CREDIT = /\bout of credits?\b|\b(?:no|insufficient|not enough)\b.{0,12}\b(?:credits?|balance|funds?)\b|\bcredits?\b.{0,40}\bexhausted\b/i;
+
   function cloudHttpError(provider, status, body, retryAfter) {
     const PROVIDER_LABELS = {
       groq: "Groq", gemini: "Google Gemini", openrouter: "OpenRouter",
@@ -587,7 +590,8 @@ function messageFrom(body) {
     // function and put the raw JSON on screen. It is not a rate limit — waiting
     // does not fix it — and it is not a bad key either, so it says which it is
     // and where to put that right.
-    if (status === 402) {
+    // Some answer 403 to it, which is otherwise a refused key.
+    if (status === 402 || (status === 403 && NO_CREDIT.test(messageFrom(body)))) {
       const said = messageFrom(body);
       return `${providerLabel} has no credit left on this account, so it refused the request. `
         + `Waiting will not help — add credit, or pick a model from another provider.`

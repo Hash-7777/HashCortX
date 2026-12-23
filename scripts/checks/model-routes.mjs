@@ -63,7 +63,12 @@ ok('the app\'s own 401 wording is a refused key', R.failureKind(E(P.cloudHttpErr
   }
   ok('every provider\'s refused key is read as one, whatever its hint or its own sentence says about a free tier, billing or quota', misread.length === 0, misread.slice(0, 4).join('; '));
   ok('... and so is a refused key known only by its status', R.failureKind(E('free tier', { status: 401 })) === 'key' && R.failureKind(E('billing', { status: 403 })) === 'key');
-  ok('... while a 429 and a 402 are still limits', R.failureKind(E(P.cloudHttpError('cloudflare', 429, ''))) === 'limit' && R.failureKind(E(P.cloudHttpError('samba', 402, ''))) === 'limit');
+  {
+  const spent = '{"message":"You\'ve run out of credits. Please top up your balance."}';
+  const err = Object.assign(E(P.cloudHttpError('aimlapi', 403, spent)), { status: 403, body: spent });
+  ok('an account out of credit is spent, not a refused key, when the answer is 403', R.failureKind(err) === 'limit' && R.coversAccount(err) === true, `${R.failureKind(err)} ${R.coversAccount(err)}`);
+}
+ok('... while a 429 and a 402 are still limits', R.failureKind(E(P.cloudHttpError('cloudflare', 429, ''))) === 'limit' && R.failureKind(E(P.cloudHttpError('samba', 402, ''))) === 'limit');
 }
 ok('the app\'s own 503 wording is busy', R.failureKind(E(P.cloudHttpError('gemini', 503, ''))) === 'busy');
 ok('a provider that cannot be reached is busy, so the run moves on', R.failureKind(E('Failed to fetch')) === 'busy' && R.failureKind(E('Load failed')) === 'busy');
