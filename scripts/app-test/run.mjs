@@ -22,6 +22,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lit } from './picture.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..', '..');
@@ -43,7 +44,8 @@ function makeCopy() {
 if (opt('build')) {
   makeCopy();
   const config = path.join(root, 'src-tauri', 'target', 'app-test.conf.json');
-  fs.writeFileSync(config, JSON.stringify({ identifier: 'com.hashcortx.apptest', build: { frontendDist: copy } }));
+  // From src-tauri, never whole: D:\\… reads as a web address, and the window opens on nothing.
+  fs.writeFileSync(config, JSON.stringify({ identifier: 'com.hashcortx.apptest', build: { frontendDist: 'target/app-test-src' } }));
   const extra = opt('no-embeddings') ? ['--', '--no-default-features'] : [];
   const args = ['tauri', 'build', '--no-bundle', ...(opt('release') ? [] : ['--debug']), '--config', config, ...extra];
   const r = spawnSync('npx', args, { cwd: root, stdio: 'inherit', shell: win });
@@ -62,13 +64,14 @@ const steps = [], opened = [];
 let queue = [], rest = { content: 'Yes.' }, last = null, finish;
 const finished = new Promise((r) => { finish = r; });
 
-/** What is on the screen, as a picture. */
-function picture(name) {
+/** What is on the screen, as a picture, and how much of it is lit. */
+async function picture(name) {
   const file = path.join(shots, `${process.platform}-${name}.png`);
-  if (page) return page.screenshot({ path: file }).catch(() => {});
-  if (process.platform === 'darwin') spawnSync('screencapture', ['-x', file]);
+  if (page) await page.screenshot({ path: file }).catch(() => {});
+  else if (process.platform === 'darwin') spawnSync('screencapture', ['-x', file]);
   else if (win) spawnSync('powershell', ['-NoProfile', '-Command', `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.SystemInformation]::VirtualScreen; $i=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $i.Save('${file}')`]);
   else spawnSync('import', ['-window', 'root', file]);
+  try { return lit(fs.readFileSync(file)); } catch (e) { console.log(`        no picture of ${name}: ${e.message}`); return null; }
 }
 
 const server = createServer((req, res) => {
@@ -86,10 +89,10 @@ const server = createServer((req, res) => {
       if (what === 'job') return json({ project, out, sep: path.sep, embeds: !opt('no-embeddings'), python: !opt('no-python'), only: opt('only') || '' });
       if (what === 'step') { steps.push(body); console.log(`  ${body.ok === null ? 'left ' : body.ok ? 'ok   ' : 'FAIL '} ${body.name}${body.seconds ? ` (${body.seconds}s)` : ''}${body.detail ? ` — ${body.detail}` : ''}`); return json({}); }
       if (what === 'replies') { queue = body.list; rest = body.rest || rest; return json({}); }
-      if (what === 'last') return json({ system: String(last?.messages?.find((m) => m.role === 'system')?.content || '') });
+      if (what === 'last') return json({ system: String(last?.messages?.find((m) => m.role === 'system')?.content || ''), all: JSON.stringify(last?.messages || []) });
       if (what === 'saved') return json({ files: fs.readdirSync(out).map((name) => ({ name, size: fs.statSync(path.join(out, name)).size })) });
       if (what === 'opened') { opened.push(body.url); return json({}); }
-      if (what === 'shot') { await picture(body.name); return json({}); }
+      if (what === 'shot') return json({ lit: await picture(body.name) });
       if (what === 'done') { json({}); return finish(); }
     }
     const asked = url.split(/[/?]/).pop();   // what the app asks of a local model server
@@ -108,7 +111,7 @@ const server = createServer((req, res) => {
       const end = { done: true, done_reason: 'stop', prompt_eval_count: 100, eval_count: 50 };
       if (body.stream === false) return json({ message, ...end });
       res.setHeader('content-type', 'application/x-ndjson');
-      for (let i = 0; i < message.content.length; i += 40) res.write(`${JSON.stringify({ message: { role: 'assistant', content: message.content.slice(i, i + 40) }, done: false })}\n`);
+      for (let i = 0; i < message.content.length && !res.destroyed; i += 40) { if (message.slow) await new Promise((r) => setTimeout(r, 120)); res.write(`${JSON.stringify({ message: { role: 'assistant', content: message.content.slice(i, i + 40) }, done: false })}\n`); }
       if (message.tool_calls) res.write(`${JSON.stringify({ message: { role: 'assistant', content: '', tool_calls: message.tool_calls }, done: false })}\n`);
       return res.end(`${JSON.stringify({ message: { role: 'assistant', content: '' }, ...end })}\n`);
     }
@@ -139,8 +142,9 @@ if (opt('engine')) {
   app.on('exit', (code, signal) => { steps.push({ name: 'The app stays open', ok: false }); console.log(`  FAIL  The app closed by itself (${code ?? signal})`); finish(); });
 }
 const limit = setTimeout(() => { steps.push({ name: 'The test finishes', ok: false }); console.log('  FAIL  The test did not finish in time'); picture('stuck'); setTimeout(finish, 1500); }, (Number(opt('minutes')) || 8) * 60000);
+const silent = setTimeout(() => { if (steps.length) return; steps.push({ name: 'The page answers', ok: false }); console.log('  FAIL  The page said nothing in two minutes: it did not load, or could not reach this computer'); picture('silent'); setTimeout(finish, 1500); }, 120000);
 await finished;
-clearTimeout(limit);
+clearTimeout(limit); clearTimeout(silent);
 if (app) { app.removeAllListeners('exit'); app.kill(); }
 await browser?.close(); web?.close(); server.close(); server.closeAllConnections?.();
 await new Promise((r) => setTimeout(r, 500));

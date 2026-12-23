@@ -2976,7 +2976,7 @@ ${JSON.stringify({ name: activePlan?.name, sizeMm: activePlan?.sizeMm, nodes: re
     // A design that does not hold together (js/forge/prepare.js faultsOf) is asked for once more, with the reasons.
     for (let pass = 1; pass <= (useSample ? 1 : 2); pass++) {
       if (useSample) {
-        plan = { ...hLogoPlan(), route: "parametric" };
+        plan = { ...normalizePlan(window.HCForgeSample.plan()), route: "parametric" };
       } else {
         try {
           updateStage("generate", "active", "parameter agent");

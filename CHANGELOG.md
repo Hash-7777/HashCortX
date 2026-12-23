@@ -39,7 +39,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   and one you delete is moved, not erased. In Chats, the ERP agent, the Agent
   Swarm, 3D Forge and Finance the guide goes with a request that calls for it,
   by its words or by `/` and its name, so a small model is helped the same as
-  a large one, and a chat's reply says which was used. In HashGentic a large
+  a large one, and a chat's reply says which was used. It stays for a message
+  that goes on with the same work, and goes when you ask something else. In HashGentic a large
   model loads one itself. A guide widens nothing: changes and commands ask as
   you chose.
 - **Films that do not repeat each other.** HashGentic now finds a film's idea
@@ -215,6 +216,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **Load a sample model, in 3D Forge, loads a part.** It loaded the picture
+  the Forge opens on, which cannot be measured or saved. It is now a bracket
+  you can turn, change and export.
+- **A chart in Finance is named in plain words** when the report has its own
+  word for money out: "Spending by category".
 - **The Sandbox reads far more of a long file, and says how much.** Each AI
   scanner reads as much as its model can hold, with the end and what lies
   around the patterns found. The report says how much that was, which scanner

@@ -203,7 +203,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --no-default-features     # and 
 Before a pull request, run what CI runs: every source check on Linux, the ones that could depend on the system (`npm run check:windows`) on Windows too, and the Rust tests on all three:
 
 ```bash
-npm run check                                     # 14,263 source checks, several at a time
+npm run check                                     # 14,269 source checks, several at a time
 cargo test --manifest-path src-tauri/Cargo.toml   # 414 Rust tests
 ```
 

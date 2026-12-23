@@ -36,8 +36,15 @@
   const FIELDS = ['title', 'about', 'words', 'modes', 'guide'];
   /** Guides that go with one request, and the characters of each, by the size of the model. */
   const GIVEN = { small: { most: 1, chars: 4000 }, mid: { most: 1, chars: 8000 }, full: { most: 2, chars: 12000 } };
-  /** A message this short after one that called for a skill goes on with the same work. */
+  /**
+   * A message after one that called for a skill goes on with the same work when
+   * it is short and points back to it ("make it shorter", "now in Arabic").
+   * Short alone is not enough: "What is the code word?" is a new question.
+   */
   const FOLLOW_UP = 90;
+  const POINTS_BACK = /^(?:and|also|now|but|yes|no|ok|okay|please|remove|change|add|keep|make|use|sign|start|end)\b|\b(?:it|its|that|this|them|these|those|again|instead|shorter|longer|simpler|clearer|warmer|softer|friendlier|formal|casual|polite|tone|rewrite|redo|translate|same)\b/i;
+  const POINTS_BACK_ARABIC = /(?:^|\s)(?:أقصر|اقصر|أطول|اطول|أبسط|ابسط|اختصر\S*|غي[ّ]?ر\S*|ترجم\S*|خلي\S*|بالعربي\S*|بالإنجليزي\S*|بالانجليزي\S*|تاني|ده|دي|هذا|هذه)(?=\s|$|[.!؟?،])/;
+  const goesOn = (text) => { const t = text.trim(); return t.length <= FOLLOW_UP && (t.split(/\s+/).length <= 2 || POINTS_BACK.test(t) || POINTS_BACK_ARABIC.test(t)); };
 
   let own = [];
 
@@ -129,7 +136,7 @@
     for (let i = said.length - 1; i >= 0; i--) {
       const called = here.map((s) => ({ s, n: callOf(s, said[i]) })).filter((c) => c.n > 0).sort((a, b) => b.n - a.n);
       if (called.length) { const named = called.filter((c) => c.n === 1000); return (named.length ? named : called).slice(0, most).map((c) => c.s); }
-      if (said[i].trim().length > FOLLOW_UP) return [];
+      if (!goesOn(said[i])) return [];
     }
     return [];
   }

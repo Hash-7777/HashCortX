@@ -160,14 +160,16 @@ console.log('\nA generated model is not replaced by a built-in one:');
     !/ensurePlanRichness/.test(src),
     'padding a good twelve-part model up to forty is the opposite of what the prompt asks for');
 
-  // The comment here used to say the built-in subject templates stayed because
-  // Mock built from them. Mock loads the sample mark and always has; every one
-  // of those templates — spoons, swords, drones, a skeleton — was unreachable
-  // from any button while reading as a working feature.
-  check('Mock loads the sample mark', /if \(useSample\) \{[\s\S]{0,60}hLogoPlan\(\)/.test(src));
+  // The one button that needs no model loads one real part, a bracket
+  // (src/data/forge-sample.js). For a long time it loaded the mark the Forge
+  // opens on, which cannot be measured or saved. The built-in templates —
+  // spoons, swords, drones, a skeleton — were unreachable from any button while
+  // reading as a working feature.
+  check('Load a sample model loads a real part, not the opening mark',
+    /if \(useSample\) \{[\s\S]{0,60}HCForgeSample\.plan\(\)/.test(src) && !/useSample[\s\S]{0,40}hLogoPlan\(\)/.test(src));
   check('and the unreachable subject templates are gone',
     !/function (fallbackPlan|genericPlan|spoonPlan|swordPlan|dronePlan|personPlan|humanSkeletonLibraryNodes)\(/.test(src));
-  check('Mock still routes to them', /frgMockBtn/.test(src));
+  check('...and a button reaches it', /frgMockBtn/.test(src));
 }
 
 console.log('\nThe inspector asks one question at a time:');

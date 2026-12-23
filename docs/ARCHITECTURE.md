@@ -73,6 +73,7 @@ HashCortX/
 │   │   ├── prompts.js          284  every preset prompt and chip row
 │   │   ├── cloud-models.js     140  the fallback model catalogue
 │   │   ├── skills.js           183  the skills that come with the app
+│   │   ├── forge-sample.js      26  the part 3D Forge loads as a sample
 │   │   └── swarm-templates.js  135  the Agent Swarm's starter teams
 │   │
 │   ├── js/                          app.js, and the pieces taken out of it and
@@ -98,7 +99,7 @@ HashCortX/
 │   │   │                            back to the window, and once online again
 │   │   ├── key-test.js         118  Test, beside a key: asks each provider
 │   │   │                            something a wrong key is refused for
-│   │   ├── skill-library.js    173  every skill there is, which a request calls
+│   │   ├── skill-library.js    180  every skill there is, which a request calls
 │   │   │                            for in each mode, and what goes with it
 │   │   ├── skill-files.js       35  the only way to the person's own on the
 │   │   │                            disk, from Settings alone
@@ -668,10 +669,16 @@ HashCortX/
 │   └── bridge.mjs                   window._H exposes what is called, and
 │                                    only what is called
 │
+├── scripts/app-test/                the real app, built, opened and used by a
+│                                    script in every mode on macOS, Windows and
+│                                    Linux, with a picture of each (run.mjs);
+│                                    page.js is what runs inside the page
+│
 ├── scripts/bench/coder/             the HashGentic benchmark: twenty-two tasks
 │                                    with hidden checks, run in a sandbox
 │
-├── .github/workflows/ci.yml         runs both, plus cargo check and test;
+├── .github/workflows/ci.yml         runs both, plus cargo check and test, and
+│                                    the app itself on each system;
 │                                    on Windows, check:windows as well
 │
 ├── docs/
@@ -747,7 +754,7 @@ This is the seam to respect when adding a mode: **never import across mode files
 - `app.js` is still a 6,340-line monolith, down from 8,682. Out so far: the prompt library, the fallback model catalogue, two settings panes, the provider endpoints and model lists, the agent's context and request shapes, the reading of a streamed answer, and of a PubMed search's papers. What is left is mostly the send pipeline, message rendering and the agent loop, which are tied to the app's shared state rather than being separable pieces, and `scripts/checks/app-size.mjs` holds the ceiling so it cannot drift back.
 - The HashGentic mode is one closure of shared state holding most of its screen code; its separable pieces — terminal colour, export and file names — are out, and what is left needs restructuring rather than moving.
 - The header rework only touched normal chat, and six modes restyle the topbar without having been checked against it.
-- The frontend's automated coverage is `scripts/checks/` — 14,263 checks over retrieval, the Permission Guard, the agent loop, exports, layout, idle power, the native surface, the usage log, element lookups, diffs, undo, knowledge-base chunking, fetch addresses, cloud providers, module imports, markdown safety, agent request shapes, model identifiers, memory, the vector map, names that are called, functions used as values, and each mode's extracted pieces — the Forge plan gate, the generated ERP books, agent scheduling, the Finance charts, HashGentic's terminal, export and patching, and stream reading. They load the real source.
+- The frontend's automated coverage is `scripts/checks/` — 14,269 checks over retrieval, the Permission Guard, the agent loop, exports, layout, idle power, the native surface, the usage log, element lookups, diffs, undo, knowledge-base chunking, fetch addresses, cloud providers, module imports, markdown safety, agent request shapes, model identifiers, memory, the vector map, names that are called, functions used as values, and each mode's extracted pieces — the Forge plan gate, the generated ERP books, agent scheduling, the Finance charts, HashGentic's terminal, export and patching, and stream reading. They load the real source.
 - **`npm run models` asks each provider what still exists.** The fallback
   catalogue in `src/data/cloud-models.js` is what the picker shows before any
   provider has been asked, and it is a table of other people's decisions.
@@ -787,6 +794,7 @@ This is the seam to respect when adding a mode: **never import across mode files
   the agent back to make a change it wrote into its reply, lands the edit,
   sends it back to prove it, and tells the person what was proven. It needs macOS, a browser and, except for those two, a local model,
   so it is not in CI.
+- **`scripts/app-test` opens the real app.** The GitHub checks build a copy of it on macOS, Windows and Linux, open it in its own window and use every mode as a person does: a chat, a HashGentic run with Undo, the Skills screen, 3D Forge, Finance, the Sandbox, the ERP, an Agent Swarm team, Python, a PDF, and a restart. The native side and the security policy are the real ones; the model is a stand-in, and the file dialogs are answered for. It fails on a script error, a refusal by the policy, or a screen with nothing drawn on it. It does not cover a real model, a TV, a linked Chrome or a cloud provider.
 - **`npm run sweep` drives the UI**, which the checks cannot: it opens each mode in a headless browser, clicks every control visible from a cold start, and reports what throws. It is not in CI — it needs a real browser — and it covers each mode from cold, not states that need content. Before it existed nothing caught a broken button; it was written after a menu was found that opened, closed, wrote no file and said nothing.
 - The build is unsigned. See [SECURITY.md](SECURITY.md).
 

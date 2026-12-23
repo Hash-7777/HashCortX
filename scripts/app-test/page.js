@@ -29,6 +29,11 @@
     }
   }
   const must = (cond, what) => { if (!cond) throw new Error(what); };
+  /** A picture of the screen, which must have something on it: a page can hold every word and paint none (picture.mjs). */
+  async function look(name, least = 0.004) {
+    const { lit } = await post('shot', { name });
+    if (typeof lit === 'number') must(lit >= least, `the screen is all but empty: ${(100 * lit).toFixed(2)}% of it is lit`);
+  }
   const type = (el, text) => { el.focus(); el.value = text; el.dispatchEvent(new Event('input', { bubbles: true })); };
   const choose = (el, value) => { el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); };
 
@@ -119,7 +124,7 @@
       const box = $('messages');
       await until(() => box.querySelector('table') && box.querySelector('pre code'), 20000, 'the reply to be drawn');
       must(/the answer/.test(box.textContent), 'the words of the reply are missing');
-      await post('shot', { name: 'chat' });
+      await look('chat');
     });
     await step('Chats: a guide is used when a request calls for it', async () => {
       await replies([say('Subject: Sunday\n\nDear Mona,\n\nCould we meet on Sunday?')], say('Yes.'));
@@ -129,6 +134,71 @@
       const sent = await post('last', {});
       must(/<skill name="write-message">/.test(sent.system), 'the guide did not go with the request');
       return document.querySelector('.msg-skill').textContent;
+    });
+
+    await step('Chats: a long reply can be stopped, and the next one works', async () => {
+      await replies([{ content: 'word '.repeat(2000), slow: true }], say('Still here.'));
+      type($('input'), 'Count for a long time'); $('send').click();
+      await until(() => /word word word/.test($('messages').innerText), 15000, 'the reply to begin');
+      must(/stop/i.test($('send').textContent), `the button says ${$('send').textContent}`);
+      $('send').click();
+      await until(() => /send/i.test($('send').textContent), 6000, 'the reply to stop');
+      type($('input'), 'Are you there?'); $('send').click();
+      await until(() => /Still here\./.test($('messages').innerText), 15000, 'the next reply');
+    });
+    await step('Chats: a diagram is drawn', async () => {
+      await replies([say('```mermaid\nflowchart LR\n  A[Order] --> B[Pack] --> C[Send]\n```')], say('Yes.'));
+      type($('input'), 'Draw the steps of an order'); $('send').click();
+      const svg = await until(() => [...$('messages').querySelectorAll('svg')].find((s) => /Pack/.test(s.textContent) && s.getBoundingClientRect().width > 60), 25000, 'the diagram');
+      await look('diagram');
+      return `${Math.round(svg.getBoundingClientRect().width)} px wide`;
+    });
+    await step('Chats: a text file is attached and read', async () => {
+      const files = new DataTransfer(); files.items.add(new File(['The code word is heron.'], 'note é.txt', { type: 'text/plain' }));
+      const pick = $('txtFile'); pick.files = files.files; pick.dispatchEvent(new Event('change', { bubbles: true }));
+      await wait(600); await replies([], say('It is heron.'));
+      type($('input'), 'What is the code word?'); $('send').click();
+      await until(() => /It is heron\./.test($('messages').innerText), 15000, 'the reply');
+      must(document.querySelectorAll('.msg-skill').length === 1, 'a guide was kept for a question that has nothing to do with it');
+      must(/code word is heron/.test((await post('last', {})).all), 'the file did not go with the message');
+    });
+    await step('Chats: an agent works a sum out with its tool', async () => {
+      $('agentsBtn').click(); await wait(300);
+      const everyday = [...document.querySelectorAll('button, [role=menuitem], [role=menuitemradio], .agent-item')].find((b) => shown(b) && /^\s*H?\s*HashCortx\b(?! Lite)/.test(b.innerText) && /remembers/.test(b.innerText));
+      must(everyday, 'the everyday agent is not in the menu'); everyday.click(); await wait(300);
+      // A model this size is asked first which tool the request needs, as JSON (js/chat/decide.js).
+      await replies([say('{"tool":"calculate","arguments":{"expression":"1234 * 5678"}}'), say('{"tool":"none","arguments":{}}')], say('It is 7,006,652.'));
+      type($('input'), 'What is 1234 times 5678?'); $('send').click();
+      await until(() => /7,006,652\./.test($('messages').innerText), 25000, 'the answer');
+      must(/7006652/.test((await post('last', {})).all), 'the tool\'s own result did not go back to the model');
+      await look('agent');
+    });
+    await step('Chats: exported as every kind of file', async () => {
+      const kinds = [...document.querySelectorAll('button[data-export]')].map((b) => b.dataset.export);
+      const had = (await post('saved', {})).files.length;
+      for (const kind of kinds) {
+        const before = (await post('saved', {})).files.length;
+        $('exportBtn').click(); await wait(200);
+        const item = [...document.querySelectorAll('button[data-export]')].find((b) => b.dataset.export === kind && shown(b));
+        must(item, `${kind} is not in the open menu`); item.click();
+        await until(async () => (await post('saved', {})).files.length > before, 25000, `the ${kind} file`);
+      }
+      return `${(await post('saved', {})).files.length - had} files: ${kinds.join(', ')}`;
+    }, { native: true });
+    await step('Split: one question, two answers', async () => {
+      $('splitToggle').click(); await wait(400);
+      must(document.querySelector('.split-mode'), 'it did not open');
+      await look('split');
+      $('splitToggle').click(); await wait(300);
+      must(!document.querySelector('.split-mode'), 'it did not close');
+    });
+    await step('The memory map opens and closes', async () => {
+      $('openSettings').click(); await wait(300); $('stab-memory').click(); await wait(300);
+      const open = [...document.querySelectorAll('#settingsOverlay button')].find((b) => shown(b) && /map/i.test(b.textContent));
+      if (!open) { $('closeSettings').click(); return 'no map button on this page'; }
+      open.click(); await wait(900); await look('memory', 0.001);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(200);
+      document.querySelectorAll('.modal-overlay.open').forEach((o) => o.classList.remove('open'));
     });
 
     await step('Settings: every page opens', async () => {
@@ -148,7 +218,7 @@
       $('stab-skills').click(); await wait(300);
       document.querySelector('[data-skill-add=new]').click(); await wait(200);
       type($('skTitle'), 'Weekly report'); type($('skAbout'), 'Writes my weekly report. Used when I ask for it.'); type($('skGuide'), '1. Read the numbers.\n2. Three parts: done, next, stuck.');
-      await post('shot', { name: 'skill-editor' });
+      await look('skill-editor');
       $('skSave').click();
       const edit = await until(() => document.querySelector('[data-skill-edit=weekly-report]'), 8000, 'the new skill in the list');
       const kept = await window.HC.invoke('skill_read', { name: 'weekly-report' });
@@ -158,7 +228,7 @@
       await until(() => !document.querySelector('[data-skill-edit=weekly-report]'), 8000, 'the skill to go');
       return $('skSaid').textContent;
     }, { native: true });
-    await step('Settings closes', async () => { await post('shot', { name: 'settings' }); $('closeSettings').click(); await until(() => !shown($('stab-settings')), 5000, 'Settings to close'); });
+    await step('Settings closes', async () => { await look('settings'); $('closeSettings').click(); await until(() => !shown($('stab-settings')), 5000, 'Settings to close'); });
 
     await step('HashGentic: opens a project, reads it, fixes a file and runs its test', async () => {
       await openMode('tabCode', 'cdrTaskInput');
@@ -179,7 +249,7 @@
       await until(() => !shown($('cdrStopBtn')) && shown($('cdrRunBtn')), 150000, 'the run to finish');
       const now = await window.HC.invoke('fs_read_file', { path: file });
       must(/n <= end/.test(now), `the file was not changed: ${now}`);
-      await post('shot', { name: 'hashgentic' });
+      await look('hashgentic');
       const text = $('cdrMessages')?.innerText || document.querySelector('#coder-wrap, #cdrChat, .cdr-messages')?.innerText || '';
       must(/passes/.test(text), 'the last words of the run are not shown');
       return `asked: ${asked.join(' ; ') || 'nothing'}`;
@@ -209,6 +279,13 @@
       must(/Mug/.test(text) && /12/.test(text), `read as ${text.slice(0, 200)}`);
       return text.slice(0, 160);
     }, { native: true });
+    await step('HashGentic: the terminal runs a command and shows it', async () => {
+      if (!shown($('cdrTerminalInput'))) $('cdrTerminalBtn').click();
+      await until(() => shown($('cdrTerminalInput')), 6000, 'the terminal');
+      const line = $('cdrTerminalInput'); type(line, 'node test.js'); line.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      await until(() => /range leaves out the end/.test($('cdrTerminalBody').innerText), 25000, 'what the command printed');
+      await look('terminal');
+    }, { native: true });
     await step('A command\'s output, exit code and non-English text come back whole', async () => {
       const out = await window.HC.invoke('shell_run', { command: 'node', args: ['-e', 'console.log("قلم é 漢字"); console.error("to stderr"); process.exit(3)'], cwd: job.project });
       must(/قلم é 漢字/.test(out.stdout), `it came back as ${JSON.stringify(out.stdout)}`);
@@ -228,8 +305,9 @@
       $('frgMockBtn').click();
       const canvas = await until(() => [...document.querySelectorAll('#forge-wrap canvas, .frg-viewport canvas, canvas')].find((c) => shown(c) && c.width > 200), 20000, 'the 3D view');
       await until(() => window._H && document.querySelector('[data-frg-export-kind]'), 15000, 'the exports');
-      await wait(2500); await post('shot', { name: 'forge' });
-      return `${canvas.width}×${canvas.height}`;
+      must(/bracket/i.test($('frgPlanName').textContent), `the sample is called ${$('frgPlanName').textContent}`);
+      await wait(2500); await look('forge');
+      return `${canvas.width}×${canvas.height} · ${$('frgNodeCount').textContent.trim()}`;
     });
     await step('3D Forge: saves the part as a file', async () => {
       const button = document.querySelector('[data-frg-export-kind="stl"]') || document.querySelector('[data-frg-export-kind]');
@@ -247,7 +325,7 @@
       type($('finInput'), 'Salary 3000, rent 1200, food 345.50 this month. Make a report.');
       $('finSend').click();
       await until(() => /1,?454\.50/.test($('finReport')?.innerText || ''), 25000, 'what is left, 1,454.50');
-      await post('shot', { name: 'finance' });
+      await look('finance');
     });
     await step('Finance: saves the figures', async () => {
       $('finExportCsv').click();
@@ -264,7 +342,7 @@
       $('sbxScanBtn').click();
       await until(() => /Risk:/.test($('sbxLog').textContent), 40000, 'the verdict');
       must(!/Risk: (CLEAN|LOW)/.test($('sbxLog').textContent), 'a download run in a shell was called clean');
-      await post('shot', { name: 'sandbox' });
+      await look('sandbox');
       await backTo('sbxBackBtn');
       return /Risk: \w+/.exec($('sbxLog').textContent)[0];
     });
@@ -278,9 +356,29 @@
       must(text, 'the form has nowhere to type'); type(text, 'Blue mug, قدح');
       $('sysRecordModalSave').click();
       await until(() => /Blue mug, قدح/.test($('sysAppHost').innerText), 8000, 'the record on the screen');
-      await wait(1200); await post('shot', { name: 'erp' });
+      await wait(1200); await look('erp');
       return add.textContent.trim();
     });
+    await step('ERP: every page of the shop opens', async () => {
+      const seen = [];
+      for (const name of ['Checkout', 'Sales', 'Products', 'Customers', 'Purchases', 'Suppliers', 'Expenses', 'Stock moves', 'Reports', 'Overview']) {
+        const link = [...document.querySelectorAll('#sysAppHost button, #sysAppHost a, #sysAppHost [role=button]')].find((b) => shown(b) && b.textContent.trim() === name);
+        must(link, `${name} is not in the list`); link.click(); await wait(250);
+        must($('sysAppHost').innerText.length > 80, `${name} is empty`); seen.push(name);
+        if (name === 'Checkout' || name === 'Reports') await look(`erp-${name.toLowerCase()}`);
+      }
+      return seen.join(', ');
+    });
+    await step('ERP: saved as a backup, a table and an app to share', async () => {
+      const had = (await post('saved', {})).files.map((f) => f.name);
+      for (const kind of ['json', 'csv', 'app']) {
+        const before = (await post('saved', {})).files.length;
+        $('sysPreviewExportMenuBtn').click(); await wait(200);
+        document.querySelector(`[data-preview-export="${kind}"]`).click();
+        await until(async () => (await post('saved', {})).files.length > before, 20000, `the ${kind} file`);
+      }
+      return (await post('saved', {})).files.filter((f) => !had.includes(f.name)).map((f) => `${f.name} ${f.size}`).join(', ');
+    }, { native: true });
     await step('ERP: the agent answers', async () => {
       if (!shown($('sysAppHost'))) await openMode('tabSystems', 'sysAppHost');
       if (!shown($('sysAgentInput'))) $('sysAgentFab').click();
@@ -302,7 +400,7 @@
       for (const s of document.querySelectorAll('#agent-maker-wrap select')) if (/model/i.test(s.id + s.className) && [...s.options].some((o) => o.value === MODEL)) choose(s, MODEL);
       $('amkRunBtn').click();
       await until(() => { if (shown($('amkAskSkip'))) $('amkAskSkip').click(); if (shown($('amkDialogOk'))) $('amkDialogOk').click(); return shown($('amkWorkspace')); }, 90000, 'the result');
-      await wait(800); await post('shot', { name: 'swarm' });
+      await wait(800); await look('swarm');
       must(/Mona|index|html/i.test($('amkWorkspace').innerText), 'the result is empty');
       $('amkWsClose').click(); await wait(300); await backTo('amkBackBtn');
     });
@@ -329,8 +427,9 @@
     });
     if (window.HC.isTauri) await step('A web page is read through the app, and an address of this computer is refused', async () => {
       const page = JSON.stringify(await window.HC.invoke('net_fetch_text', { url: 'https://example.com/' })); must(/Example Domain/i.test(page), page.slice(0, 200));
-      let inside = null; try { inside = await window.HC.invoke('net_fetch_text', { url: 'http://127.0.0.1:11434/' }); } catch { /* refused, as it must be */ }
-      must(inside === null, 'an address of this computer was read');
+      const inside = await window.HC.invoke('net_fetch_text', { url: 'http://127.0.0.1:11434/' });
+      must(inside.ok === false && inside.text === '' && inside.status === 0, 'an address of this computer was read');
+      return inside.reason;
     });
   }
 

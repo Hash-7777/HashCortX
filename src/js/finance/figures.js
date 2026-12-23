@@ -146,7 +146,7 @@
     const L = labelsOf(labels);
     const charts = [];
     if (s.byCategory.length) {
-      charts.push({ id: 'figures-where', type: 'donut', title: L.out === DEFAULT_LABELS.out ? 'Where the money goes' : `Where the ${L.out.toLowerCase()} go`,
+      charts.push({ id: 'figures-where', type: 'donut', title: L.out === DEFAULT_LABELS.out ? 'Where the money goes' : `${L.out} by category`,
         labels: s.byCategory.map(([n]) => n), datasets: [{ label: L.out, values: s.byCategory.map(([, v]) => v) }] });
     }
     if (s.byMonth.length >= 2) {
