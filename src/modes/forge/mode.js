@@ -780,9 +780,10 @@
     return renderableNodes(activePlan.nodes || []).length > 0;
   }
 
+  let chipGone = false;   // the graphics chip was lost while the view was open and did not come back
   let environmentMade = false;   // reflections, made after the first frame or when a model needs them (js/forge/runtime.js)
   function makeEnvironment() {
-    if (environmentMade || !renderer || !scene || contextLost) return;
+    if (environmentMade || !renderer || renderer.flat || !scene || contextLost) return;
     environmentMade = true;
     try { scene.environment = window.HCForgeRuntime.environment(THREE, renderer, window.__forgeRoomEnv); startLoop(); }
     catch (err) { log("SYSTEM", "Env map unavailable: " + (err.message || err), "warn"); }
@@ -825,10 +826,12 @@
     // The flag, never the `low-gpu` class: that class is on for everyone after
     // the intro, so it would take the shadows off every Mac too.
     const soft = !!(window.HCHost && window.HCHost.software);
-    renderer = new THREE.WebGLRenderer({
+    // three's own where the graphics chip draws, the processor's where it does not (js/forge/flat.js).
+    renderer = window.HCForgeFlat.open(THREE, {
       antialias: !soft, alpha: false,
       powerPreference: soft ? "default" : "high-performance",
-    });
+    }, chipGone);
+    if (renderer.flat) log("Viewport", "The graphics chip is not drawing here, so the app draws the view itself: plainer light, the same part", "warn");
     renderer.setPixelRatio(soft ? 1 : Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     if (!soft) {
@@ -989,10 +992,11 @@
       event.preventDefault();
       contextLost = true;
       stopLoop();
-      if (!window.HCForgeRuntime.gaveBack(renderer)) { setStatus("Paused"); log("Viewport", "The system took the 3D context back — restoring", "warn"); }   // handed back on leaving is not news
+      if (!window.HCForgeRuntime.gaveBack(renderer)) { setStatus("Paused"); log("Viewport", "The system took the 3D context back — restoring", "warn"); setTimeout(drawWithoutChip, CHIP_WAIT_MS, renderer); }   // handed back on leaving is not news
     });
 
     canvas.addEventListener("webglcontextrestored", () => {
+      if (renderer?.domElement !== canvas) return;   // it came back after the view was started again without it
       contextLost = false;
       try {
         // three.js rebuilds its own GPU state on the next frame, but every
@@ -1013,6 +1017,19 @@
     });
   }
 
+
+  /** How long a lost context may take to come back before the view is drawn without it. */
+  const CHIP_WAIT_MS = 6000;
+  /** The context did not come back: the view starts again, drawn by the processor. */
+  async function drawWithoutChip(lost) {
+    if (!contextLost || renderer !== lost) return;
+    if (!window.HCPower?.isVisible()) { setTimeout(drawWithoutChip, CHIP_WAIT_MS, lost); return; }   // a sleeping window gets its context back on waking
+    const plan = activePlan;
+    selectMesh(null); controls?.dispose(); transformControls?.dispose();
+    chipGone = true; contextLost = false; initialized = false;
+    if (await initThree() && plan) buildPlan(plan);
+    setStatus("Ready");
+  }
 
   function resize() {
     const mount = $("frgCanvasMount");
@@ -2976,7 +2993,7 @@ ${JSON.stringify({ name: activePlan?.name, sizeMm: activePlan?.sizeMm, nodes: re
     // A design that does not hold together (js/forge/prepare.js faultsOf) is asked for once more, with the reasons.
     for (let pass = 1; pass <= (useSample ? 1 : 2); pass++) {
       if (useSample) {
-        plan = { ...hLogoPlan(), route: "parametric" };
+        plan = { ...normalizePlan(window.HCForgeSample.plan()), route: "parametric" };
       } else {
         try {
           updateStage("generate", "active", "parameter agent");
@@ -3257,7 +3274,7 @@ ${window.HCForgeSubject.subjectRule(brief?.objects)}
   handle of another material. A part that is a hole ("op": "subtract") needs none.
 - Style target: ${prefs.style}. Detail target: ${prefs.detail}. Output target: ${prefs.output}.
 - For 3D print, keep parts visibly connected and avoid tiny fragile details. For GLB, keep parts
-  separate and named with clean pivots.`;
+  separate and named with clean pivots.${window.HCSkills?.after("forge", prompt, model) || ""}`;
     // What the object is, settled in its own call first. Empty when nothing
     // could be settled, and then this call decides it all, as it always did.
     const about = window.HCForgeSubject.briefLines(brief);

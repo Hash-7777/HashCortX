@@ -164,7 +164,7 @@ console.log('\nA plain chat is told it has no tools:');
   ok('it says the chat cannot search or run code', /cannot search the web or run code/.test(rule));
   ok('... that nothing may be claimed as done or found', /Never say you are searching/.test(rule) && /never give a result you did not receive/.test(rule));
   ok('... and names the button that turns on an agent that can', /"Look it up" button/.test(rule) && /data-preset="grounded"[^>]*>Look it up</.test(readFileSync(join(here, '..', '..', 'src', 'index.html'), 'utf8')));
-  ok('it goes only to a chat with no agent, before the privacy line', /agent \? "" : HCChatContext\.PLAIN_CHAT_RULE, HCPromptPrivacy\.RULE\]/.test(app));
+  ok('it goes only to a chat with no agent, before the privacy line', /agent \? "" : HCChatContext\.PLAIN_CHAT_RULE, skill, HCPromptPrivacy\.RULE\]/.test(app));
 }
 
 console.log('\nAn agent a starter chip turned on lasts for its chat:');

@@ -3,6 +3,7 @@ use super::browser::{Browser, Page};
 use super::encode::encode;
 use super::presets::Preset;
 use super::serve::Server;
+use super::watch::Watch;
 use futures_util::future::try_join_all;
 use image::{DynamicImage, ImageFormat, RgbaImage};
 use serde_json::{json, Value};
@@ -176,10 +177,18 @@ fn cut_samples(meta: &Value, fps: u32, page: usize) -> Result<(Vec<f64>, String)
 /// Only the pictures, for the live tests.
 #[cfg(test)]
 pub async fn stills(folder: &Path, preset: Preset, times: &[f64]) -> Result<Vec<Still>> {
-    Ok(review(folder, preset, times, None).await?.0)
+    Ok(review(folder, preset, times, None).await?.stills)
 }
 
-pub async fn review(folder: &Path, preset: Preset, times: &[f64], page: Option<usize>) -> Result<(Vec<Still>, String)> {
+/// A look at a film: its frames, where they were taken, and how long the film is and one frame takes.
+pub struct Look {
+    pub stills: Vec<Still>,
+    pub report: String,
+    pub seconds: f64,
+    pub frame_ms: f64,
+}
+
+pub async fn review(folder: &Path, preset: Preset, times: &[f64], page: Option<usize>) -> Result<Look> {
     let server = Server::start(folder).await?;
     let mut browser = Browser::start(&server).await?;
     let result = async {
@@ -192,6 +201,7 @@ pub async fn review(folder: &Path, preset: Preset, times: &[f64], page: Option<u
             None => (times.to_vec(), String::new()),
         };
         let mut out = Vec::new();
+        let began = std::time::Instant::now();
         for t in samples {
             if !(0.0..end).contains(&t) {
                 return Err(Error::other("A still falls outside the film."));
@@ -204,7 +214,8 @@ pub async fn review(folder: &Path, preset: Preset, times: &[f64], page: Option<u
                 state: info["state"].clone(),
             });
         }
-        Ok((out, report))
+        let frame_ms = began.elapsed().as_secs_f64() * 1000. / out.len().max(1) as f64;
+        Ok(Look { stills: out, report, seconds: end, frame_ms })
     }
     .await;
     browser.stop().await;
@@ -310,7 +321,8 @@ pub struct Export<'a> {
 }
 
 impl Export<'_> {
-    pub async fn run(&self, progress: impl FnMut(u32, u32)) -> Result<PathBuf> {
+    /// The film's file, and what its frames show that the person should be told (watch.rs).
+    pub async fn run(&self, progress: impl FnMut(u32, u32)) -> Result<(PathBuf, Vec<String>)> {
         let server = Server::start(self.folder).await?;
         let mut browser = Browser::start(&server).await?;
         let result = self.stream(&mut browser, progress).await;
@@ -319,7 +331,7 @@ impl Export<'_> {
         result
     }
 
-    async fn stream(&self, browser: &mut Browser, mut progress: impl FnMut(u32, u32)) -> Result<PathBuf> {
+    async fn stream(&self, browser: &mut Browser, mut progress: impl FnMut(u32, u32)) -> Result<(PathBuf, Vec<String>)> {
         let p = self.preset;
         let meta = load(browser, p).await?;
         let seconds = duration(&meta)?;
@@ -348,7 +360,9 @@ impl Export<'_> {
         }
         let (tx, rx) = mpsc::channel(workers);
         let interval = range.clone();
+        let mut watch = Watch::new(p.fps(), &range);
         let produce = async move {
+            let mut frame = range.start;
             let mut indices = range;
             loop {
                 let group = std::iter::once(&mut **browser)
@@ -360,18 +374,23 @@ impl Export<'_> {
                     break;
                 }
                 for bytes in batch {
+                    if watch.wants(frame) {
+                        let copy = bytes.clone();
+                        watch.add(frame, tokio::task::spawn_blocking(move || super::watch::small(&copy)).await.map_err(Error::other)?);
+                    }
+                    frame += 1;
                     if tx.send(bytes).await.is_err() {
-                        return Ok(());
+                        return Ok(watch);
                     }
                 }
             }
-            Ok::<_, Error>(())
+            Ok::<_, Error>(watch)
         };
         let consume = encode(p, self.delivery, self.name, self.audio, interval, rx, |n| {
             progress(n, count)
         });
-        let (_, file) = tokio::try_join!(produce, consume)?;
-        Ok(file)
+        let (watch, file) = tokio::try_join!(produce, consume)?;
+        Ok((file, watch.told()))
     }
 }
 

@@ -18,6 +18,7 @@ pub mod office;
 pub mod provider;
 pub mod receipt;
 pub mod shell;
+pub mod skill_store;
 pub mod skills;
 pub mod swarm_site;
 pub mod usage_log;

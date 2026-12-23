@@ -467,8 +467,40 @@ function sequence(shots, fps, bpm=120, origin=0) {
   };
 }
 
+// A thing dropped, as weight moves it: each bounce leaves with `bounce` of the
+// speed it came with. The landings are known, so a sound can sit on them.
+function fall(height, {at=0, gravity=2600, bounce=.35}={}) {
+  if (!(height>0) || !(gravity>0) || !Number.isFinite(at) || !(bounce>=0 && bounce<.95)) throw Error('Check height, gravity and bounce.');
+  const speed=Math.sqrt(2*gravity*height), hits=[], hops=[];
+  let v=speed, t=at+speed/gravity;
+  hits.push({t,force:1});
+  while (hops.length<12) {
+    v*=bounce;
+    if (v*v/(2*gravity)<height*.002) break;
+    const end=t+2*v/gravity;
+    hops.push({start:t,end,v});
+    hits.push({t:end,force:v/speed});
+    t=end;
+  }
+  return {hits, rest:t, at(s) {
+    if (s<=at) return height;
+    if (s<=hits[0].t) return Math.max(0,height-gravity*(s-at)**2/2);
+    const hop=hops.find(h=>s>=h.start && s<h.end);
+    return hop ? Math.max(0,hop.v*(s-hop.start)-gravity*(s-hop.start)**2/2) : 0;
+  }};
+}
+// A weight of one on a spring, worked out for any instant rather than stepped to it.
+function springAt(t, {from=0, to=1, stiffness=170, damping=18}={}) {
+  if (!(stiffness>0) || !(damping>=0)) throw Error('Check stiffness and damping.');
+  if (t<=0) return from;
+  const gap=from-to, half=damping/2, rest=half*half-stiffness;
+  if (Math.abs(rest)<1e-6) return to+gap*(1+half*t)*Math.exp(-half*t);
+  if (rest<0) { const w=Math.sqrt(-rest); return to+gap*Math.exp(-half*t)*(Math.cos(w*t)+half/w*Math.sin(w*t)); }
+  const r=Math.sqrt(rest), a=-half+r, b=-half-r;
+  return to+gap*(b*Math.exp(a*t)-a*Math.exp(b*t))/(b-a);
+}
 
-window.Motion = Object.freeze({sequence, seek, ease, cubicBezier, carry, camera, readingTime, textAt,
+window.Motion = Object.freeze({fall, spring:springAt, sequence, seek, ease, cubicBezier, carry, camera, readingTime, textAt,
   odometer, recording, cameraAt, keysAt, viewFor, cameraRig, projectPlane,
   createStage: () => createStage({makeCanvas:(w,h) => new OffscreenCanvas(w,h)})});
 })();

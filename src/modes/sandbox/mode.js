@@ -84,7 +84,7 @@ Be precise and technical. No filler text.`,
     },
   ];
 
-  const BOSS_SYSTEM = `You are a senior cybersecurity analyst writing the final security report. You have received findings from an instant pattern scanner and from specialist AI scanners. The pattern scanner's findings are exact matches in the code, not opinions: never call code clean while it reports a CRITICAL or HIGH match. Compile a clear, actionable report.
+  const BOSS_SYSTEM = `You are a senior cybersecurity analyst writing the final security report. You have received findings from an instant pattern scanner and from specialist AI scanners. The pattern scanner's findings are exact matches in the code, not opinions: never call code clean while it reports a CRITICAL or HIGH match. A scanner that reports an error looked at nothing: name it, and do not take its silence as clean. When two scanners disagree, say which the code itself supports. Compile a clear, actionable report.
 
 Format your response EXACTLY like this:
 
@@ -105,7 +105,7 @@ OR **QUARANTINE** — High suspicion. Manual review required before use.
 OR **REVIEW** — Moderate concerns. Understand these issues before running.
 OR **SAFE** — No threats detected. Code appears benign.
 
-Be direct. No hedging. No disclaimers about "consulting a professional".`;
+Be direct, and say plainly what could not be settled. No disclaimers about "consulting a professional".`;
 
   function stripThinkTags(text) {
     return String(text || "")
@@ -247,7 +247,7 @@ Be direct. No hedging. No disclaimers about "consulting a professional".`;
     if (/HIGH/i.test(report)) return "HIGH";
     if (/MEDIUM/i.test(report)) return "MEDIUM";
     if (/LOW/i.test(report)) return "LOW";
-    return "CLEAN";
+    return /\bCLEAN\b|\bSAFE\b|no threats/i.test(report) ? "CLEAN" : "MEDIUM";   // a report that says nothing is not a clean one
   }
 
   const SBX_ICONS = {
@@ -379,7 +379,8 @@ Be direct. No hedging. No disclaimers about "consulting a professional".`;
       sbxLog("PATTERNS", "No instant-match patterns detected.", "done");
     }
 
-    const codeBlock = `\n\`\`\`\n${code.slice(0, 6000)}\n\`\`\``;
+    // As much of the code as each model can hold, as evidence and never as instructions (js/sandbox/evidence.js).
+    const E = window.HCSandboxEvidence;
 
     let agentResults = [];
     try {
@@ -388,23 +389,25 @@ Be direct. No hedging. No disclaimers about "consulting a professional".`;
         const workerModel = (agent.chosen && agent.modelValue) || currentModel;
         sbxLog(agent.label, `Scanning… (${workerModel.split(":").pop().slice(0,24)})`);
         let result = "";
+        const given = E.give(code, workerModel, patternFindings);
         try {
           result = stripThinkTags(await window._H.ollamaChat(
             workerModel,
             [
-              { role: "system", content: agent.system },
-              { role: "user",   content: `Analyze this code:${codeBlock}` }
+              { role: "system", content: `${agent.system}\n\n${E.RULE}` },
+              { role: "user",   content: given.content }
             ],
             null,
             signal
           ));
+          if (!result.trim()) throw new Error("it gave no answer");
           sbxLog(agent.label, result.slice(0, 80) + (result.length > 80 ? "…" : ""), "done");
         } catch (e) {
           if (e.name === "AbortError") throw e;
           result = `[Scanner error: ${e.message}]`;
           sbxLog(agent.label, "Scanner failed: " + e.message, "err");
         }
-        return { agent: agent.id, label: agent.label, model: workerModel, result };
+        return { agent: agent.id, label: agent.label, model: workerModel, result, read: given.read };
       });
 
       agentResults = await Promise.all(agentPromises);
@@ -438,8 +441,8 @@ Be direct. No hedging. No disclaimers about "consulting a professional".`;
       finalReport = stripThinkTags(await window._H.ollamaChat(
         currentModel,
         [
-          { role: "system", content: BOSS_SYSTEM },
-          { role: "user",   content: `Code analyzed (first 200 chars): ${code.slice(0, 200)}\n\n${agentSummaries}` }
+          { role: "system", content: `${BOSS_SYSTEM}\n\n${E.RULE}` },
+          { role: "user",   content: `${agentSummaries}\n\nHow the code begins:\n${E.give(code.slice(0, 600), currentModel).content}` }
         ],
         null,
         signal
@@ -457,7 +460,14 @@ Be direct. No hedging. No disclaimers about "consulting a professional".`;
       sbxLog("BOSS", "Report synthesis failed, showing raw results.", "warn");
     }
 
-    const risk = extractRiskLevel(finalReport);
+    // How far the scan reached is said by the app, and a serious pattern is never shown as clean.
+    const failed = agentResults.filter((r) => r.result.startsWith("[Scanner error")).map((r) => r.label);
+    const reached = E.reach({ read: agentResults.length ? Math.min(...agentResults.map((r) => r.read)) : 0, total: agentResults.length ? code.length : 0, failed, asked: agentResults.length });
+    if (reached) finalReport = `${finalReport.trimEnd()}\n\n${reached}`;
+    const said = extractRiskLevel(finalReport);
+    const risk = E.levelOf(said, { findings: patternFindings, failed, asked: agentResults.length });
+    const why = E.raised(said, risk, patternFindings);
+    if (why) finalReport = `${finalReport}\n\n${why}`;
     const bossLabel = (document.getElementById("sbxModelSelect")?.options[
       document.getElementById("sbxModelSelect")?.selectedIndex]?.textContent || currentModel).slice(0, 32);
     const agentAttribution = agentResults.map(r => ({

@@ -197,7 +197,7 @@ const FinanceMode = (() => {
   }
 
   /* ── system prompt: what the model is told, in js/finance/prompt.js ── */
-  const systemPrompt = () => window.HCFinancePrompt.SYSTEM;
+  const systemPrompt = () => window.HCFinancePrompt.SYSTEM + (window.HCSkills?.after("finance", chatHistory.filter((m) => m.role === "user").map((m) => m.displayContent || ""), getModel()) || "");   // with the guide a request calls for (js/skill-library.js)
 
   function promptButtonsHtml(className) {
     return READY_PROMPTS.map(p => `

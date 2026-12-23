@@ -21,14 +21,15 @@ HashCortX/
 │   ├── styles.css                   the second design system, linked last
 │   ├── css/                         the shared stylesheets: tokens, base,
 │   │                                sidebar, tabs, main, composer, modes, modals,
-│   │                                and a chat agent's thinking view
+│   │                                a chat agent's thinking view, and the skills
+│   │                                cards
 │   │
 │   ├── modes/                       one folder per mode. Adding a mode is a
 │   │   │                            folder and one line in the manifest.
 │   │   ├── manifest.js              the only place a mode is named
 │   │   ├── boot.js                  turns that list into the stylesheet, the
 │   │   │                            tab button, the markup and the script
-│   │   ├── forge/            3,709  offline parametric part generator
+│   │   ├── forge/            3,726  offline parametric part generator
 │   │   │                            (lines of mode.js; each folder also holds
 │   │   │                            mode.css and panel.html)
 │   │   ├── systems/          3,242  ERP: the system full screen, and its agent
@@ -36,7 +37,7 @@ HashCortX/
 │   │   ├── code/             2,141  HashGentic: what its agent loop shows, its
 │   │   │                            finishing checks, what it hands the loop
 │   │   ├── finance/          2,360  financial document analysis
-│   │   └── sandbox/            547  security scanner
+│   │   └── sandbox/            557  security scanner
 │   │
 │   ├── core/                        pieces taken out of app.js, each with
 │   │   │                            its own markup beside it
@@ -52,8 +53,6 @@ HashCortX/
 │   │   │              recommended temperature)
 │   │   │              + sub-agents.js (the switch for sub-agents,
 │   │   │              off to begin with)
-│   │   │              + skills.js (the switch for skills, and
-│   │   │              which were found)
 │   │   ├── memory/    store.js + map-panel.html
 │   │   ├── agents/    panel.html
 │   │   ├── rag/       knowledge-base.js
@@ -71,14 +70,16 @@ HashCortX/
 │   │                                does not permit. See PROVENANCE.md
 │   │
 │   ├── data/                        content, not behaviour
-│   │   ├── prompts.js          281  every preset prompt and chip row
+│   │   ├── prompts.js          284  every preset prompt and chip row
 │   │   ├── cloud-models.js     140  the fallback model catalogue
-│   │   └── swarm-templates.js  128  the Agent Swarm's starter teams
+│   │   ├── skills.js           183  the skills that come with the app
+│   │   ├── forge-sample.js      26  the part 3D Forge loads as a sample
+│   │   └── swarm-templates.js  135  the Agent Swarm's starter teams
 │   │
 │   ├── js/                          app.js, and the pieces taken out of it and
 │   │   │                            out of the modes. Each piece is pure where
 │   │   │                            it can be and has a check file of its own
-│   │   ├── app.js            6,340  core: state, chat, agents, tools, providers
+│   │   ├── app.js            6,311  core: state, chat, agents, tools, providers
 │   │   ├── request-cap.js      139  the cap on cloud AI requests: 30 a minute, 6 at once
 │   │   ├── providers.js        617  each provider's endpoint and auth, plus
 │   │   │                            Moonshot's two hosts and account systems,
@@ -98,6 +99,12 @@ HashCortX/
 │   │   │                            back to the window, and once online again
 │   │   ├── key-test.js         118  Test, beside a key: asks each provider
 │   │   │                            something a wrong key is refused for
+│   │   ├── skill-library.js    180  every skill there is, which a request calls
+│   │   │                            for in each mode, and what goes with it
+│   │   ├── skill-files.js       35  the only way to the person's own on the
+│   │   │                            disk, from Settings alone
+│   │   ├── skill-pane.js       226  Settings, Skills: the cards, the editor,
+│   │   │                            and adding one by hand, folder or paste
 │   │   ├── model-limits.js     349  how long an answer each request asks for,
 │   │   │                            the limits a provider names when it refuses,
 │   │   │                            what a conversation is sized by, and
@@ -295,12 +302,13 @@ HashCortX/
 │   │   │                            phrase typed before in that box, kept on
 │   │   │                            this computer, and the faint layer over the
 │   │   │                            box that draws them
-│   │   ├── code/             12,689  HashGentic: terminal colour, export, file names,
+│   │   ├── code/             12,846  HashGentic: terminal colour, export, file names,
 │   │   │                            patch_file's text work and numbered reads,
 │   │   │                            the line endings a new file takes from
 │   │   │                            the project,
 │   │   │                            the film and TV tools and when they are
-│   │   │                            offered,
+│   │   │                            offered, and what the last films looked
+│   │   │                            like so the next is another,
 │   │   │                            where a name is defined and every place
 │   │   │                            that uses it, in one answer (uses_of),
 │   │   │                            the record of what proved a change and what
@@ -388,12 +396,14 @@ HashCortX/
 │   │   │                            asked for changes, the agents that did
 │   │   │                            not finish run again on their own, and
 │   │   │                            two versions of a file compared
-│   │   ├── forge/            6,113  Forge: fields, surfaces, units, the plan
+│   │   ├── forge/            6,393  Forge: fields, surfaces, units, the plan
 │   │   │                            gate, the one path a design takes to the
 │   │   │                            scene and whether it holds together,
 │   │   │                            applying Improve's answer, whether a click
 │   │   │                            picks a part, the 3D runtime read once,
 │   │   │                            frames drawn only when the view changes,
+│   │   │                            the view drawn by the processor where the
+│   │   │                            graphics chip does not draw (flat.js),
 │   │   │                            and io/ — STL, OBJ, 3MF and STEP
 │   │   ├── systems/          7,642  ERP: where systems and records are kept
 │   │   │                            (IndexedDB) and the warning shown when a
@@ -420,8 +430,9 @@ HashCortX/
 │   │   │                            report from its figures, drawing charts,
 │   │   │                            what the model is told, and a connected
 │   │   │                            system's records read into a report
-│   │   ├── sandbox/             63  Sandbox: the instant pattern scan, run
-│   │   │                            before any model reads the code
+│   │   ├── sandbox/            161  Sandbox: the instant pattern scan, run
+│   │   │                            before any model reads the code, and the
+│   │   │                            code as its models are given it
 │   │   ├── io/zip.js           181  a stored zip, used by 3MF and downloads
 │   │   └── vendor/                  marked, highlight.js, DOMPurify, mermaid,
 │   │                                pdf.js, jsPDF, SheetJS, and three/ —
@@ -466,8 +477,10 @@ HashCortX/
 │   │   │   ├── embed.rs       376   sentence embeddings, run natively
 │   │   │   ├── env_names.rs   145   the settings an environment file names,
 │   │   │   │                        never their values
-│   │   │   ├── skills.rs      356   the skills of the project and the person,
+│   │   │   ├── skills.rs      390   the skills of the project and the person,
 │   │   │   │                        from fixed folders, text only, read only
+│   │   │   ├── skill_store.rs 394   the person's own written, added and moved
+│   │   │   │                        out of the way, from Settings alone
 │   │   │   ├── office.rs       95   a Word or Excel file read, or changed, inside
 │   │   │   │                        the project's rules
 │   │   │   ├── checkpoint.rs  791   what a file held before the agent changed it,
@@ -525,9 +538,9 @@ HashCortX/
 │   │   │   └── word.rs, page.rs     a document: a line for each paragraph and
 │   │   │                            table row, changed word by word
 │   │   ├── film/                    films HashGentic makes from a page it wrote:
-│   │   │   ├── mod.rs          318   the four commands: a chapter of the guide, chosen
+│   │   │   ├── mod.rs          326   the four commands: a chapter of the guide, chosen
 │   │   │   │                       frames with checks, a whole film, and its music
-│   │   │   ├── render.rs       458   draws each instant in order, in several tabs
+│   │   │   ├── render.rs       477   draws each instant in order, in several tabs
 │   │   │   ├── browser.rs      401   the hidden browser: found, started on an empty
 │   │   │   │                       profile with nowhere to go, and ended
 │   │   │   ├── serve.rs        270   the film's folder, at a random address on this
@@ -537,9 +550,11 @@ HashCortX/
 │   │   │   ├── audio.rs        459   notes and hits into sound, at an even loudness
 │   │   │   ├── compose.rs       98   a score checked, and written whole or not at all
 │   │   │   ├── check.rs        675   what is wrong with a drawn frame, in words
+│   │   │   ├── watch.rs        183   what the finished frames show: an empty
+│   │   │   │                       opening, black, nothing moving; and colours
 │   │   │   ├── direction.rs    341   a look suggested for a brief
-│   │   │   ├── guide.rs         71   the chapters, one at a time
-│   │   │   ├── live.rs         349   tests with a real browser and FFmpeg, run by name
+│   │   │   ├── guide.rs         74   the chapters, one at a time
+│   │   │   ├── live.rs         351   tests with a real browser and FFmpeg, run by name
 │   │   │   └── kit/                 the page a film begins from, what it draws
 │   │   │                            with, and the chapters
 │   │   ├── tv/                      TVs on the home network, a fixed list of actions:
@@ -586,7 +601,7 @@ HashCortX/
 ├── scripts/run-checks.mjs           npm run check: runs the list in package.json
 │                                    several at a time, prints each whole, in order
 │
-├── scripts/checks/                  the automated frontend checks — 261 files,
+├── scripts/checks/                  the automated frontend checks — 266 files,
 │   │                                all loading the real source
 │   ├── syntax.mjs                   every loaded script parses
 │   ├── guard.mjs                    what the Permission Guard refuses,
@@ -656,10 +671,16 @@ HashCortX/
 │   └── bridge.mjs                   window._H exposes what is called, and
 │                                    only what is called
 │
+├── scripts/app-test/                the real app, built, opened and used by a
+│                                    script in every mode on macOS, Windows and
+│                                    Linux, with a picture of each (run.mjs);
+│                                    page.js is what runs inside the page
+│
 ├── scripts/bench/coder/             the HashGentic benchmark: twenty-two tasks
 │                                    with hidden checks, run in a sandbox
 │
-├── .github/workflows/ci.yml         runs both, plus cargo check and test;
+├── .github/workflows/ci.yml         runs both, plus cargo check and test, and
+│                                    the app itself on each system;
 │                                    on Windows, check:windows as well
 │
 ├── docs/
@@ -735,7 +756,7 @@ This is the seam to respect when adding a mode: **never import across mode files
 - `app.js` is still a 6,340-line monolith, down from 8,682. Out so far: the prompt library, the fallback model catalogue, two settings panes, the provider endpoints and model lists, the agent's context and request shapes, the reading of a streamed answer, and of a PubMed search's papers. What is left is mostly the send pipeline, message rendering and the agent loop, which are tied to the app's shared state rather than being separable pieces, and `scripts/checks/app-size.mjs` holds the ceiling so it cannot drift back.
 - The HashGentic mode is one closure of shared state holding most of its screen code; its separable pieces — terminal colour, export and file names — are out, and what is left needs restructuring rather than moving.
 - The header rework only touched normal chat, and six modes restyle the topbar without having been checked against it.
-- The frontend's automated coverage is `scripts/checks/` — 14,115 checks over retrieval, the Permission Guard, the agent loop, exports, layout, idle power, the native surface, the usage log, element lookups, diffs, undo, knowledge-base chunking, fetch addresses, cloud providers, module imports, markdown safety, agent request shapes, model identifiers, memory, the vector map, names that are called, functions used as values, and each mode's extracted pieces — the Forge plan gate, the generated ERP books, agent scheduling, the Finance charts, HashGentic's terminal, export and patching, and stream reading. They load the real source.
+- The frontend's automated coverage is `scripts/checks/` — 14,300 checks over retrieval, the Permission Guard, the agent loop, exports, layout, idle power, the native surface, the usage log, element lookups, diffs, undo, knowledge-base chunking, fetch addresses, cloud providers, module imports, markdown safety, agent request shapes, model identifiers, memory, the vector map, names that are called, functions used as values, and each mode's extracted pieces — the Forge plan gate, the generated ERP books, agent scheduling, the Finance charts, HashGentic's terminal, export and patching, and stream reading. They load the real source.
 - **`npm run models` asks each provider what still exists.** The fallback
   catalogue in `src/data/cloud-models.js` is what the picker shows before any
   provider has been asked, and it is a table of other people's decisions.
@@ -775,6 +796,7 @@ This is the seam to respect when adding a mode: **never import across mode files
   the agent back to make a change it wrote into its reply, lands the edit,
   sends it back to prove it, and tells the person what was proven. It needs macOS, a browser and, except for those two, a local model,
   so it is not in CI.
+- **`scripts/app-test` opens the real app.** The GitHub checks build a copy of it on macOS, Windows and Linux, open it in its own window and use every mode as a person does: a chat, a HashGentic run with Undo, the Skills screen, 3D Forge, Finance, the Sandbox, the ERP, an Agent Swarm team, Python, a PDF, and a restart. The native side and the security policy are the real ones; the model is a stand-in, and the file dialogs are answered for. It fails on a script error, a refusal by the policy, a screen with nothing drawn on it, or a 3D view without the part in it. It does not cover a real model, a TV, a linked Chrome or a cloud provider.
 - **`npm run sweep` drives the UI**, which the checks cannot: it opens each mode in a headless browser, clicks every control visible from a cold start, and reports what throws. It is not in CI — it needs a real browser — and it covers each mode from cold, not states that need content. Before it existed nothing caught a broken button; it was written after a menu was found that opened, closed, wrote no file and said nothing.
 - The build is unsigned. See [SECURITY.md](SECURITY.md).
 

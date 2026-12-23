@@ -194,6 +194,8 @@ const BUDGET = {
   // 37: the permission bar's buttons, badge and mark are drawn from the theme
   // tokens, so its own tints of one fixed blue are gone.
   'css/modals.css': 37,
+  // 0: the skills cards and editor are drawn on the shared tokens only.
+  'css/skills.css': 0,
   // 30, down from 46: the terminal look the chat took on in coding mode went.
   // HashGentic hides the chat whenever it is open, so none of it could be seen.
   'css/modes.css': 30,

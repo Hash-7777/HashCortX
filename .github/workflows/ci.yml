@@ -207,3 +207,76 @@ jobs:
       - name: cargo clippy (advisory)
         continue-on-error: true
         run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets
+
+  # The app itself: built, opened in its own window and used by a script in
+  # every mode, on each system (scripts/app-test). The jobs above read and
+  # compile the source; this one finds what only shows once the app runs: a web
+  # engine that draws or refuses something the others do not, a path with the
+  # other separator, a command that needs a window, a policy that only a built
+  # app enforces. The model is a stand-in, and the copy it opens keeps its data
+  # apart. A picture of each mode is kept with the run.
+  app:
+    name: The app itself — ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            label: Linux
+            program: src-tauri/target/debug/hashcortx
+            build: ''
+            run: 'xvfb-run -a -s "-screen 0 1440x900x24"'
+          - os: macos-latest
+            label: macOS
+            program: src-tauri/target/debug/hashcortx
+            build: ''
+            run: ''
+          # Without the embedding model, as the installer for Windows is made.
+          - os: windows-latest
+            label: Windows
+            program: src-tauri/target/debug/hashcortx.exe
+            build: '--no-embeddings'
+            run: ''
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+          key: app-${{ matrix.label }}
+
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config curl wget file \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
+            libxdo-dev libssl-dev libdbus-1-dev patchelf bubblewrap \
+            xvfb imagemagick
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Install the build tool
+        run: npm ci
+
+      - name: Build the copy that is opened
+        run: node scripts/app-test/run.mjs --build ${{ matrix.build }}
+
+      - name: Open it and use every mode
+        shell: bash
+        run: ${{ matrix.run }} node scripts/app-test/run.mjs --app ${{ matrix.program }} ${{ matrix.build }} --shots app-pictures
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ matrix.label }}
+          path: app-pictures
+          if-no-files-found: ignore

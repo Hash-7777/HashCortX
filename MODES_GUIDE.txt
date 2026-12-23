@@ -24,7 +24,7 @@ Settings, says whether the key works, at no cost.
 
 Chats keep projects, attachments, memory (with its own switch
 in Settings) and a local knowledge base. Type / in the box for
-commands. When a model fails, the next one is tried on the
+commands and skills. When a model fails, the next one is tried on the
 same side you chose: this computer, or the cloud.
 
 
@@ -48,7 +48,7 @@ has to prove before a run may end:
     larger changes.
 
 The menu beside the box sets how much it may do without
-asking: Manual (the start), Accept edits, or Auto.
+asking: Plan only, Manual (the start), Accept edits, or Auto.
 
 
 ──────────────────────────────────────────────────────────────
@@ -96,7 +96,8 @@ updates. It can also report from a connected system.
 7. SANDBOX
 ──────────────────────────────────────────────────────────────
 Paste untrusted code or text, and a team of agents inspects
-it for malware, prompt injection and suspicious logic.
+it for malware, prompt injection and suspicious logic. The
+report says how much of it they read.
 
 
 ──────────────────────────────────────────────────────────────
@@ -108,6 +109,11 @@ Papers Researcher, Medical Lexi-Check and ATS CV Auditor —
 and a builder for your own.
 
 Split: one prompt, answered by two models side by side.
+
+Skills: short guides for one kind of work, in Settings.
+Eleven come with the app, and you can write, add or paste
+your own. One is used in any workspace when a request calls
+for it, or when you type / and its name.
 
 Connections: a business system connected over MCP, from
 Settings → Connections. Odoo, GitHub, Stripe and Supabase are

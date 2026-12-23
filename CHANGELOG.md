@@ -30,13 +30,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   changes, how to check it, and what needs your decision. Nothing is changed
   and nothing is asked about changing it, whatever the model tries. When you
   like the plan, choose another mode and say go ahead.
-- **Skills.** HashGentic can follow a skill: a folder with a `SKILL.md` that
-  says how one kind of work is done, in the open format. A project's are
-  read from its `skills` or `.agents/skills` folder, yours from
-  `.agents/skills` in your home folder. It loads one when a task calls for
-  it, or when you name it, with any size of model. A guide widens nothing:
-  changes and commands ask as you chose. **Use skills** in Settings,
-  HashGentic, turns it off.
+- **Skills, in every mode, and a place for them in Settings.** A skill is a
+  short guide for one kind of work: a folder with a `SKILL.md`, in the open
+  format. Settings, Skills shows them as cards: yours, eleven that come with
+  the app, and the open project's, each with a switch. Write a new one, add a
+  folder, or paste one; change any of the app's and put it back as it came.
+  One that somebody else wrote stays off until you have read it and saved it,
+  and one you delete is moved, not erased. In Chats, the ERP agent, the Agent
+  Swarm, 3D Forge and Finance the guide goes with a request that calls for it,
+  by its words or by `/` and its name, so a small model is helped the same as
+  a large one, and a chat's reply says which was used. It stays for a message
+  that goes on with the same work, and goes when you ask something else. In HashGentic a large
+  model loads one itself. A guide widens nothing: changes and commands ask as
+  you chose.
+- **Films that do not repeat each other.** HashGentic now finds a film's idea
+  before it draws, tests its opening, and looks at the result as a stranger
+  would. The last films made on your computer are remembered by ten plain
+  traits and by their colours, and a new one too close to them is sent back
+  for another idea, unless you want the same look. Falling and springing
+  things move as weight does, and each landing is known, so a sound can sit on
+  it. You are told about how long a film will take before it is made, and when
+  the finished file opens on nothing, goes black or stops moving.
 - **HashGentic changes Word and Excel files.** Ask for a new price in a
   workbook or a new date in a contract, and it changes that in the file you
   have: a cell, a formula, a row, a paragraph, a heading, a list item, a new
@@ -162,6 +176,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- **What the app tells its models was gone over, mode by mode.** The Coder and
+  the ready-made prompts no longer ask for the look every generated page has,
+  or for versions that go out of date. The everyday agent and the Coder share
+  the rules on sources and tools the other agents have, ask for several things
+  at once when they can, and look back over your request before answering. The
+  Swarm's ready-made teams give each agent only the tools its work needs, their
+  website team writes plain CSS, and the team designer goes by the models you
+  have. Finance is no longer told to keep an answer short and to list every
+  figure at the same time.
+
 - **HashCoder is now called HashGentic.** The same coding agent in the same
   place, under the name of its sister for the terminal, which stays a program
   of its own. Your conversations, settings, permission choice and lessons are
@@ -192,6 +216,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **The app always appears after the opening screen.** On a slow computer the
+  window could stay empty, with only the bar at the top, until HashCortX was
+  started again. This could happen on macOS, Windows and Linux.
+- **3D Forge works on a computer whose graphics cannot draw 3D**, such as a
+  virtual machine, a remote desktop or one whose graphics driver has stopped.
+  It refused to open, or opened on an empty view. The app now draws the view
+  itself there: you see, turn, pick and change the part as anywhere else, with
+  plainer light. It also does so when the graphics are lost while 3D Forge is
+  open and do not come back.
+- **Load a sample model, in 3D Forge, loads a part.** It loaded the picture
+  the Forge opens on, which cannot be measured or saved. It is now a bracket
+  you can turn, change and export.
+- **A chart in Finance is named in plain words** when the report has its own
+  word for money out: "Spending by category".
+- **The Sandbox reads far more of a long file, and says how much.** Each AI
+  scanner reads as much as its model can hold, with the end and what lies
+  around the patterns found. The report says how much that was, which scanner
+  did not finish, and why, when the level shown is above the one in its text.
 - **Test, beside a key in Settings, tells a wrong key for every provider.**
   Hugging Face, Novita, Venice, NVIDIA and SambaNova give their model list to
   anybody, so a wrong key passed there, and Anthropic's was never tried. Each

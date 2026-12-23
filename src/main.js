@@ -477,32 +477,33 @@
     const mainEl = document.getElementById('mainApp');
     const stage  = document.getElementById('intro-stage');
 
-    requestAnimationFrame(() => {
-      document.body.classList.add('transitioning', 'intro-exiting');
-      // Apply low-gpu NOW — before mainApp becomes visible — so its background
-      // animations (pcb-traces, drones, circuit-spots) are already frozen when
-      // the cross-fade begins. Without this they'd run for ~980ms.
-      //
-      // Unconditional, and it stays that way. src/js/host-profile.js may
-      // already have put this class on <html> before the first frame, but only
-      // when it found a software renderer; that probe answers WHEN the cheap
-      // mode starts, not whether. Making this line conditional on it would
-      // hand every machine with a working GPU the expensive mode for the rest
-      // of the session, which is not what either piece is for.
-      document.body.classList.add('low-gpu');
-      // Fade the entire intro-screen (stage + rings + drones + sparks all together).
-      // Previously only .stage faded, leaving background elements visible through it.
-      if (screen) {
-        screen.style.transition = 'opacity 0.9s ease-out';
-        screen.style.opacity = '0';
-      }
-      // Reveal mainApp at opacity 0 so it's ready to cross-fade in underneath.
-      if (mainEl) {
-        mainEl.style.opacity = '0';
-        mainEl.style.visibility = '';
-        mainEl.style.pointerEvents = 'none';
-      }
-    });
+    // At once, not on the next frame. The timer below is what shows the app, and
+    // a slow computer can take longer than that timer to draw a frame: this then
+    // ran second, put the app back to nothing, and the window stayed empty.
+    document.body.classList.add('transitioning', 'intro-exiting');
+    // Apply low-gpu NOW — before mainApp becomes visible — so its background
+    // animations (pcb-traces, drones, circuit-spots) are already frozen when
+    // the cross-fade begins. Without this they'd run for ~980ms.
+    //
+    // Unconditional, and it stays that way. src/js/host-profile.js may
+    // already have put this class on <html> before the first frame, but only
+    // when it found a software renderer; that probe answers WHEN the cheap
+    // mode starts, not whether. Making this line conditional on it would
+    // hand every machine with a working GPU the expensive mode for the rest
+    // of the session, which is not what either piece is for.
+    document.body.classList.add('low-gpu');
+    // Fade the entire intro-screen (stage + rings + drones + sparks all together).
+    // Previously only .stage faded, leaving background elements visible through it.
+    if (screen) {
+      screen.style.transition = 'opacity 0.9s ease-out';
+      screen.style.opacity = '0';
+    }
+    // Reveal mainApp at opacity 0 so it's ready to cross-fade in underneath.
+    if (mainEl) {
+      mainEl.style.opacity = '0';
+      mainEl.style.visibility = '';
+      mainEl.style.pointerEvents = 'none';
+    }
 
     // Begin fading mainApp in after a short lead, so the cross-fade overlaps.
     setTimeout(() => {

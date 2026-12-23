@@ -233,5 +233,15 @@ console.log('\nA design that does not hold together is not called finished:');
   ok('the design call says what each shape needs', /What each shape needs in "params"/.test(mode) && /lathe: "points" \[\[r, y\]/.test(mode));
 }
 
+console.log('\nThe sample:');
+{
+  const box = { window: {}, JSON }; vm.createContext(box);
+  vm.runInContext(readFileSync(join(root, 'src', 'data', 'forge-sample.js'), 'utf8'), box);
+  const S = box.window.HCForgeSample, held = JSON.parse(readFileSync(join(root, 'scripts', 'corpus', 'bracket.json'), 'utf8')).plan;
+  ok('it is the bracket the shape checks hold, a fresh copy each time', JSON.stringify(S.plan()) === JSON.stringify({ name: held.name, nodes: held.nodes }) && S.plan() !== S.plan());
+  const mode = readFileSync(join(root, 'src', 'modes', 'forge', 'mode.js'), 'utf8');
+  ok('...and it is what Load a sample model loads, not the opening mark', /if \(useSample\) \{\s*plan = \{ \.\.\.normalizePlan\(window\.HCForgeSample\.plan\(\)\)/.test(mode));
+}
+
 console.log(`\n${pass} passed, ${fail} failed  (src/js/forge/prepare.js)`);
 process.exit(fail ? 1 : 0);

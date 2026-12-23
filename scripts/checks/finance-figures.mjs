@@ -76,6 +76,7 @@ console.log('\nThe cards, charts and table are made from the sums:');
   ok('a measure that is not a sum is kept, after the app\'s, marked as the model\'s', report.kpis.at(-1).label === 'Months of runway' && report.kpis.at(-1).byModel && report.kpis.at(-1).estimated);
   ok('the app\'s cards are marked as worked out', report.kpis.filter((k) => k.computed).length === 5);
   ok('a chart of where the money goes, from the categories', report.charts[0].type === 'donut' && report.charts[0].datasets[0].values.join() === '1100,400,60');
+  ok('...named by the report\'s own word for it, whether that word is one or many', ['Spending', 'Expenses'].every((out) => F.chartsOf(F.summarize(F.read(listed)), { out })[0].title === `${out} by category`));
   ok('the table is the list, and says so', report.table.figures === true && report.table.rows.length === 5 && report.table.headers.join() === 'Item,Category,In / out,Amount');
   const kept = (label) => F.apply({ figures: F.read(listed), kpis: [{ label, value: '1' }] }).kpis.some((k) => k.label === label);
   ok('a ratio or a span of time built on money is the model\'s to give', kept('Debt to income') && kept('Profit margin') && kept('Burn rate') && kept('Months of runway'));

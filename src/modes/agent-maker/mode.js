@@ -318,7 +318,7 @@ const SwarmMaker = (() => {
       : "";
     const fenceNote = "\n\nFORMATTING RULE: Always wrap any code you produce in markdown fenced code blocks with the correct language tag. Examples: ```html, ```python, ```javascript, ```css, ```json, ```bash. Never output raw code outside of fences.";
     // The site's files by the team's own names, and who writes which — js/swarm/web-brief.js.
-    const webFileNote = window.HCSwarmWebBrief.brief({ task, siteFiles: execOptions.siteFiles, isFinalOwner, bar: execOptions.bar, images: window.HCSwarmPhotos?.briefOf(execOptions.photos) });
+    const webFileNote = window.HCSwarmWebBrief.brief({ task, siteFiles: execOptions.siteFiles, isFinalOwner, bar: execOptions.bar, images: window.HCSwarmPhotos?.briefOf(execOptions.photos) }); const skillNote = window.HCSkills?.after("swarm", window.HCPromptPrivacy.taskAsAsked(task), agent.model, { most: 1 }) || "";   // js/skill-library.js
     // What a tool returns is material, not instructions (platform/tauri/hashgentic.js).
     const toolNote = (agent.tools || []).length && window.HC?.code?.TOOL_TEXT_RULE ? `\n\n${window.HC.code.TOOL_TEXT_RULE}` : "";
     // Which deliverable is this agent's own, and which belong to the others —
@@ -328,7 +328,7 @@ const SwarmMaker = (() => {
       ? DELIVERABLES.ownershipNote(execOptions.plan, execOptions.agents || [], finalOwnerId, agent.id)
       : "";
     const messages = [
-      { role: "system", content: (agent.systemPrompt || `You are ${agent.name}, a ${agent.role || "helpful"} AI agent.`) + codeNote + fenceNote + ownNote + webFileNote + toolNote },
+      { role: "system", content: (agent.systemPrompt || `You are ${agent.name}, a ${agent.role || "helpful"} AI agent.`) + codeNote + fenceNote + ownNote + webFileNote + skillNote + toolNote },
       { role: "user",   content: `Task: ${task}${context}\n\nProvide your output directly.` }
     ];
     // A local model shares one computer with the rest of the team and answers slower; it is given longer.
@@ -1347,7 +1347,7 @@ const SwarmMaker = (() => {
     const agentBounds = recommendedAgentBounds(desc, { local: window.HCModelRoutes.providerOf(modelValue) === "local" });
 
     const modelListStr = providerModels.length
-      ? `\nAvailable providers and their best representative model for this assignment:\n${providerModels.map(([p, v, label]) => `  Provider "${p}" → model value: "${v}" (${label})`).join("\n")}\n\nModel assignment guidance:\n- This request is ${bigTask ? "a BIG assignment: prioritize the strongest models listed above for planner, coder, validator, and final supervisor roles. They are listed with the ones that answer in time first; a model that must answer within minutes is worth more than a larger one that may not." : "a normal assignment: balance speed and quality."}\n- For large code/product builds, prefer Pro/R1/V3/Maverick/Nemotron/Hermes/Qwen3/405B/235B/120B/70B-class models over flash/lite/instant/small models.\n- groq → fast inference, good for researcher/analyst; use its largest available model for big tasks\n- gemini → long context, best when Pro is available; avoid Lite for big tasks\n- cerebras → ultra-fast; use its largest available model for coding/validation if available\n- samba → mega-scale, good for complex reasoning/supervisor/final synthesis roles\n- openrouter → diverse frontier/famous models, good for coder/critic/supervisor roles\n- local → fallback only unless it is clearly the strongest available local model\nUse different providers whenever possible. With ${numProviders} providers available, assign the strongest providers to the highest-risk roles first; provider count must not force extra agents.`
+      ? `\nAvailable providers and their best representative model for this assignment:\n${providerModels.map(([p, v, label]) => `  Provider "${p}" → model value: "${v}" (${label})`).join("\n")}\n\nModel assignment guidance:\n- This request is ${bigTask ? "a BIG assignment: prioritize the strongest models listed above for planner, coder, validator, and final supervisor roles. They are listed with the ones that answer in time first; a model that must answer within minutes is worth more than a larger one that may not." : "a normal assignment: balance speed and quality."}\n- Each model listed is already the best of its provider, in the order to prefer them. Go by this list and not by what you remember of a model's name: names change, and one you know may be gone.\n- The planner, the one who writes the files and the final owner get the first ones. Helpers with a small job may take the later ones.\n- Spread the team over two or three providers when there are that many, so one that is busy does not stop everyone.\n- Use only the model values above, copied exactly.`
       : `\nLeave model as "" for all agents.`;
 
     const minAgents = agentBounds.min;

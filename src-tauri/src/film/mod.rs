@@ -35,6 +35,7 @@ mod live;
 mod presets;
 mod render;
 mod serve;
+mod watch;
 
 use std::io::Cursor;
 use std::path::PathBuf;
@@ -74,6 +75,10 @@ pub struct FilmPicture {
 pub struct FilmLook {
     pictures: Vec<FilmPicture>,
     review: String,
+    /// The colours of these frames (watch.rs palette), the film's length, and the time one frame took.
+    palette: Vec<f32>,
+    seconds: f64,
+    frame_ms: f64,
 }
 
 #[derive(Serialize)]
@@ -84,6 +89,8 @@ pub struct FilmMade {
     height: u32,
     fps: u32,
     seconds: f64,
+    /// An empty opening, a black stretch or a still one, seen in the finished frames.
+    watched: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -201,14 +208,15 @@ pub async fn film_stills(
         }
         check::validate_expected(value, times.len())?;
     }
-    let (stills, report) = unless_stopped(cancel_key, render::review(&path, preset, &times, page)).await?;
+    let render::Look { stills, report, seconds, frame_ms } = unless_stopped(cancel_key, render::review(&path, preset, &times, page)).await?;
     crate::commands::off_main(move || {
         let mut review = render::review_samples(&stills, preset).map_err(|e| e.to_string())?;
         if let Some(value) = &expected {
             review.push_str(&check::compare_states(&stills, value, preset.fps())?);
         }
         let pictures = stills.iter().map(|s| shown(&s.png).map(|base64| FilmPicture { time: s.time, base64 })).collect::<Result<_, _>>()?;
-        Ok(FilmLook { pictures, review: format!("{report} {review}").trim().to_string() })
+        let small: Vec<_> = stills.iter().filter_map(|s| watch::small(&s.png)).collect();
+        Ok(FilmLook { pictures, review: format!("{report} {review}").trim().to_string(), palette: if small.is_empty() { Vec::new() } else { watch::palette(&small) }, seconds, frame_ms })
     })
     .await
 }
@@ -244,7 +252,7 @@ pub async fn film_export(
         range: frames.map(|(first, end)| first..end),
         samples: if motion_blur == Some(true) { 4 } else { 1 },
     };
-    let file = unless_stopped(
+    let (file, watched) = unless_stopped(
         cancel_key,
         export.run(|done, total| {
             made = done;
@@ -254,7 +262,7 @@ pub async fn film_export(
     .await?;
     let (width, height) = preset.size();
     let fps = preset.fps();
-    Ok(FilmMade { path: file.to_string_lossy().into_owned(), frames: made, width, height, fps, seconds: f64::from(made) / f64::from(fps) })
+    Ok(FilmMade { path: file.to_string_lossy().into_owned(), frames: made, width, height, fps, seconds: f64::from(made) / f64::from(fps), watched })
 }
 
 /// Write the music and effects `score` describes into `folder`, a new one.

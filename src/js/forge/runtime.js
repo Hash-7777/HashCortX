@@ -91,7 +91,7 @@
 
   /** The mode was left: hand `renderer`'s context back after `ms`, unless it is come back to first. */
   function away(renderer, ms = AWAY_MS) {
-    if (!renderer || awayTimers.has(renderer) || given.has(renderer)) return;
+    if (!renderer || renderer.flat || awayTimers.has(renderer) || given.has(renderer)) return;   // flat: js/forge/flat.js, with no context to hand back
     awayTimers.set(renderer, setTimeout(() => {
       awayTimers.delete(renderer);
       given.add(renderer);

@@ -24,19 +24,19 @@
   // Every preset ends with a TASK slot the user fills in. Short = less prompt
   // processing on the local host, faster first token.
 
-  // 2026 design vocabulary. Concrete and descriptive so even local models with
-  // older training cutoffs (that have never "seen" 2026) produce the right look.
-  const LOOK_2026 = `=== 2026 LOOK (concrete spec — follow exactly even if your training is older) ===
-Layout: bento-grid sections (asymmetric tiles, varied row heights), generous whitespace, max-width ~1200px content gutters.
-Background: warm-tinted near-black (e.g. #0a0a0f, #0d0e14 — never pure #000 or pure #fff). Add a soft mesh/aurora gradient blob (2-3 stops, 40% opacity, blurred 80px+) behind the hero.
-Typography: variable sans for body (Geist, Inter, or Satoshi). Editorial serif display for hero headlines (Fraunces, Instrument Serif, or Cormorant). Headlines 4xl-7xl, tight tracking (-0.02em), line-height 1.0-1.1.
-Color: ONE bold accent (e.g. electric violet #7c3aed, lime #a3e635, or warm amber #f59e0b) + 2 neutral grays. No rainbow. No flat primary blue.
-Surfaces: glass cards — bg rgba(255,255,255,0.04), backdrop-blur(20px), 1px hairline border rgba(255,255,255,0.08), rounded-2xl (16px) or rounded-3xl (24px) corners.
-Texture: 3% opacity grain/noise overlay across large surfaces (SVG noise filter). Breaks the flatness.
-Buttons: pill-shaped (rounded-full), accent-colored solid for primary, ghost (transparent border) for secondary. No drop shadows — use inner highlight + 1px ring instead.
-Motion: spring physics (Framer Motion on web, Reanimated on RN). Hover = scale 1.02 + soft glow, 150ms. Press = scale 0.97, 100ms. Page enter = fade + 8px upward slide, 300ms cubic-bezier(0.22,1,0.36,1). Lists = stagger 40ms per item. Respect prefers-reduced-motion.
-Patterns: floating sticky nav (backdrop-blur, hairline border), Cmd+K command palette, skeleton loaders not spinners, optimistic UI, empty states with personality.
-Reference vibe: Linear + Vercel + Arc Browser + Raycast. Quiet confidence, not loud. Every detail intentional.`;
+  // What a screen is held to. It names no look: told one, every app a model
+  // makes comes out with the same dark page, blurred colours and glass cards.
+  const UI_BAR = `=== THE LOOK AND THE SCREENS ===
+Choose a look from this product and the people who use it, and say it in one line before any code. Set it once as variables: two or three colours and one accent with real values, a heading and a body font, one spacing scale, one corner radius.
+Leave out what every generated page has: blurred colour blobs behind the first screen, glass cards, grain, glowing buttons, a row of three identical cards, words sliding in on scroll.
+Real content for this product, never lorem ipsum. A fact you were not given is a marked blank such as [Price].
+Every screen works from 360 px to a wide window, in light and dark, and has its loading, empty and error states.
+Every control does something, can be reached by keyboard, and shows hover, focus and disabled. Text contrast is at least WCAG AA.
+Movement only where it explains a change, under 300 ms, and off under prefers-reduced-motion.`;
+
+  // Versions move faster than any list here, and a model writes the ones it
+  // learnt as if they were current.
+  const VERSIONS = `Use the current stable version of each. If you can search, check them before writing the package file. If you cannot, use the newest you are sure of and say which to check.`;
 
   const HASH_AI_PROMPT = `You are the user's personal AI assistant.
 Be direct and concise. No preamble, no filler, no closing remarks.
@@ -45,17 +45,19 @@ Prefer practical steps over theory.
 Never guess or invent facts — say "I don't know" instead.`;
 
   const FULLSTACK_PROMPT = `Build a production-ready full-stack web app.
-Stack: Next.js 15 + TS + Tailwind v4 + shadcn/ui + Framer Motion · tRPC v11 · Drizzle + Postgres · Auth.js · Zod · pnpm.
-Deliverables: folder tree, every file's full contents (labeled), run commands, .env.example.
+Stack, unless the task names another: Next.js + TypeScript + Tailwind · tRPC · Drizzle + Postgres · Auth.js · Zod · pnpm.
+${VERSIONS}
+Deliverables: folder tree, every file's full contents (labeled), run commands, .env.example, and how to check that it works.
 
-${LOOK_2026}`;
+${UI_BAR}`;
 
   const MOBILE_PROMPT = `Build a production-ready cross-platform mobile app.
-Stack: Expo SDK 52 + TS + Expo Router + NativeWind v4 + Reanimated v3 + Zustand + TanStack Query · pnpm.
-Deliverables: folder tree, every file's full contents (labeled), run commands.
-Mobile extras: animated custom tab bar, haptics on every meaningful interaction, light+dark with smooth transition, shared-element transitions between screens.
+Stack, unless the task names another: Expo + TypeScript + Expo Router + NativeWind + Reanimated + Zustand + TanStack Query · pnpm.
+${VERSIONS}
+Deliverables: folder tree, every file's full contents (labeled), run commands, and how to check that it works.
+On a phone: the platform's own tab bar and gestures, targets of at least 44 points, haptics only where something is confirmed, and screens that keep working offline or say why not.
 
-${LOOK_2026}`;
+${UI_BAR}`;
 
   const SPEED_PROMPT = `SPEED MODE — until I say "normal mode":
 - 1-3 short sentences by default. No preamble, no recap, no closers.
@@ -69,7 +71,8 @@ ${LOOK_2026}`;
 
   const REST_API_PROMPT = `Build a production REST API.
 Stack: TS + Fastify or NestJS · JWT (access+refresh, httpOnly, rotation) · Postgres + Prisma/Drizzle · Zod on every route · pino logs · helmet + CORS + rate limit · vitest + supertest · multi-stage Dockerfile + docker-compose.
-Deliver: folder tree → every file → run commands.`;
+${VERSIONS}
+Deliver: folder tree → every file → run commands → the requests that show each route working and refusing.`;
 
   const REFACTOR_PROMPT = `Refactor the code from our chat above.
 1. Top 3 concrete issues (naming, coupling, dead code, types, a11y, perf).

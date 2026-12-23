@@ -108,10 +108,10 @@ It works on your real files. Every edit is a diff with **Keep** and **Undo**, te
 - **Hands off part of a big task, if you switch it on.** New, and not yet proven on real runs, so it is off until you turn it on: a strong model can start sub-agents on the same model, and any model at full size can when your request asks for them, one that reads and reports or one that changes only the files it is given, and HashCortX checks each report before the model reads it.
 - **Keeps out of your own folders.** It does not list or search your home folder, Desktop, Documents or Downloads unless your request asks it to look there, and a folder it makes for your request becomes the project.
 - **Works in your own Chrome, if you connect it.** On sites you list in Settings, HashGentic reads pages through the HashCortX extension, and types or presses only after you allow that one step on a card in the conversation. A sign-in or a check that you are a person stops it and hands the tab back to you. [How](docs/SECURITY.md#hashgentic-in-your-own-chrome).
-- **Makes short films, when you ask for one.** HashGentic writes the film as a page in your project, looks at drawn frames to check its own work, writes original music for it, and hands you an MP4, a reel, a GIF or pictures, all made on your computer with no internet. It needs Chrome, Edge, Chromium or Brave, and FFmpeg for anything but a GIF or pictures. There is no voice. New, and tried so far on films written by hand, not yet on real runs. [How it is kept apart](docs/SECURITY.md#films-hashgentic-makes).
+- **Makes short films, when you ask for one.** HashGentic writes the film as a page in your project, looks at drawn frames to check its own work, keeps it from repeating the last films it made, writes original music for it, and hands you an MP4, a reel, a GIF or pictures, all made on your computer with no internet. It needs Chrome, Edge, Chromium or Brave, and FFmpeg for anything but a GIF or pictures. There is no voice. New, and tried so far on films written by hand, not yet on real runs. [How it is kept apart](docs/SECURITY.md#films-hashgentic-makes).
 - **Uses your TV, when you ask it to.** HashGentic finds the TVs on your home network and turns one down, opens an app, shows a message or turns it off, asking you first. Roku, LG and Samsung work as they are; Android TV and Apple TV need a small program of their own, which HashCortX does not install. New, and tried so far against stand-ins, not yet on a real TV. [What it can reach](docs/SECURITY.md#tvs-on-your-home-network).
 - **Changes your Word and Excel files, and keeps the rest of them.** Ask it to correct a price in a workbook or a date in a contract, add a row, a paragraph or a sheet: it changes that and leaves your charts, pictures, comments and styles as they are. You see each changed line, and Undo puts the file back exactly. [How](docs/SECURITY.md#word-and-excel-files)
-- **Follows your skills.** A skill is a folder with a `SKILL.md` that says how one kind of work is done, in the open format. Keep a project's in its `skills` folder and your own in `.agents/skills` in your home folder: HashGentic loads one when a task calls for it, or when you name it. A guide widens nothing it may do. [How](docs/SECURITY.md#skills-hashgentic-uses)
+- **Follows skills, here and in every other mode.** A skill is a short guide for one kind of work, in the open `SKILL.md` format. Eleven come with the app; write your own in Settings → Skills, add a folder or paste one, and keep a project's in its `skills` folder. One is used when a request calls for it, or when you type `/` and its name. A guide widens nothing a model may do. [How](docs/SECURITY.md#skills)
 - **Asks as much as you choose.** Plan only reads your project and answers with a plan, changing nothing; Manual asks before every change and is where it starts; Accept edits writes project files freely; Auto adds a fixed list of read, search and check commands.
 
 <img src="docs/assets/screenshots/coder.png" alt="HashGentic after a run on a scripted stand-in model: the request to make npm test pass, the run signal across its checking, reading, changing and checking phases, the answer, the edit to range.js with Keep and Undo, and the receipt saying npm test passed" width="100%">
@@ -203,8 +203,8 @@ cargo test --manifest-path src-tauri/Cargo.toml --no-default-features     # and 
 Before a pull request, run what CI runs: every source check on Linux, the ones that could depend on the system (`npm run check:windows`) on Windows too, and the Rust tests on all three:
 
 ```bash
-npm run check                                     # 14,115 source checks, several at a time
-cargo test --manifest-path src-tauri/Cargo.toml   # 404 Rust tests
+npm run check                                     # 14,300 source checks, several at a time
+cargo test --manifest-path src-tauri/Cargo.toml   # 414 Rust tests
 ```
 
 Tauri v2 · Rust · vanilla JavaScript with no bundler, served as written.
@@ -218,7 +218,7 @@ Tauri v2 · Rust · vanilla JavaScript with no bundler, served as written.
 
 **Does it work offline?** Yes, with Ollama or another local model app. Web search, cloud models and the Python sandbox's first start need the internet.
 
-**Which systems?** macOS on Apple Silicon, built and used daily. Windows 10, tested. Linux builds and passes CI, but has not been run by anyone yet.
+**Which systems?** macOS on Apple Silicon, built and used daily. Windows 10, tested. On Linux it is opened and used in every mode by the automatic checks, on Ubuntu 24.04, but not yet in daily use. The same checks use every mode on macOS and Windows.
 
 **Does my code leave my machine?** Only inside a request to the model you chose. There is no HashCortx server.
 

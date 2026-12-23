@@ -1,0 +1,6 @@
+Openings are tested, not chosen by rule. In studies of video advertising a surprise gathers attention best, and small pleasures one after another keep it.
+Draw five first frames as stills, each of another kind: a thing doing what it should not; a result with no explanation; a scale the eye gets wrong; an action caught half way; a true sentence nobody expects. Put them in one page as five moments and look with film_render mode stills.
+For each, write what a stranger thinks it is, what they want to know next, and the second they would leave. Keep the one with the sharpest question that the film then answers.
+The first frame is a full picture already moving, with one subject, bright enough for a phone in daylight and understood with no sound. No logo, no title card, no empty box being typed into, no fade from black. The surprise comes within two seconds and the first small pleasure, such as a part clicking home or a light coming on, by the fifth.
+Build the first three seconds and make a preview of them alone with frames before building the rest.
+After that, let each shot answer the last question and raise the next. Mark the second each answer lands. Cut or rebuild any stretch of more than five seconds with neither. Vary near and far, the direction things travel and the length of shots.

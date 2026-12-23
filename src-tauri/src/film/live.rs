@@ -236,8 +236,9 @@ async fn renders_a_two_second_film() {
         samples: 1,
     };
     let mut count = (0, 0);
-    let movie = export.run(|n, total| count = (n, total)).await.unwrap();
+    let (movie, watched) = export.run(|n, total| count = (n, total)).await.unwrap();
     assert_eq!(count, (60, 60));
+    assert!(watched.is_empty(), "{watched:?}");
     // The same instant looks the same, and another does not.
     let at = |t: &str| run(&ff, &["-v", "error", "-ss", t, "-i"], &movie, &["-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "pipe:1"]);
     assert_eq!(at("1"), at("1"));
@@ -296,7 +297,7 @@ async fn renders_a_two_second_film() {
         samples: 2,
         ..export
     };
-    let clip = preview.run(|_, _| {}).await.unwrap();
+    let (clip, _) = preview.run(|_, _| {}).await.unwrap();
     assert!(clip.metadata().unwrap().len() > 0);
 }
 
@@ -338,7 +339,8 @@ async fn sequence_survives_reverse_seeks_and_cut_review() {
         .replace("return {ms:Date.now(),t};", "return this.seq.at(t);");
     fs::write(&path, page).unwrap();
     let p = Preset::new("phone-preview", (1280, 720), 30).unwrap();
-    let (samples, report) = super::render::review(&dir.0, p, &[], Some(1)).await.unwrap();
+    let super::render::Look { stills: samples, report, seconds, frame_ms } = super::render::review(&dir.0, p, &[], Some(1)).await.unwrap();
+    assert!(seconds > 0. && frame_ms > 0.);
     assert!(report.contains("[0, 22, 23, 24, 59]"), "{report}");
     assert_eq!(samples[1].state["id"], "open");
     assert_eq!(samples[2].state["id"], "land");

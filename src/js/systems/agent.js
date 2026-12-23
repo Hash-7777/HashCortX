@@ -126,13 +126,13 @@ You can only read a connected system; you can never change one. Never "look" or 
   /** What the shop's agent adds to the rules, when the open system is a shop (js/systems/shop-agent.js). */
   const shopText = (shop) => (shop && typeof window !== 'undefined' && window.HCSystemsShopAgent ? window.HCSystemsShopAgent.PROMPT : '');
 
-  function messages({ spec, data, history, text, today, starter, connected, shop } = {}) {
+  function messages({ spec, data, history, text, today, starter, connected, shop, skill = '' } = {}) {
     const past = (Array.isArray(history) ? history : [])
       .filter((t) => t && (t.role === 'user' || t.role === 'agent') && clean(t.text, 10))
       .slice(-MAX_TURNS)
       .map((t) => ({ role: t.role === 'user' ? 'user' : 'assistant', content: clean(t.text, MAX_TURN_CHARS) }));
     return [
-      { role: 'system', content: `${SYSTEM}${connectedText(connected)}${shopText(shop)}\n\nTHE SYSTEM THAT IS OPEN:\n${contextOf(spec, data, { today, starter })}` },
+      { role: 'system', content: `${SYSTEM}${connectedText(connected)}${shopText(shop)}${skill}\n\nTHE SYSTEM THAT IS OPEN:\n${contextOf(spec, data, { today, starter })}` },
       ...past,
       { role: 'user', content: clean(text, 4000) },
     ];

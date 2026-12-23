@@ -259,7 +259,10 @@ const LINE_BUDGET = {
   // js/save-watch.js, which shows a refused save instead of dropping it.
   // 6340, down 20: testing a key is js/key-test.js; only the button and the dot
   // are here. A chosen model its provider no longer lists stays in the menu.
-  'js/app.js': 6340,
+  // 6311, down 29: the everyday agent and the coder share the rules every agent
+  // has instead of carrying their own copy, and the coder is told how to choose
+  // a look, not which one. Skills are js/skill-library.js; only their use is here.
+  'js/app.js': 6311,
   // 4246, up from 4220. The repair pass can now fail over to another model
   // instead of the run abandoning a parsed spec and generating a fresh one from
   // nothing, and it states which validation issues it is repairing. Both are in
@@ -600,7 +603,10 @@ const LINE_BUDGET = {
   // and the run's try and finally fit on one line.
   // 3709, down one: handing the 3D context back while away is
   // js/forge/runtime.js away/back.
-  'modes/forge/mode.js': 3709,
+  // 3726, up 17: where the graphics chip does not draw, or is lost and does not
+  // come back, the view is drawn without it. The drawing is js/forge/flat.js;
+  // here is the start, the wait and the one line that says so.
+  'modes/forge/mode.js': 3726,
   // 2928, down from 2980. Whether a swarm's wiring contains a loop, how to
   // open one that does, and where each agent is drawn all moved to
   // src/js/swarm/graph.js. A loop there is not a wrong answer — it is a run

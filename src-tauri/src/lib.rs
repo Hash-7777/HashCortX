@@ -35,6 +35,7 @@ use commands::{
     },
     env_names::env_names,
     office::{office_change, office_text},
+    skill_store::{skill_add_folder, skill_read, skill_remove, skill_write, skills_reveal},
     skills::{skill_open, skills_find},
     erp_backup::{erp_backup_write, erp_backups_reveal},
     receipt::receipt_open,
@@ -140,6 +141,12 @@ pub fn run() {
             // Guides for one kind of work, the project's and the person's (commands/skills.rs).
             skills_find,
             skill_open,
+            // The person's own, written from Settings by a click and by no agent (commands/skill_store.rs).
+            skill_read,
+            skill_write,
+            skill_add_folder,
+            skill_remove,
+            skills_reveal,
             // A quick record of the project's files, to tell what a command changed (commands/fs.rs).
             fs_snapshot,
             git_commit_signed,

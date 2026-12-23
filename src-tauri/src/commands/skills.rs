@@ -13,12 +13,13 @@
 // A link in a project may not lead out of the project. A name starting with a
 // dot is never read, nor any place the app protects (security/denylist.rs).
 //
-// It only reads. What a guide leads a model to do goes through the permission
-// guard and the sandbox like anything else (docs/SECURITY.md).
+// It only reads; commands/skill_store.rs is what writes the person's own. What
+// a guide leads a model to do goes through the permission guard and the
+// sandbox like anything else (docs/SECURITY.md).
 //
-// JS calls: invoke("skills_find") -> [{ name, about, own }],
+// JS calls: invoke("skills_find") -> [{ name, title, about, words, modes, own }],
 //           invoke("skill_open", { name, file, line }) -> SkillPage.
-// Called only by js/code/skills.js.
+// Called only by js/code/skills.js and js/skill-files.js.
 // ==============================================================
 
 use std::collections::VecDeque;
@@ -34,8 +35,8 @@ use crate::security::{denylist::is_path_denied, root_jail};
 /// Where a project keeps skills, best first.
 const PROJECT: &[&str] = &[".agents/skills", "skills"];
 /// Where a person keeps skills for every project.
-const PERSONAL: &str = ".agents/skills";
-const GUIDE: &str = "SKILL.md";
+pub(super) const PERSONAL: &str = ".agents/skills";
+pub(super) const GUIDE: &str = "SKILL.md";
 /// The most skills listed, and folders looked in for each place.
 const MOST: usize = 40;
 const MOST_FOLDERS: usize = 400;
@@ -51,7 +52,12 @@ const DEPTH: usize = 3;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Skill {
     name: String,
+    /// Its name as the person wrote it, when that is more than the name can hold.
+    title: String,
     about: String,
+    /// The words that call it, and the parts of the app it is for, as this app keeps them.
+    words: String,
+    modes: String,
     /// Whether it is the person's own, and not the open project's.
     own: bool,
     #[serde(skip)]
@@ -83,9 +89,9 @@ fn find(project: Option<&Path>, home: Option<&Path>) -> Vec<Skill> {
             if inside.is_some_and(|root| !folder.starts_with(root)) || is_path_denied(&folder.to_string_lossy()) {
                 continue;
             }
-            let Some((name, about)) = inside_of(&folder, GUIDE).ok().and_then(|p| start_of(&p)).and_then(|t| head(&t)) else { continue };
-            if out.len() < MOST && !out.iter().any(|s| s.name.eq_ignore_ascii_case(&name)) {
-                out.push(Skill { name, about, own: inside.is_none(), folder });
+            let Some(h) = inside_of(&folder, GUIDE).ok().and_then(|p| start_of(&p)).and_then(|t| head(&t)) else { continue };
+            if out.len() < MOST && !out.iter().any(|s| s.name.eq_ignore_ascii_case(&h.name)) {
+                out.push(Skill { name: h.name, title: h.title, about: h.about, words: h.words, modes: h.modes, own: inside.is_none(), folder });
             }
         }
     };
@@ -131,11 +137,22 @@ fn text_of(folder: &Path, file: &str) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&bytes).replace("\r\n", "\n"))
 }
 
-/// The name and description from the lines between `---` at the top.
-fn head(text: &str) -> Option<(String, String)> {
+/// What the lines between `---` at the top say.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(super) struct Head {
+    pub(super) name: String,
+    pub(super) title: String,
+    pub(super) about: String,
+    pub(super) words: String,
+    pub(super) modes: String,
+}
+
+/// The name and description from the lines between `---` at the top, and what
+/// this app keeps under `metadata`.
+pub(super) fn head(text: &str) -> Option<Head> {
     let rest = text.trim_start_matches('\u{feff}').strip_prefix("---\n")?;
     let head = &rest[..rest.find("\n---")?];
-    let (mut name, mut about, mut in_about) = (String::new(), String::new(), false);
+    let (mut h, mut about, mut in_about, mut in_meta) = (Head::default(), String::new(), false, false);
     for line in head.lines() {
         if line.starts_with([' ', '\t']) {
             // The next lines of a long description, folded into one.
@@ -143,13 +160,22 @@ fn head(text: &str) -> Option<(String, String)> {
                 about.push(' ');
                 about.push_str(line.trim());
             }
+            if let Some((key, value)) = line.split_once(':').filter(|_| in_meta) {
+                let value = plain(value.trim());
+                match key.trim() {
+                    "hashcortx-title" => h.title = value,
+                    "hashcortx-words" => h.words = value,
+                    "hashcortx-modes" => h.modes = value,
+                    _ => {}
+                }
+            }
             continue;
         }
-        in_about = false;
+        (in_about, in_meta) = (false, line.trim_end() == "metadata:");
         let Some((key, value)) = line.split_once(':') else { continue };
         let value = value.trim();
         match key.trim() {
-            "name" => name = unquoted(value).to_string(),
+            "name" => h.name = unquoted(value).to_string(),
             "description" => {
                 in_about = true;
                 if !matches!(value, ">" | "|" | ">-" | "|-" | ">+" | "|+") {
@@ -159,9 +185,15 @@ fn head(text: &str) -> Option<(String, String)> {
             _ => {}
         }
     }
-    let about = unquoted(about.trim()).split_whitespace().collect::<Vec<_>>().join(" ");
-    let fits = !name.is_empty() && name.len() <= 64 && name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'));
-    (fits && !about.is_empty()).then_some((name, about))
+    h.about = unquoted(about.trim()).split_whitespace().collect::<Vec<_>>().join(" ");
+    let fits = !h.name.is_empty() && h.name.len() <= 64 && h.name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'));
+    (fits && !h.about.is_empty()).then_some(h)
+}
+
+/// A short value as it was written: in quotes, with what they escape, or bare.
+fn plain(value: &str) -> String {
+    let text = serde_json::from_str::<String>(value).unwrap_or_else(|_| unquoted(value).to_string());
+    text.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(400).collect()
 }
 
 fn unquoted(s: &str) -> &str {
@@ -283,12 +315,14 @@ mod tests {
 
     #[test]
     fn a_guide_says_its_name_and_what_it_is_for() {
-        let is = |t: &str, name: &str, about: &str| assert_eq!(head(t), Some((name.into(), about.into())), "{t}");
+        let is = |t: &str, name: &str, about: &str| assert_eq!(head(t).map(|h| (h.name, h.about)), Some((name.into(), about.into())), "{t}");
         is("---\nname: sound\ndescription: Makes sounds: taps, doors.\nlicense: MIT\n---\n# x", "sound", "Makes sounds: taps, doors.");
         is("---\nname: \"film\"\ndescription: >-\n  Makes films\n  from code.\nmetadata:\n  a: b\n---\n", "film", "Makes films from code.");
         for bad in ["---\nname: ../up\ndescription: x\n---\n", "---\nname: a b\ndescription: x\n---\n", "---\nname: x\n---\n", "# no head", "---\nname: x\ndescription: never closed"] {
             assert_eq!(head(bad), None, "{bad}");
         }
+        let ours = head("---\nname: x\ndescription: d\nmetadata:\n  author: a\n  hashcortx-words: \"round, \\\"visit\\\"\"\n  hashcortx-modes: chats erp\nlicense: MIT\n  hashcortx-title: not under metadata\n---\n").unwrap();
+        assert_eq!((ours.words.as_str(), ours.modes.as_str(), ours.title.as_str()), ("round, \"visit\"", "chats erp", ""));
     }
 
     #[test]

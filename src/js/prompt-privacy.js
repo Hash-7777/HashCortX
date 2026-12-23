@@ -75,8 +75,12 @@
   /** How many words in a row make a quotation: fewer is a phrase anyone might write. */
   const RUN = 12;
 
-  /** Text without its fenced code. */
-  const proseOf = (text) => String(text == null ? '' : text).replace(/(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:\n\1[^\n]*|$)/g, '\n');
+  /**
+   * Text without its fenced code, and without a skill's guide: that is the
+   * person's to read and change in Settings, and an answer that follows one
+   * may use its words (js/skill-library.js).
+   */
+  const proseOf = (text) => String(text == null ? '' : text).replace(/<skill name="[^"\n]*">\n[\s\S]*?\n<\/skill>/g, '\n').replace(/(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:\n\1[^\n]*|$)/g, '\n');
 
   /** Whether `answer`, outside its code, repeats a run of RUN words from any of `texts`. */
   function quotes(answer, texts) {

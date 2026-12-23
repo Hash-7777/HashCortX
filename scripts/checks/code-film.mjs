@@ -30,10 +30,11 @@ function ok(label, cond, detail = '') {
 const json = (x) => JSON.stringify(x);
 const whyNot = async (fn) => { try { await fn(); return ''; } catch (e) { return String(e.message || e); } };
 
-const sandbox = { window: {}, console, JSON, Object, Array, String, Number, Math, Promise, Error, Map, Set, URL };
+const kept = new Map(), localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)) };
+const sandbox = { localStorage, window: {}, console, JSON, Object, Array, String, Number, Math, Promise, Error, Map, Set, URL };
 sandbox.HC = sandbox.window.HC = {};
 vm.createContext(sandbox);
-for (const file of [['js', 'model-profile.js'], ['js', 'code', 'paths.js'], ['js', 'code', 'steps.js'], ['js', 'code', 'live.js'], ['js', 'code', 'git.js'], ['platform', 'tauri', 'hashgentic.js'], ['js', 'code', 'site.js']]) {
+for (const file of [['js', 'model-profile.js'], ['js', 'code', 'paths.js'], ['js', 'code', 'steps.js'], ['js', 'code', 'live.js'], ['js', 'code', 'git.js'], ['platform', 'tauri', 'hashgentic.js'], ['js', 'code', 'site.js'], ['js', 'code', 'film-memory.js']]) {
   vm.runInContext(src(...file), sandbox, { filename: file.at(-1) });
 }
 vm.runInContext(process.argv[2] ? readFileSync(process.argv[2], 'utf8') : src('js', 'code', 'film.js'), sandbox, { filename: 'film.js' });
@@ -118,9 +119,9 @@ HC.code.onShellChunk = (c) => printed.push(c.data);
 HC.invoke = async (name, args) => {
   log.push(name);
   HC.last = args;
-  if (name === 'film_stills') return { pictures: [{ time: 0, base64: 'AAAA' }, { time: 1.5, base64: 'BBBB' }], review: 'Nothing found.' };
+  if (name === 'film_stills') return { pictures: [{ time: 0, base64: 'AAAA' }, { time: 1.5, base64: 'BBBB' }], review: 'Nothing found.', palette: HC.palette, seconds: 30, frame_ms: 200 };
   if (name === 'film_score') return { path: '/work/shop/film/score-1/mix.wav', loudness: -14.02, peak: -1.4 };
-  if (name === 'film_export') { for (let i = 0; i <= 60; i++) args.onProgress.onmessage({ done: i, total: 60 }); return { path: '/work/shop/film/film-V1.mp4', frames: 60, width: 1920, height: 1080, fps: 30, seconds: 2 }; }
+  if (name === 'film_export') { for (let i = 0; i <= 60; i++) args.onProgress.onmessage({ done: i, total: 60 }); return { path: '/work/shop/film/film-V1.mp4', frames: 60, width: 1920, height: 1080, fps: 30, seconds: 2, watched: HC.watched || [] }; }
   return 'chapter';
 };
 W.__TAURI__ = { core: { Channel: class {} } };
@@ -135,13 +136,47 @@ ok('...its place from the project, and that nobody has watched it', made.path ==
 ok('...with its progress in the terminal, a line each tenth', printed.length === 12 && printed[0].startsWith('0%') && printed.at(-1) === 'Made film/film-V1.mp4', String(printed.length));
 await run('film_score', { dir: 'film/score-1', score: { seconds: 2, notes: [{}] } });
 ok('music: asked as a write', json(log.splice(0)) === json(['write /work/shop/film/score-1', 'film_score']));
+{
+  // A second film in another folder, held against the first.
+  const M = W.HCFilmMemory, first = { place: 'a workshop bench at dawn', light: 'one low window', material: 'brass and oiled wood', camera: 'slow slide past the bench', lettering: 'stamped into brass', transitions: 'a hand sweeps the bench', story: 'loose parts find their order', opening: 'a gear already turning alone', music: 'plucked strings, slow', ending: 'the bench cleared, one lamp' };
+  const other = { place: 'a harbour crane at noon', light: 'hard sun', material: 'painted steel', camera: 'locked off, wide', lettering: 'on shipping crates', transitions: 'a load swings through', story: 'one box is chosen of a thousand', opening: 'a crate hangs still in wind', music: 'low horns', ending: 'doors shut' };
+  HC.palette = [1, 0]; const guided = (a) => run('film_guide', { chapter: 'ideas', ...a });
+  ok('a plan is asked for whole, by its missing traits', /Missing: light, material/.test(await whyNot(() => guided({ dir: 'one', traits: { place: 'x' } }))) && /needs dir/.test(await whyNot(() => guided({ traits: first }))));
+  ok('the first film repeats nothing, and one not made yet is held against no other', /repeats none/.test(await guided({ dir: 'one', traits: json(first) })) && /repeats none/.test(await guided({ dir: 'two', traits: first })) && await run('film_guide', {}) === 'chapter');
+  await run('film_render', { dir: 'one', mode: 'stills', times: [0] });
+  const done = JSON.parse(await run('film_render', { dir: 'one', mode: 'final' }));
+  ok('once made it is remembered, with the colours last seen of it', M.planned('/work/shop/one').done === true && json(M.planned('/work/shop/one').palette) === '[1,0]' && !/not remembered/.test(done.note));
+  ok('...part of one is not', (await run('film_render', { dir: 'two', mode: 'final', frames: [0, 60] }), M.planned('/work/shop/two').done === false));
+  ok('the next is told what is spent, and the same plan is sent back', /^chapter\n\nThe last films made here used these[\s\S]*place: a workshop bench at dawn/.test(await run('film_guide', {})) && /Too close to the last film: the same place, light/.test(await guided({ dir: 'two', traits: first })) && /repeats none/.test(await guided({ dir: 'two', traits: other })));
+  ok('...but a later version of the same film is not held against itself', /repeats none/.test(await guided({ dir: 'one', traits: first })) && M.planned('/work/shop/one').done === true);
+  const near = JSON.parse(await run('film_render', { dir: 'two', mode: 'stills', times: [0] })), own = JSON.parse(await run('film_render', { dir: 'one', mode: 'stills', times: [0] }));
+  ok('colours that lie on the last film\'s are said while looking', /100% on the last film/.test(near.colours) && own.colours === undefined);
+  ok('...and about how long the whole film takes', /at this size and 30 frames a second takes about 2 minutes to draw/.test(near.time), near.time);
+  HC.watched = ['Black from 1.0 to 1.5 s.'];
+  const seen = JSON.parse(await run('film_render', { dir: 'never-planned', mode: 'final' }));
+  ok('what the finished frames show is to be told, and a film with no traits is said not to be remembered', json(seen.frames_show) === json(HC.watched) && /frames_show says/.test(seen.note) && seen.watched === undefined && /not remembered/.test(seen.note));
+  ok('time left is said once it is known, and not for a quick one', F.leftOf(10, 100, 20000) === ' · about 3 minutes left' && F.leftOf(10, 100, 500) === '' && F.leftOf(100, 100, 20000) === '');
+  delete HC.watched; delete HC.palette; log.length = 0;
+}
 answer = false;
 const refusals = [await whyNot(() => run('film_render', { dir: 'film', mode: 'stills' })), await whyNot(() => run('film_render', { dir: 'film', mode: 'preview' })), await whyNot(() => run('film_score', { dir: 'film/s', score: { seconds: 2 } }))];
 ok('a no is a no: nothing is drawn, made or written', refusals.every((r) => /Permission denied/.test(r)) && !log.some((l) => /^film_/.test(l)), refusals.join(' | '));
 answer = true;
 delete W.__TAURI__;
 ok('outside the desktop app it says so', /desktop app/.test(await whyNot(() => run('film_render', { dir: 'film', mode: 'final' }))));
-ok('a chapter there is not is refused with the ones there are', /They are: start/.test(await whyNot(() => run('film_guide', { chapter: 'voice' }))) && await run('film_guide', {}) === 'chapter' && HC.last.chapter === 'start');
+ok('a chapter there is not is refused with the ones there are', /They are: start/.test(await whyNot(() => run('film_guide', { chapter: 'voice' }))) && /^chapter/.test(await run('film_guide', {})) && HC.last.chapter === 'start');
+
+console.log('\nThe kit moves things as weight does:');
+{
+  const box = { window: {}, Math: Object.fromEntries(Object.getOwnPropertyNames(Math).map((k) => [k, Math[k]])), Date: { now: Date.now }, performance: { now: () => 0 }, Object, Number, Error, Array, OffscreenCanvas: class {} };
+  vm.createContext(box); vm.runInContext(read('src-tauri', 'src', 'film', 'kit', 'film.js'), box, { filename: 'kit/film.js' });
+  const M = box.window.Motion, f = M.fall(500, { at: 1, gravity: 2500, bounce: 0.5 });
+  ok('a thing dropped lands when it should, and lower each time', Math.abs(f.hits[0].t - (1 + Math.sqrt(0.4))) < 1e-9 && f.hits.every((h, i) => !i || (h.t > f.hits[i - 1].t && h.force < f.hits[i - 1].force)) && f.rest === f.hits.at(-1).t);
+  ok('...is on the ground at every landing, never under it, and still after', f.hits.every((h) => f.at(h.t) < 1e-6) && Array.from({ length: 400 }, (_, i) => f.at(i / 100)).every((y) => y >= 0 && y <= 500) && f.at(0) === 500 && f.at(f.rest + 1) === 0);
+  const s = (o) => Array.from({ length: 300 }, (_, i) => M.spring(i / 60, o));
+  ok('a spring starts and ends where it should, over it only when little holds it', [{}, { damping: 60 }, { stiffness: 100, damping: 20 }].every((o) => s(o)[0] === 0 && Math.abs(s(o).at(-1) - 1) < 1e-3) && Math.max(...s({ damping: 6 })) > 1.2 && Math.max(...s({ damping: 60 })) <= 1);
+  ok('...and is the same whichever way it is asked', M.spring(0.4) === M.spring(0.4) && M.spring(-1, { from: 3 }) === 3);
+}
 
 console.log('\nWhere it is shown and judged:');
 ok('each step has a word and says what it is about', W.HCCodeSteps.verbOf('film_render') === 'FILM' && W.HCCodeSteps.objectOf('film_render', { mode: 'stills', dir: '/work/shop/film' }) === 'stills · film' && W.HCCodeSteps.objectOf('film_guide', { chapter: 'kit' }) === 'kit');

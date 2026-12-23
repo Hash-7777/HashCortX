@@ -142,7 +142,7 @@ console.log('\nIt decides WHEN the cheap mode starts, never whether:');
 console.log('\nThe 3D viewport asks the flag, not the class:');
 {
   const forge = readFileSync(join(root, 'src', 'modes', 'forge', 'mode.js'), 'utf8');
-  const setup = forge.slice(forge.indexOf('new THREE.WebGLRenderer') - 1200,
+  const setup = forge.slice(forge.indexOf('window.HCForgeFlat.open(THREE') - 1200,
                             forge.indexOf('mount.appendChild(renderer.domElement)'));
 
   ok('it reads the renderer judgement', /HCHost\s*&&\s*window\.HCHost\.software/.test(setup));
@@ -326,6 +326,34 @@ console.log('\nA window that starts hidden is shown even when the page cannot ge
   const lib = readFileSync(join(root, 'src-tauri', 'src', 'lib.rs'), 'utf8');
   ok('the native side shows it anyway after a while, from its own thread', /\.setup\(\|app\|/.test(lib) && /get_webview_window\("main"\)/.test(lib) && /Duration::from_secs\(10\)/.test(lib) && /is_visible\(\)/.test(lib) && /window\.show\(\)/.test(lib));
   ok('and only a window still hidden', /if !window\.is_visible\(\)\.unwrap_or\(true\)/.test(lib), 'a window the page has shown, or one whose state cannot be read, is left alone');
+}
+
+console.log('\nThe opening screen gives way to the app, however slowly this computer draws:');
+{
+  // The REAL hand-over, lifted out of main.js and run on a clock of its own. A
+  // frame that comes later than the timers must not undo what they did.
+  const main = src('main.js');
+  const from = main.indexOf('  function launchApp() {');
+  const fn = main.slice(from, main.indexOf('\n  }\n', from) + 5);
+  for (const frameMs of [16, 200, 600, 3000]) {
+    const el = (style = {}) => ({ style, removed: false, remove() { this.removed = true; } });
+    const intro = el(), app = el({ visibility: 'hidden', pointerEvents: 'none' }), classes = new Set(), due = [];
+    const at = (f, ms) => due.push({ f, t: box.now + ms, n: due.length });
+    const box = {
+      now: 0, exited: false, MIN_WAIT: 0, loadTime: 0, Date: { now: () => 1 },
+      requestAnimationFrame: (f) => at(f, frameMs), setTimeout: (f, ms) => at(f, ms || 0),
+      document: {
+        getElementById: (id) => ({ 'intro-screen': intro, mainApp: app })[id] || null, querySelectorAll: () => [],
+        body: { classList: { add: (...c) => c.forEach((x) => classes.add(x)), remove: (...c) => c.forEach((x) => classes.delete(x)) } },
+      },
+    };
+    vm.createContext(box);
+    vm.runInContext(`${fn}\nlaunchApp();`, box);
+    while (due.length) { due.sort((a, b) => a.t - b.t || a.n - b.n); const next = due.shift(); box.now = next.t; next.f(); }
+    ok(`with a frame every ${frameMs} ms the app ends up shown, whole and usable`,
+      app.style.opacity === '1' && app.style.visibility === '' && app.style.pointerEvents === '' && intro.removed && !classes.has('transitioning') && !classes.has('intro-exiting'),
+      JSON.stringify({ ...app.style, left: [...classes] }));
+  }
 }
 
 console.log('\nWith no graphics card in use, the intro is still:');

@@ -2791,7 +2791,7 @@ Repair requirements:
       const answer = await window.HCModelRoutes.askWithFailover({
         start: model, options: availableModels, signal: agentAbort.signal, timeoutMs: 90000,
         call: async (m, signal) => (await window._H.runModelTurn({ modelValue: m, tools: [], temperature: 0.3, signal, need: 1500, json: A.schemaFor(connected, shop),
-          messages: A.messages({ spec, data: spec ? getRuntimeData(spec) : {}, history, text, today: todayIso(), starter: !!spec?.starter, connected, shop }) }))?.content || "",
+          messages: A.messages({ spec, data: spec ? getRuntimeData(spec) : {}, history, text, today: todayIso(), starter: !!spec?.starter, connected, shop, skill: window.HCSkills?.after("erp", [...history.filter(t => t.role === "user").map(t => t.text), text], m) }) }))?.content || "",
         onSwitch: (from, to, why) => trace(`${modelTraceLabel(from)}: ${why}. Asking ${modelTraceLabel(to)}`, "warn"),
       });
       const userTexts = [...history.filter(t => t.role === "user").map(t => t.text), text];
