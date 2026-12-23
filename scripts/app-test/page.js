@@ -63,6 +63,16 @@
       done((4 * n) / d.length);
     });
   });
+  /** Whether this machine's screen shows any 3D: a white square with none of the app in it. Some virtual Macs draw 3D and never show it. */
+  async function shows3D() {
+    const c = document.createElement('canvas'); c.width = c.height = 240;
+    c.style.cssText = 'position:fixed;left:120px;top:220px;width:240px;height:240px;z-index:2147483000';
+    document.body.appendChild(c);
+    const gl = c.getContext('webgl2', { alpha: false, preserveDrawingBuffer: true });
+    if (gl) { gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+    await wait(600);
+    const yes = await onScreen(c, 'plain-3d', 3); c.remove(); return yes;
+  }
   const type = (el, text) => { el.focus(); el.value = text; el.dispatchEvent(new Event('input', { bubbles: true })); };
   const choose = (el, value) => { el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); };
 
@@ -346,9 +356,10 @@
       let drawn = 0;
       await until(async () => (drawn = await inMemory(view())) > 0.005, 25000, 'the part to be drawn');
       await wait(1200); await look('forge');
-      must((await onScreen(view(), 'forge')) !== false, 'the part was drawn, and the screen does not show it');
       const own = !!view().getContext('2d');   // null where the view is the graphics chip's
-      return `${view().width}×${view().height} · ${$('frgNodeCount').textContent.trim()} · ${(100 * drawn).toFixed(1)}% of the view lit, and on the screen · drawn by ${own ? 'the processor' : 'the graphics chip'}`;
+      const seen = (await onScreen(view(), 'forge')) !== false;
+      must(seen || (!own && (await shows3D()) === false), 'the part was drawn, and the screen does not show it');
+      return `${view().width}×${view().height} · ${$('frgNodeCount').textContent.trim()} · ${(100 * drawn).toFixed(1)}% of the view lit, ${seen ? 'and on the screen' : 'and NOT on the screen, where a plain 3D square is not either'} · drawn by ${own ? 'the processor' : 'the graphics chip'}`;
     });
     await step('3D Forge: saves the part as a file', async () => {
       const button = document.querySelector('[data-frg-export-kind="stl"]') || document.querySelector('[data-frg-export-kind]');
