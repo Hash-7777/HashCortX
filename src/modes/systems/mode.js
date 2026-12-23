@@ -105,7 +105,6 @@ const SystemMaker = (() => {
   // for every screen, in src/js/systems/view.js.
   const VIEW = () => window.HCSystemsView;
   let viewCurrency = "USD";
-  const addDays = (iso, days) => MONEY().addDays(iso, days);
   const uniqueModuleId = (spec, raw) =>
     MONEY().uniqueModuleId((spec?.modules || []).map((m) => m.id), raw, slug);
   const structuredCloneSafe = (obj) => SPEC().cloneSafe(obj);

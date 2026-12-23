@@ -560,7 +560,6 @@
       await renderExplorerTree(folder);
       scanProjectSymbols(folder);
       const sidebar = $('cdrSidebar');
-      const body = $('cdrBody');
       if (sidebar) sidebar.classList.add('open');
       saveCoderState();
     }

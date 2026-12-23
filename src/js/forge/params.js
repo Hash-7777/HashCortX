@@ -108,8 +108,6 @@
 
   const fieldsFor = (type) => FIELDS[String(type)] || [];
 
-  const isEditable = (type) => fieldsFor(type).length > 0;
-
   function fieldOf(type, key) {
     return fieldsFor(type).find((f) => f.key === String(key)) || null;
   }
@@ -210,5 +208,5 @@
     return each.length % 2 ? each[mid] : Math.sqrt(each[mid - 1] * each[mid]);
   }
 
-  window.HCForgeParams = { FIELDS, fieldsFor, fieldOf, isEditable, valueOf, valuesOf, clamp, withValue, lengthScale, baseScale };
+  window.HCForgeParams = { FIELDS, fieldsFor, fieldOf, valueOf, valuesOf, clamp, withValue, lengthScale, baseScale };
 })();

@@ -2284,7 +2284,6 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
   // js/memory.js: a fact extracted badly is repeated back for as long as it
   // survives, and one that never ranks makes the model deny knowing something
   // it was told.
-  const HCMemory = window.HCMemory;
 
 
   // Moonshot answers on two hosts for two separate account systems, so its
@@ -2303,7 +2302,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
   // control, and every mistake in it is quiet.
   const HCModelNames = window.HCModelNames;
   const {
-    MODEL_TIER, parseCloudModel, prettifyModelId, isExcludedCloudModel,
+    parseCloudModel, prettifyModelId, isExcludedCloudModel,
     visibleCloudModels, ollamaModelName, getModelTier,
   } = HCModelNames;
   const cloudModelLabel = (val) => HCModelNames.cloudModelLabel(val, CLOUD_MODELS);
@@ -2316,7 +2315,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
   // fail quietly when wrong: the request is accepted and answered badly.
   const HCAgentShape = window.HCAgentShape;
   const {
-    toOpenAIVision, safeJsonParse, extractPythonFence,
+    safeJsonParse, extractPythonFence,
     appendAssistantToolCallTurn, appendToolResult, visionMessage,
   } = HCAgentShape;
   const agentToolNames  = (agent) => HCAgentShape.agentToolNames(agent, AGENT_TOOLS);
@@ -2452,7 +2451,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
   // this name before this line is reached.
   function renderMemoryPane(...args) { return window.HCSettingsMemory.renderMemoryPane(...args); }
   window.HCSettingsMemory.init({
-    DEFAULT_PROJECT_ID, abort, currentProject, downloadBlob, input, state,
+    DEFAULT_PROJECT_ID, currentProject, downloadBlob, state,
     themedAlert, themedConfirm, themedPrompt,
   });
 
@@ -5163,12 +5162,8 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
   // The memory store lives in src/core/memory/store.js. The settings pane and
   // the agent tools both read through it, so the facts keep one home.
   window.HCMemoryStore.init({ state, uid, currentProject, DEFAULT_PROJECT_ID });
-  const MEM_KEY = window.HCMemoryStore.MEM_KEY;
-  function memLoad(...a)   { return window.HCMemoryStore.memLoad(...a); }
-  function memSave(...a)   { return window.HCMemoryStore.memSave(...a); }
   function memAdd(...a)    { return window.HCMemoryStore.memAdd(...a); }
   function memRecall(...a) { return window.HCMemoryStore.memRecall(...a); }
-  function memClear(...a)  { return window.HCMemoryStore.memClear(...a); }
   function memAutoExtract(...a)               { return window.HCMemoryStore.memAutoExtract(...a); }
   function memAutoExtractFromAssistant(...a)  { return window.HCMemoryStore.memAutoExtractFromAssistant(...a); }
   const AGENT_MAX_ITERATIONS = 8;        // hard cap on tool-call rounds

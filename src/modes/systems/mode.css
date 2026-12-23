@@ -860,42 +860,7 @@ body.system-maker-mode #app { display: none; }
   font-size: 12px;
 }
 .sys-detail-row span:first-child { color: var(--sys-app-muted, #64748b); }
-.sys-data-editor label {
-  display: block;
-  margin: 10px 0 5px;
-  color: var(--sys-muted);
-  font-size: 10px;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-}
-.sys-data-editor select,
-.sys-data-editor input,
-.sys-data-editor textarea {
-  width: 100%;
-  min-height: 32px;
-  border: 1px solid var(--sys-line);
-  border-radius: var(--radius-sm);
-  padding: 7px 9px;
-  background: rgba(15,23,42,.78);
-  color: var(--text);
-  outline: 0;
-  font: 12px var(--sans);
-}
-.sys-data-editor textarea { min-height: 74px; resize: vertical; }
-.sys-record-actions,
-.sys-form-actions { gap: 6px; margin-top: 10px; flex-wrap: wrap; }
-.sys-small-btn {
-  border: 1px solid var(--sys-line);
-  border-radius: var(--radius-sm);
-  background: rgba(15,23,42,.8);
-  color: var(--text);
-  padding: 7px 9px;
-  font: 10px var(--mono);
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.sys-small-btn:hover { border-color: rgba(56,189,248,.42); }
-.sys-small-btn.danger { color: var(--danger); border-color: rgba(239,68,68,.35); }
+
 
 /* ── Kanban screen ───────────────────────────────────────────────── */
 .sys-kanban {

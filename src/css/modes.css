@@ -29,27 +29,7 @@
   }
 
   /* ── Tool call blocks ─────────────────────────────────────────── */
-  .hc-tool-block {
-    margin: 6px 0;
-    background: rgba(6,12,6,0.80);
-    border: 1px solid rgba(160,216,240,0.20);
-    border-radius: var(--radius-sm);
-    font-family: var(--mono);
-    overflow: hidden;
-  }
-  .hc-tool-block summary {
-    display: flex; align-items: center; gap: 8px;
-    padding: 7px 12px;
-    font-size: 10.5px; letter-spacing: .04em;
-    color: #a0d8f0;
-    cursor: pointer;
-    list-style: none;
-    user-select: none;
-    transition: background .12s;
-  }
-  .hc-tool-block summary:hover { background: rgba(160,216,240,0.05); }
-  .hc-tool-block summary::marker,
-  .hc-tool-block summary::-webkit-details-marker { display: none; }
+
 
   /* ── Audit log modal ─────────────────────────────────────────── */
   .hc-audit-btn {

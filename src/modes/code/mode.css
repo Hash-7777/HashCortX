@@ -667,7 +667,7 @@ body.coder-mode #app { display: none; }
 .cdr-change-group-title { color: var(--cdr-text-muted); font-size: 12px; }
 
 /* Tool blocks drawn after a chat render. */
-.hc-tool-blocks-wrap { display: flex; flex-direction: column; gap: 0; margin-bottom: 8px; }
+
 
 /* ── The composer ──────────────────────────────────────────────── */
 .cdr-composer { flex: none; padding: 12px 24px 18px; }
@@ -737,12 +737,7 @@ body.coder-mode #app { display: none; }
 .cdr-terminal-input { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px 10px; border-top: 1px solid var(--cdr-border); font-family: var(--mono); font-size: 12px; }
 #cdrTerminalPrompt { color: var(--accent-2); white-space: nowrap; }
 #cdrTerminalInput { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--cdr-text); font: inherit; }
-.cdr-text-dim { color: var(--cdr-text-dim); }
-.cdr-text-muted { color: var(--cdr-text-muted); }
-.cdr-cyan { color: var(--cdr-cyan); }
-.cdr-gold { color: var(--cdr-gold); }
-.cdr-violet { color: var(--cdr-violet); }
-.cdr-error { color: var(--cdr-error); }
+
 
 /* ── History and the execution trace: drawers over the conversation ── */
 .cdr-right, .cdr-trace-panel {

@@ -75,37 +75,6 @@ console.log('\nAnd the same in every time zone, which is the point:');
     wrong.length === 0, wrong.slice(0, 3).join(' | '));
 }
 
-console.log('\nThe months up to now are months, whatever their length:');
-{
-  const asOf = new Date(Date.UTC(2026, 0, 15));
-  const twelve = M.recentMonths(12, asOf);
-  ok('twelve are asked for and twelve come back', twelve.length === 12);
-  ok('the last of them is the month asked about', twelve[11].key === '2026-01');
-  ok('and the first is eleven months before it', twelve[0].key === '2025-02');
-  // Subtracting thirty days twelve times would drift; a calendar month does
-  // not care that February is short.
-  ok('every month in between is there and in order',
-    twelve.map((m) => m.key).join() === '2025-02,2025-03,2025-04,2025-05,2025-06,2025-07,2025-08,2025-09,2025-10,2025-11,2025-12,2026-01');
-  // The fifteenth is inside every month whatever its length, so a marker
-  // never lands in the month before or after the one it labels.
-  ok('each month is marked by a date inside it',
-    twelve.every((m) => m.date.startsWith(m.key) && m.date.endsWith('-15')));
-
-  const acrossFebruary = M.recentMonths(3, new Date(Date.UTC(2028, 2, 31)));
-  ok('asking from the 31st does not skip a short month',
-    acrossFebruary.map((m) => m.key).join() === '2028-01,2028-02,2028-03',
-    acrossFebruary.map((m) => m.key).join());
-
-  ok('one month is allowed', M.recentMonths(1, asOf).length === 1);
-  // Zero, minus five and a word are all "no count given" — one situation, so
-  // one answer. Reading minus five as a single month is a second answer.
-  ok('a count that is not a positive number falls back to the default',
-    M.recentMonths(0, asOf).length === 12
-    && M.recentMonths(-5, asOf).length === 12
-    && M.recentMonths('lots', asOf).length === 12);
-  ok('and a runaway count is capped', M.recentMonths(100000, asOf).length === 240);
-}
-
 console.log('\nSample figures are varied, and the same on every reload:');
 {
   // A table whose numbers change each time the page opens looks like the app

@@ -21,16 +21,6 @@
 (function () {
   'use strict';
 
-  function shadeHex(hex, factor) {
-    const h = String(hex || "#000000").replace(/^#/, "");
-    if (h.length < 6) return hex;
-    const n = parseInt(h.slice(0, 6), 16);
-    const r = Math.round(Math.max(0, Math.min(255, ((n >> 16) & 0xff) * (1 - factor))));
-    const g = Math.round(Math.max(0, Math.min(255, ((n >> 8)  & 0xff) * (1 - factor))));
-    const b = Math.round(Math.max(0, Math.min(255, ((n)       & 0xff) * (1 - factor))));
-    return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, "0")}`;
-  }
-
   /**
    * A colour a spec asked for, as #rrggbb, or the fallback.
    *
@@ -320,8 +310,5 @@
     return pick(fresh.length ? fresh : can);
   }
 
-  /** The typeface stack for a design's font. */
-  const fontStack = (font) => FONTS[font] || FONTS.sans;
-
-  window.HCSystemsTheme = { APP, SERIES, lookOf, themeVars, surfacesOf, shadesOf, safeHex, shadeHex, hexToRgb, DOMAIN_BG, FONTS, DESIGN, FIT, designOf, varyFrom, fontStack, DASHBOARDS, dashboardFor };
+  window.HCSystemsTheme = { APP, SERIES, lookOf, themeVars, surfacesOf, shadesOf, safeHex, hexToRgb, DOMAIN_BG, FONTS, DESIGN, FIT, designOf, varyFrom, DASHBOARDS, dashboardFor };
 })();

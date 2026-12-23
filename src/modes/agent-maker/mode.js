@@ -8,7 +8,6 @@ const runOneTool                  = (...a) => window._H.runOneTool(...a);
 const appendAssistantToolCallTurn = (...a) => window._H.appendAssistantToolCallTurn(...a);
 const appendToolResult            = (...a) => window._H.appendToolResult(...a);
 const extractPythonFence          = (...a) => window._H.extractPythonFence(...a);
-const setTab                      = (...a) => window._H.setTab(...a);
 const buildOpenAITools            = (...a) => window._H.buildOpenAITools(...a);
 const buildGeminiTools            = (...a) => window._H.buildGeminiTools(...a);
 const buildOllamaTools            = (...a) => window._H.buildOllamaTools(...a);
@@ -1266,7 +1265,7 @@ const SwarmMaker = (() => {
       if (!a.model) return "";
       return a.model.startsWith("cloud:") ? a.model.split(":")[1] : "local";
     }).filter(Boolean));
-    const finalOwner = ensureSupervisorAgent(parsed, providerModels, usedProviders, codeTask);
+    ensureSupervisorAgent(parsed, providerModels, usedProviders, codeTask);
 
     parsed.topology = "hierarchical";
     parsed.aggregation = "concat";
@@ -1342,7 +1341,6 @@ const SwarmMaker = (() => {
       })
       .filter(([, value]) => value);
     const providerModels = window.HCModelSpeed.order(unordered, (m) => m[1], (m) => window.HCSwarmModelStrength.score(m[1], m[2], bigTask));
-    const numProviders = providerModels.length;
     // Sized to the task, and to one computer when the team is local — js/swarm/task-kind.js.
     const agentBounds = recommendedAgentBounds(desc, { local: window.HCModelRoutes.providerOf(modelValue) === "local" });
 

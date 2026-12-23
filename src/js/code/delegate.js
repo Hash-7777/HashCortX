@@ -171,7 +171,6 @@ How to work:
   const LABEL = /^\s*(found|places|changed|ran|not checked|dead ends)\s*:\s*(.*)$/i;
   const KEY = { found: 'found', places: 'places', changed: 'changed', ran: 'ran', 'not checked': 'notChecked', 'dead ends': 'deadEnds' };
   const MARK = /^\s*(?:[-*•·]|\d{1,2}[.)])\s*/;
-  const SEP = /\s*(?:—|–|--|\s-\s|:)\s*/;
 
   function placeOf(line) {
     const m = /^`?([^\s:`]+\.[\w]+|[^\s:`]+\/)`?(?::(\d+)(?:\s*-\s*(\d+))?)?`?\s*(?:—|–|--|-|:)\s*(.+)$/.exec(line);

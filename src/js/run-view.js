@@ -61,7 +61,6 @@
   'use strict';
 
   /** The phases, in the order a run goes through them. */
-  const PHASES = ['finding', 'reading', 'changing', 'checking', 'reviewing'];
   const NAMES = { finding: 'Finding', reading: 'Reading', changing: 'Changing', checking: 'Checking', reviewing: 'Reviewing' };
   /** Each phase's mark: a 16-unit grid, drawn on currentColor. */
   const ICONS = {
@@ -680,5 +679,5 @@
     };
   }
 
-  window.HCRunView = { PHASES, NAMES, ICONS, phaseOf, line, servedBy, askMarks, briefCount, receipt, saved, place, stepDone, brief, note, end, receiptIn, drawReceipt, undoRows, splitLine, agentTags, agentCard };
+  window.HCRunView = { NAMES, ICONS, phaseOf, line, servedBy, askMarks, briefCount, receipt, saved, place, stepDone, brief, note, end, receiptIn, drawReceipt, undoRows, splitLine, agentTags, agentCard };
 })();

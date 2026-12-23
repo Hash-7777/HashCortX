@@ -28,9 +28,6 @@ const vars = (spec) => Object.fromEntries(T.themeVars(spec).split(';').map((d) =
 
 console.log('Colour arithmetic:');
 ok('a colour is read as its red, green and blue', T.hexToRgb('#92400e') === '146,64,14');
-ok('shading darkens each channel', T.shadeHex('#ffffff', 0.5) === '#808080');
-ok('shading by nothing changes nothing', T.shadeHex('#1d4ed8', 0) === '#1d4ed8');
-ok('a short colour is left alone rather than misread', T.shadeHex('#fff', 0.5) === '#fff');
 
 console.log('\nA theme becomes the screens\' variables:');
 // Every system is drawn in the app's own look, whatever its trade or its
@@ -52,7 +49,6 @@ console.log('\nA design beyond colour:');
   ok('five typefaces, all already on the machine', Object.keys(T.FONTS).join() === 'sans,serif,rounded,humanist,mono' && !Object.values(T.FONTS).some((f) => /url\(|https?:/.test(f)));
   ok('written so they fit a double-quoted style attribute', Object.values(T.FONTS).every((f) => !f.includes('"')));
   ok('a system is set in the app\'s typeface, whatever it asked for', vars({ theme: { font: 'serif' } })['--sans'] === T.APP.font);
-  ok('an unknown one is the plain sans', T.fontStack('comic') === T.FONTS.sans);
   ok('a design is read from a spec', JSON.stringify(T.designOf({ layout: { shell: 'top' }, theme: { font: 'mono', density: 'compact', surface: 'flat' } })) === JSON.stringify({ shell: 'top', font: 'mono', density: 'compact', surface: 'flat' }));
 
   let n = 0;

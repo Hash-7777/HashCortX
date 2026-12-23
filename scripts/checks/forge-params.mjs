@@ -49,7 +49,7 @@ console.log('\nEvery shape says which of its numbers can be changed:');
   const types = Object.keys(P.FIELDS);
   ok('it covers every shape the app builds', types.length === 11, `${types.length} types`);
   ok('a mesh offers nothing, because it has nothing of its own',
-    P.fieldsFor('mesh').length === 0 && P.isEditable('mesh') === false);
+    P.fieldsFor('mesh').length === 0);
   ok('a shape nobody knows offers nothing rather than throwing',
     P.fieldsFor('nonsense').length === 0 && P.valueOf({ type: 'nonsense' }, 'width') === undefined);
   ok('every field has a label a person can read',

@@ -37,7 +37,7 @@
   }
 
   function shellHtml(o) {
-    const { spec, module, screen, screenDiv, searchInput, cls, vars, activeModuleId, esc } = o;
+    const { spec, module, screenDiv, searchInput, cls, vars, activeModuleId, esc } = o;
     const iconSvg = window.HCSystemsIcons.iconSvg;
     const shell = o.shell || "sidebar";
     const moduleNav = (btnClass = "sys-module-btn") => spec.modules.map(m => `
