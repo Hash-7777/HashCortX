@@ -70,6 +70,7 @@
     '/platform/tauri/guard.js',
     '/platform/tauri/undo.js',
     '/platform/tauri/save.js',
+    '/platform/tauri/outside.js',
     '/platform/tauri/hashgentic.js',
     '/platform/tauri/provider-bridge.js',
     '/platform/tauri/browser.js',

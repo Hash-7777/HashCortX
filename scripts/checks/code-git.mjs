@@ -185,7 +185,7 @@ console.log('\nThe commit tool: asked every time, then only those files, with th
   try { await tool.fn({ title: 'fix: keep c' }); } catch (e) { notAdded = String(e.message); }
   ok('a file git could not add makes no commit, and says what git said', /^The commit was not made\. What git said:\nfatal: pathspec/.test(notAdded) && changes.get('src/cart.js').before === 'a\nb\n', notAdded);
   const guard = src('platform', 'tauri', 'guard.js');
-  ok('the guard asks about a commit every time, never for the session, never in Auto', /const once = !!out \|\| !!\(detail && \(detail\.install \|\| detail\.destroys \|\| detail\.commit \|\| detail\.remote\)\);/.test(guard));
+  ok('the guard asks about a commit every time, never for the session, never in Auto', /const once = !!out \|\| !!\(detail && \(detail\.install \|\| detail\.destroys \|\| detail\.commit \|\| detail\.remote \|\| detail\.outside\)\);/.test(guard));
   const loop = src('js', 'agent-loop.js');
   ok('the loop hands it the run\'s own record of what changed, and the repository', /HC\.code\.runChanges = \(\) => changes;/.test(loop) && /HC\.code\.runRepo = \(\) =>/.test(loop));
   void D;

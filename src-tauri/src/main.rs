@@ -19,6 +19,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
+    // Started by the app itself on Windows, to run an agent's command in the
+    // sandbox and end as it ends (src/security/windows_fence.rs).
+    if let Some(code) = hashcortx_lib::agent_command_mode() {
+        std::process::exit(code);
+    }
     // Started by Chrome for the HashCortX extension: pass its messages to the
     // running app and end, with no window (src/commands/browser/helper.rs).
     if let Some(code) = hashcortx_lib::browser_helper_mode() {

@@ -448,6 +448,8 @@ HashCortX/
 │           ├── guard.js             HC.guard.request() permission dialog, and
 │           │                        the check that never asks, for what the
 │           │                        app reads on its own
+│           ├── outside.js           a command Windows' sandbox could not carry
+│           │                        out: which failures, and what is asked
 │           ├── undo.js              saves what a file held, and puts it back
 │           │                        and, for Redo, an undone change again
 │           ├── provider-bridge.js   the four providers a web page cannot call,
@@ -461,7 +463,7 @@ HashCortX/
 │   │   ├── main.rs                  entry point, and the helper Chrome starts
 │   │   ├── lib.rs                   plugin registration and builder
 │   │   ├── commands/
-│   │   │   ├── shell.rs     1,457   process execution: denylist, timeout, stop,
+│   │   │   ├── shell.rs     1,487   process execution: denylist, timeout, stop,
 │   │   │   │                        closed stdin, output cap, no secrets for the agent,
 │   │   │   │                        programs found where tools are installed,
 │   │   │   │                        and on Windows a project's own program by
@@ -570,11 +572,17 @@ HashCortX/
 │   │   │   └── helpers.rs     238   Android TV through adb, Apple TV through
 │   │   │                           atvremote, one fixed line each
 │   │   └── security/
-│   │       ├── agent_sandbox.rs 830 the sandbox around the agent's commands:
-│   │       │                    macOS's own, and bubblewrap on Linux
-│   │       ├── denylist.rs  1,069   hardcoded blocked paths and commands
+│   │       ├── agent_sandbox.rs 982 the sandbox around the agent's commands:
+│   │       │                    macOS's own, bubblewrap on Linux, and on
+│   │       │                    Windows the places windows_fence.rs closes
+│   │       ├── windows_fence.rs 632 how it is made on Windows: a marked,
+│   │       │                    restricted copy of the account's access, in
+│   │       │                    a sign-in of its own
+│   │       ├── denylist.rs  1,071   hardcoded blocked paths and commands
 │   │       ├── navigation.rs   75   the window shows the app and nothing else
 │   │       └── private_dir.rs 146   ~/.hashcortx, readable by its owner only
+│   ├── tests/windows_sandbox.rs     the sandbox on a real Windows, in GitHub's
+│   │                                checks: the app's own program is started
 │   ├── models/bge-small-en-v1.5/    bundled embedding model, MIT, 34 MB
 │   │                                compiled into the binary; PROVENANCE.md
 │   ├── build.rs                     the build script; stops a build that would
@@ -756,7 +764,7 @@ This is the seam to respect when adding a mode: **never import across mode files
 - `app.js` is still a 6,340-line monolith, down from 8,682. Out so far: the prompt library, the fallback model catalogue, two settings panes, the provider endpoints and model lists, the agent's context and request shapes, the reading of a streamed answer, and of a PubMed search's papers. What is left is mostly the send pipeline, message rendering and the agent loop, which are tied to the app's shared state rather than being separable pieces, and `scripts/checks/app-size.mjs` holds the ceiling so it cannot drift back.
 - The HashGentic mode is one closure of shared state holding most of its screen code; its separable pieces — terminal colour, export and file names — are out, and what is left needs restructuring rather than moving.
 - The header rework only touched normal chat, and six modes restyle the topbar without having been checked against it.
-- The frontend's automated coverage is `scripts/checks/` — 14,295 checks over retrieval, the Permission Guard, the agent loop, exports, layout, idle power, the native surface, the usage log, element lookups, diffs, undo, knowledge-base chunking, fetch addresses, cloud providers, module imports, markdown safety, agent request shapes, model identifiers, memory, the vector map, names that are called, functions used as values, and each mode's extracted pieces — the Forge plan gate, the generated ERP books, agent scheduling, the Finance charts, HashGentic's terminal, export and patching, and stream reading. They load the real source.
+- The frontend's automated coverage is `scripts/checks/` — 14,328 checks over retrieval, the Permission Guard, the agent loop, exports, layout, idle power, the native surface, the usage log, element lookups, diffs, undo, knowledge-base chunking, fetch addresses, cloud providers, module imports, markdown safety, agent request shapes, model identifiers, memory, the vector map, names that are called, functions used as values, and each mode's extracted pieces — the Forge plan gate, the generated ERP books, agent scheduling, the Finance charts, HashGentic's terminal, export and patching, and stream reading. They load the real source.
 - **`npm run models` asks each provider what still exists.** The fallback
   catalogue in `src/data/cloud-models.js` is what the picker shows before any
   provider has been asked, and it is a table of other people's decisions.

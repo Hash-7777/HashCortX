@@ -64,7 +64,7 @@ ok('on Windows, the store\'s placeholder for Python is not counted as Python', /
 
 console.log('\nWhere it is wired:');
 const mode = src('modes', 'code', 'mode.js');
-ok('asked once a session, when the platform is read', /sharedState\.platform = info; if \(HC\.code\) HC\.code\.platform = info; window\.HCCodeHostTools\?\.ask\(\)\.then\(\(f\) => \{ sharedState\.hostTools = f; \}\);/.test(mode));
+ok('asked once a session, when the platform is read', /sharedState\.platform = info; if \(HC\.code\) HC\.code\.platform = info; HC\.invoke\('shell_fence'\)[^;]+; window\.HCCodeHostTools\?\.ask\(\)\.then\(\(f\) => \{ sharedState\.hostTools = f; \}\);/.test(mode));
 ok('said after the platform line, which is left as it is, and never in light mode', /\(HC\?\.code\?\.platformLine\?\.\(sharedState\.platform\) \|\| ''\) \+ \(window\.HCCodeHostTools\?\.line\(sharedState\.hostTools, sharedState\.size, sharedState\.platform\?\.os\) \|\| ''\)/.test(mode) && !/HCCodeLight\.SYSTEM[^\n]*HCCodeHostTools/.test(mode));
 ok('the native command is registered, and this file may call it', /which_programs,/.test(readFileSync(join(root, 'src-tauri', 'src', 'lib.rs'), 'utf8')) && /\['js\/code\/host-tools\.js', /.test(readFileSync(join(here, 'native-surface.mjs'), 'utf8')));
 const boot = src('boot.js');
