@@ -204,23 +204,6 @@ console.log('\nGeometry hidden inside a copy of itself is counted:');
     measureOf(M.score(goodModel), 'distinct').value === 1);
 }
 
-console.log('\nA corpus is scored as a whole, worst first:');
-{
-  const set = [
-    { id: 'good', prompt: 'a fish', plan: goodModel },
-    { id: 'blocks', prompt: 'a fish', plan: [0, 1, 2, 3, 4].map((i) => box(`b${i}`, [i * 0.5, 0, 0], [0.6, 0.6, 0.6])) },
-    { id: 'adrift', prompt: 'a fish', plan: [...goodModel, box('spare', [9, 0, 0], [0.4, 0.4, 0.4])] },
-  ];
-  const all = M.scoreAll(set);
-  ok('every entry is scored', all.rows.length === 3);
-  ok('the worst is first', all.rows[0].score <= all.rows[1].score && all.rows[1].score <= all.rows[2].score);
-  ok('each row keeps its name', all.rows.every((r) => r.id && r.prompt));
-  const mean = Math.round((all.rows.reduce((s, r) => s + r.score, 0) / 3) * 10) / 10;
-  ok('the mean is the mean', near(all.mean, mean, 0.05), `${all.mean} vs ${mean}`);
-  ok('scoring the corpus twice gives the same mean', M.scoreAll(set).mean === all.mean);
-  ok('an empty corpus is zero, not an error', M.scoreAll([]).mean === 0);
-}
-
 console.log('\nThe weights are stated once, and add up:');
 {
   ok('the weights total 100', M.MEASURES.reduce((s, m) => s + m.weight, 0) === 100);

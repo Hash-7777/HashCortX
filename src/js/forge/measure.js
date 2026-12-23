@@ -447,26 +447,11 @@
     };
   }
 
-  /** Score a whole corpus. The mean, and every entry, worst first. */
-  function scoreAll(entries, opts = {}) {
-    const rows = (entries || []).map((entry) => ({
-      id: String(entry.id || entry.name || "unnamed"),
-      prompt: String(entry.prompt || ""),
-      ...score(entry.plan || entry, opts),
-    }));
-    rows.sort((a, b) => a.score - b.score || a.id.localeCompare(b.id));
-    const mean = rows.length
-      ? Math.round((rows.reduce((sum, r) => sum + r.score, 0) / rows.length) * 10) / 10
-      : 0;
-    return { mean, rows };
-  }
-
   window.HCForgeMeasure = {
     CONTACT_GAP,
     PART_FLOOR,
     PART_CEILING,
     MEASURES,
     score,
-    scoreAll,
   };
 })();

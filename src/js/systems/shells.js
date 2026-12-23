@@ -178,5 +178,5 @@
     }
   }
 
-  window.HCSystemsShells = { shellHtml, SHELLS: ["sidebar", "top", "dock", "cards-nav", "command"] };
+  window.HCSystemsShells = { shellHtml };
 })();

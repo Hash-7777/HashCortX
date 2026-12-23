@@ -47,8 +47,6 @@
   const READING = ['read_file', 'list_dir', 'grep_code', 'fuzzy_find', 'uses_of'];
   const CHANGING = ['write_file', 'patch_file', 'delete_file', 'move_file'];
   const KIND_TOOLS = { explore: READING, do: [...READING, ...CHANGING, 'shell_run'] };
-  /** The arguments that may be left out. */
-  const OPTIONAL = ['files'];
 
   const TOOL = {
     name: 'delegate',
@@ -352,5 +350,5 @@ How to work:
     return (fn) => { const job = tail.then(() => fn()); tail = job.catch(() => {}); return job; };
   }
 
-  window.HCCodeDelegate = { SWITCH_KEY, switchedOn, switchOn, KINDS, AT_ONCE, STEPS, MINUTES, REPORT_MOST, CALLS_A_TURN, KIND_TOOLS, OPTIONAL, TOOL, askedFor, offered, notOffered, problem, toolsFor, reportForm, briefMessages, read, checked, handBack, run, oneAtATime };
+  window.HCCodeDelegate = { SWITCH_KEY, switchedOn, switchOn, KINDS, AT_ONCE, STEPS, MINUTES, REPORT_MOST, CALLS_A_TURN, KIND_TOOLS, TOOL, askedFor, offered, notOffered, problem, toolsFor, reportForm, briefMessages, read, checked, handBack, run, oneAtATime };
 })();

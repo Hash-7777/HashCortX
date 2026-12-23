@@ -86,7 +86,7 @@ console.log('\nThe tool:');
   ok('it takes kind, title, brief, files and return', json(Object.keys(t.parameters || {}).sort()) === json(['brief', 'files', 'kind', 'return', 'title']));
   ok('kind is one of explore and do', json(t.parameters?.kind?.enum) === json(['explore', 'do']));
   ok('files is a list of paths', t.parameters?.files?.type === 'array' && t.parameters.files.items?.type === 'string');
-  ok('only files may be left out', json(D.OPTIONAL) === json(['files']));
+  ok('only files may be left out', /OPTIONAL_FOR = \{[^\n]*\bdelegate: \['files'\]/.test(src('platform', 'tauri', 'hashgentic.js')));
   ok('its description says the brief is all a sub-agent sees, and that the report is checked', /only your brief|sees only/i.test(t.description || '') && /checked/i.test(t.description || ''));
   ok(`limits: ${D.AT_ONCE} explore at once, ${D.STEPS?.explore} steps to explore, ${D.STEPS?.do} to change, ${D.MINUTES} minutes, a report of ${D.REPORT_MOST} characters at most`,
     D.AT_ONCE === 3 && D.STEPS?.explore === 12 && D.STEPS?.do === 20 && D.MINUTES === 10 && D.REPORT_MOST === 6000);

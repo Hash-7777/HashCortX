@@ -19,9 +19,9 @@ description = "HashCortx — Local-first AI coding agents"
 authors     = ["HashCortx"]
 edition     = "2021"   # Use Rust 2021 edition (latest stable feature set)
 
-# Minimum Rust version — guards against ancient toolchains that
-# lack features we rely on (e.g. GATs, edition 2021 imports).
-rust-version = "1.77.2"
+# Minimum Rust version: the oldest one the packages in Cargo.lock
+# build with, so an older toolchain is told so by name.
+rust-version = "1.88"
 
 # ── Library target ─────────────────────────────────────────────
 # We expose a library crate (hashcortx_lib) so tests and the

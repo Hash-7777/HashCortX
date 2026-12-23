@@ -16,8 +16,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const src = (...p) => readFileSync(join(here, '..', '..', 'src', ...p), 'utf8');
 const sandbox = { window: {} };
 vm.createContext(sandbox);
-for (const f of [['js', 'systems', 'icons.js'], ['js', 'systems', 'shells.js']]) vm.runInContext(src(...f), sandbox, { filename: f.join('/') });
+for (const f of [['js', 'systems', 'icons.js'], ['js', 'systems', 'shells.js'], ['js', 'systems', 'theme.js']]) vm.runInContext(src(...f), sandbox, { filename: f.join('/') });
 const S = sandbox.window.HCSystemsShells;
+const SHELLS = sandbox.window.HCSystemsTheme.DESIGN.shell;   // the shells a system may be given
 const mode = src('modes', 'systems', 'mode.js');
 
 let pass = 0;
@@ -35,7 +36,7 @@ const spec = {
 const draw = (shell) => S.shellHtml({ shell, spec, module: spec.modules[1], screen: 'kanban', screenDiv: '<div class="SCREEN"></div>', searchInput: '<input id="sysAppSearch">', cls: 'dark density-compact', vars: '--sys-primary:#000', activeModuleId: 'orders', esc });
 
 console.log('Every shell frames the system:');
-for (const shell of S.SHELLS) {
+for (const shell of SHELLS) {
   const h = draw(shell);
   ok(`${shell}: one app, in its own shell class, with the design classes and colours`, h.includes(`sys-shell-${shell === 'cards-nav' ? 'cardsnav' : shell}`) && h.includes('dark density-compact') && h.includes('style="--sys-primary:#000"'));
   ok(`${shell}: every module, the open one marked`, (h.match(/data-module-id="/g) || []).length === 2 && /class="[^"]*\bactive\b[^"]*" data-module-id="orders"/.test(h.replace(/\s+/g, ' ')));
@@ -43,12 +44,12 @@ for (const shell of S.SHELLS) {
   ok(`${shell}: the model's names escaped`, !/<b>Table<\/b>|Orders <i>/.test(h) && /Orders &lt;i&gt;/.test(h));
 }
 ok('a shell it does not know is drawn as the sidebar', draw('nope').includes('sys-shell-sidebar'));
-ok('every shell keeps the search', S.SHELLS.every((s) => draw(s).includes('id="sysAppSearch"')));
+ok('every shell keeps the search', SHELLS.every((s) => draw(s).includes('id="sysAppSearch"')));
 
 console.log('\nA module colour is used only when it is a hex colour:');
 {
   const hostile = { ...spec, modules: spec.modules.map((m, i) => (i === 0 ? { ...m, color: 'red;position:fixed;inset:0' } : { ...m, color: '#123456' })) };
-  for (const shell of S.SHELLS) {
+  for (const shell of SHELLS) {
     const html = S.shellHtml({ shell, spec: hostile, module: hostile.modules[1], screen: 'kanban', screenDiv: '', searchInput: '', cls: '', vars: '', activeModuleId: 'orders', esc });
     ok(`${shell}: nothing but a colour is written`, !/position:fixed/.test(html));
   }
