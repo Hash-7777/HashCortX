@@ -133,6 +133,7 @@
     deepinfra: [],
     novita: [],
     venice: [],
+    aimlapi: [],
     cloudflare: [],
   };
 

@@ -262,7 +262,10 @@ const LINE_BUDGET = {
   // 6311, down 29: the everyday agent and the coder share the rules every agent
   // has instead of carrying their own copy, and the coder is told how to choose
   // a look, not which one. Skills are js/skill-library.js; only their use is here.
-  'js/app.js': 6311,
+  // 6315, up four: AI/ML API, one key for the models of many labs. Its key
+  // box, its row in the key test, its menu group; the table that names every
+  // provider's key carries the rest.
+  'js/app.js': 6315,
   // 4246, up from 4220. The repair pass can now fail over to another model
   // instead of the run abandoning a parsed spec and generating a fresh one from
   // nothing, and it states which validation issues it is repairing. Both are in

@@ -45,6 +45,7 @@
     samba: 'SambaNova', nvidia: 'NVIDIA', cloudflare: 'Cloudflare',
     xai: 'Grok', together: 'Together', fireworks: 'Fireworks', zai: 'Z.ai', qwen: 'Qwen',
     huggingface: 'Hugging Face', deepinfra: 'DeepInfra', novita: 'Novita', venice: 'Venice',
+    aimlapi: 'AI/ML API',
   };
 
   /** Models that do not hold a conversation, by the words their names use. */
@@ -380,6 +381,18 @@
       venice: openAiShaped('venice', 'https://api.venice.ai/api/v1/models', {
         keep: (m) => !m.type || m.type === 'text',
         limits: (m) => ({ ctx: m.context_length, sees: yesNo(m.model_spec && m.model_spec.capabilities && m.model_spec.capabilities.supportsVision) }),
+      }),
+      aimlapi: openAiShaped('aimlapi', 'https://api.aimlapi.com/v1/models?include=all', {
+        // Each model is listed once for every way of calling it: pictures,
+        // video and speech, and the Anthropic and Responses shapes of the
+        // chat models. Only the chat-completions row is the one this app
+        // speaks. include=all adds what each model can do, so tools and
+        // pictures are read from the list rather than guessed from names.
+        keep: (m) => m.type === 'openai/chat-completions',
+        limits: (m) => {
+          const can = Array.isArray(m.capabilities) ? m.capabilities : null;
+          return { ctx: m.info && m.info.contextLength, tools: can ? can.includes('tools') : undefined, sees: can ? can.includes('vision') : undefined };
+        },
       }),
     };
   }

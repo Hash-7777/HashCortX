@@ -68,6 +68,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   and what to install.
 - **HashGentic's commands are kept away from terminals held open by tmux**, on
   macOS and Linux.
+- **AI/ML API, a cloud provider with one key for the models of many labs.**
+  Save its key in Settings, APIs and its chat models appear in the menu, read
+  from its own list, each marked for tools and pictures as the list says. It
+  is paid, and billed to your account there. Without a key nothing changes and
+  nothing is sent to it.
 
 - **Suggestions as you type.** In the message boxes of Chats, HashGentic,
   the ERP agent and the Agent Swarm, the rest of a phrase you used before

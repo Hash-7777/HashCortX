@@ -208,6 +208,11 @@ console.log('\nHeaders carry the key the way each provider expects:');
 
   const router = P.headersFor('openrouter', 'KEY123');
   ok('openrouter keeps its attribution headers', router['X-Title'] === 'HashCortx' && !!router['HTTP-Referer']);
+
+  const aiml = P.requestFor('aimlapi', 'KEY123');
+  ok('AI/ML API is asked at its own host, with the key as a bearer token', new URL(aiml.url).host === 'api.aimlapi.com' && aiml.url === 'https://api.aimlapi.com/v1/chat/completions' && aiml.headers.Authorization === 'Bearer KEY123');
+  ok('... and sends nothing beyond the key and the content type', Object.keys(aiml.headers).sort().join() === 'Authorization,Content-Type');
+  ok('... while no other provider\'s request goes to its host', Object.entries(P.PROVIDERS).filter(([id]) => id !== 'aimlapi').every(([, p]) => !String(p.chatUrl || p.host || '').includes('aimlapi')));
 }
 
 console.log('\nAn unknown provider fails loudly rather than plausibly:');

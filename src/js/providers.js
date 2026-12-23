@@ -162,6 +162,13 @@
       chatUrl: 'https://api.venice.ai/api/v1/chat/completions',
       auth: 'bearer',
     },
+    // One key for the models of many labs, in the OpenAI shape. Answers a
+    // request from a web page like the nine above.
+    aimlapi: {
+      label: 'AI/ML API',
+      chatUrl: 'https://api.aimlapi.com/v1/chat/completions',
+      auth: 'bearer',
+    },
     moonshot: {
       label: 'Moonshot (Kimi)',
       // Two hosts for two separate account systems, tried in turn. A Kimi
@@ -351,6 +358,7 @@
     deepinfra:   { key: "deepinfra.com/dash/api_keys",            quota: "deepinfra.com/dash/usage" },
     novita:      { key: "novita.ai → Settings → Key Management",  quota: "novita.ai → Billing" },
     venice:      { key: "venice.ai → Settings → API",             quota: "venice.ai → Settings → API" },
+    aimlapi:     { key: "aimlapi.com/app/keys",                   quota: "aimlapi.com/app/billing" },
     cloudflare:  { key: "dash.cloudflare.com → AI → Workers AI (free tier, no card)", quota: "dash.cloudflare.com → AI → Workers AI" },
   };
 
@@ -566,7 +574,7 @@ function messageFrom(body) {
       xai: "xAI (Grok)", together: "Together AI", fireworks: "Fireworks AI",
       zai: "Z.ai (GLM)", qwen: "Alibaba Qwen", huggingface: "Hugging Face",
       deepinfra: "DeepInfra", novita: "Novita", venice: "Venice",
-      cloudflare: "Cloudflare",
+      aimlapi: "AI/ML API", cloudflare: "Cloudflare",
     };
     const providerLabel = PROVIDER_LABELS[provider] || provider;
     const hints = HINTS[provider] || { key: "provider dashboard", quota: "provider dashboard" };

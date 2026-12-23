@@ -108,6 +108,7 @@
   const deepinfraKeyEl = $("deepinfraKey");
   const novitaKeyEl   = $("novitaKey");
   const veniceKeyEl   = $("veniceKey");
+  const aimlapiKeyEl  = $("aimlapiKey");
   const cloudflareKeyEl = $("cloudflareKey");
   // Not a secret in the way a token is, but it identifies the account, so
   // it is kept with the token rather than in plain settings.
@@ -845,7 +846,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     'groqKey','geminiKey','openRouterKey','cerebrasKey','sambaKey',
     'openaiKey','anthropicKey','moonshotKey','deepseekKey','mistralKey',
     'googleKey','googleCx','tavilyKey','nvidiaKey',
-    'xaiKey','togetherKey','fireworksKey','zaiKey','qwenKey','huggingfaceKey','deepinfraKey','novitaKey','veniceKey','cloudflareKey','cloudflareAccount',
+    'xaiKey','togetherKey','fireworksKey','zaiKey','qwenKey','huggingfaceKey','deepinfraKey','novitaKey','veniceKey','aimlapiKey','cloudflareKey','cloudflareAccount',
   ];
   const KEY_EL_MAP = {
     groqKey: groqKeyEl, geminiKey: geminiKeyEl, openRouterKey: openRouterKeyEl,
@@ -854,7 +855,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     deepseekKey: deepseekKeyEl, mistralKey: mistralKeyEl,
     googleKey: googleKeyEl, googleCx: googleCxEl,
     tavilyKey: tavilyKeyEl, nvidiaKey: nvidiaKeyEl,
-    xaiKey: xaiKeyEl, togetherKey: togetherKeyEl, fireworksKey: fireworksKeyEl, zaiKey: zaiKeyEl, qwenKey: qwenKeyEl, huggingfaceKey: huggingfaceKeyEl, deepinfraKey: deepinfraKeyEl, novitaKey: novitaKeyEl, veniceKey: veniceKeyEl,
+    xaiKey: xaiKeyEl, togetherKey: togetherKeyEl, fireworksKey: fireworksKeyEl, zaiKey: zaiKeyEl, qwenKey: qwenKeyEl, huggingfaceKey: huggingfaceKeyEl, deepinfraKey: deepinfraKeyEl, novitaKey: novitaKeyEl, veniceKey: veniceKeyEl, aimlapiKey: aimlapiKeyEl,
     cloudflareKey: cloudflareKeyEl, cloudflareAccount: cloudflareAccountEl,
   };
   /** Fill any key box still empty from what an older version left in settings. */
@@ -2365,6 +2366,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     deepinfra: deepinfraKeyEl,
     novita: novitaKeyEl,
     venice: veniceKeyEl,
+    aimlapi: aimlapiKeyEl,
     cloudflare: cloudflareKeyEl,
   };
 
@@ -2392,6 +2394,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     { id: "deepinfra", name: "DeepInfra", keyId: "deepinfraKey", testUrl: "https://api.deepinfra.com/v1/openai/models", auth: "bearer" },
     { id: "novita", name: "Novita", keyId: "novitaKey", testUrl: "https://api.novita.ai/v3/openai/chat/completions", auth: "bearer", empty: true },
     { id: "venice", name: "Venice", keyId: "veniceKey", testUrl: "https://api.venice.ai/api/v1/api_keys/rate_limits", auth: "bearer" },
+    { id: "aimlapi", name: "AI/ML API", keyId: "aimlapiKey", testUrl: "https://api.aimlapi.com/v1/chat/completions", auth: "bearer", empty: true },
     { id: "cloudflare", name: "Cloudflare", keyId: "cloudflareKey", testUrl: null, auth: "bridge" },
   ];
 
@@ -3102,6 +3105,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     { group: "DeepInfra  —  Open Models · Cheap", keyEl: () => deepinfraKeyEl, provider: "deepinfra", models: seedModelsFor("deepinfra") },
     { group: "Novita  —  Open Models", keyEl: () => novitaKeyEl, provider: "novita", models: seedModelsFor("novita") },
     { group: "Venice  —  Private by Default", keyEl: () => veniceKeyEl, provider: "venice", models: seedModelsFor("venice") },
+    { group: "AI/ML API  —  Many Labs · One Key", keyEl: () => aimlapiKeyEl, provider: "aimlapi", models: seedModelsFor("aimlapi") },
     { group: "Cloudflare  —  Free · No Card", keyEl: () => cloudflareKeyEl, provider: "cloudflare", models: seedModelsFor("cloudflare") },
   ];
 
