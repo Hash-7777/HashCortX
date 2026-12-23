@@ -1,0 +1,181 @@
+# The files people download: made here, from the commit they are released
+# from, and each one installed and opened before it is handed over.
+#
+#     gh workflow run installers.yml --ref <the release's commit or branch>
+#
+# Started by hand only. It publishes nothing: the files, their fingerprints
+# and pictures of what opened are kept with the run.
+name: Installers
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  make:
+    name: Make ${{ matrix.file }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - file: Mac-Apple-chip.dmg
+            os: macos-latest
+            args: --bundles dmg
+          # The search model's runtime has no build for these two (Cargo.toml).
+          - file: Mac-Intel.dmg
+            os: macos-15-intel
+            args: --bundles dmg -- --no-default-features
+          - file: Windows-older-PCs-setup.exe
+            os: windows-latest
+            args: --bundles nsis -- --no-default-features
+          - file: Windows-setup.exe
+            os: windows-latest
+            args: --bundles nsis --config src-tauri/windows/setup-with-search.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - name: Build it
+        run: npx tauri build ${{ matrix.args }}
+      - name: Name it as it is released
+        shell: bash
+        run: |
+          mkdir out
+          v=$(node -p "require('./package.json').version")
+          cp src-tauri/target/release/bundle/*/*.${{ endsWith(matrix.file, 'dmg') && 'dmg' || 'exe' }} "out/HashCortx_${v}_${{ matrix.file }}"
+          ls -la out
+      # The same setup file, told that this processor lacks what it needs.
+      - name: Make one that finds an old processor, to try its answer
+        if: matrix.file == 'Windows-setup.exe'
+        shell: pwsh
+        run: |
+          $nsi = Get-ChildItem src-tauri/target/release/nsis -Recurse -Filter installer.nsi | Select-Object -First 1
+          $make = Get-ChildItem "$env:LOCALAPPDATA/tauri" -Recurse -Filter makensis.exe | Sort-Object { $_.FullName.Length } | Select-Object -First 1
+          New-Item -ItemType Directory old-pc | Out-Null
+          Push-Location $nsi.DirectoryName; & $make.FullName /V2 /DCPU_FEATURE=99 installer.nsi; if ($LASTEXITCODE) { exit $LASTEXITCODE }; Pop-Location
+          Copy-Item (Get-ChildItem $nsi.DirectoryName -Filter *-setup.exe -Recurse | Select-Object -First 1).FullName old-pc/refuses.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: out
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: matrix.file == 'Windows-setup.exe'
+        with:
+          name: try-refuses
+          path: old-pc
+          if-no-files-found: error
+
+  windows:
+    name: Try ${{ matrix.file }} on ${{ matrix.os }}
+    needs: make
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+        file: [Windows-setup.exe, Windows-older-PCs-setup.exe]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: new
+      - uses: actions/download-artifact@v4
+        if: matrix.file == 'Windows-setup.exe'
+        with:
+          name: try-refuses
+          path: refuses
+      - name: Fetch the version people have now
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: mkdir old && gh release download v4.5.0 --repo "$GITHUB_REPOSITORY" --pattern '*setup.exe' --dir old
+      - name: On a processor that is too old it says so and installs nothing
+        if: matrix.file == 'Windows-setup.exe'
+        shell: pwsh
+        run: ./scripts/app-test/refused.ps1 -Setup (Get-Item refuses/refuses.exe).FullName -Shots shots
+      - name: Install it, open it, take it off, and put it over 4.5.0
+        shell: pwsh
+        run: ./scripts/app-test/installed.ps1 -New (Get-Item new/*.exe).FullName -Old (Get-Item old/*.exe).FullName -Shots shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ matrix.os }}-${{ matrix.file }}
+          path: shots
+          if-no-files-found: ignore
+
+  mac:
+    name: Try ${{ matrix.file }}
+    needs: make
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { file: Mac-Apple-chip.dmg, os: macos-latest, arch: arm64 }
+          - { file: Mac-Intel.dmg, os: macos-15-intel, arch: x86_64 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: new
+      - name: Install it as the notes say, and open it
+        run: bash scripts/app-test/installed.sh new/*.dmg ${{ matrix.arch }} shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ matrix.file }}
+          path: shots
+          if-no-files-found: ignore
+
+  # The other systems are used in every mode by ci.yml on each push.
+  intel:
+    name: The app itself — macOS on Intel
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - name: Build the copy that is opened
+        run: node scripts/app-test/run.mjs --build --no-embeddings
+      - name: Open it and use every mode
+        run: node scripts/app-test/run.mjs --app src-tauri/target/debug/hashcortx --no-embeddings --shots app-pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-macOS-Intel
+          path: app-pictures
+          if-no-files-found: ignore
+
+  together:
+    name: All four, with their fingerprints
+    needs: [windows, mac, intel]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*-*.*'
+          path: got
+      - run: |
+          mkdir out && find got -name 'HashCortx_*' -type f -exec mv {} out/ \; && cd out
+          [ "$(ls | wc -l)" = 4 ] && sha256sum HashCortx_* | tee SHA256.txt && ls -la
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: out
+          if-no-files-found: error

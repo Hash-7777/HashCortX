@@ -1,0 +1,1 @@
+{ "bundle": { "windows": { "nsis": { "installerHooks": "windows/needs-avx2.nsh" } } } }

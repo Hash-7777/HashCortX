@@ -191,7 +191,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   whole system, now ask first.** The first can be put back from Changes;
   the second says it cannot be undone.
 
+- **A download for Intel Macs, and two for Windows.** Intel Macs have an app
+  of their own. Windows has a setup file for PCs from about 2013 on, whose
+  knowledge base searches by meaning as on a Mac with an Apple chip, and one
+  that works on every 64-bit PC, older ones too. The first looks at the
+  processor before it changes anything, and names the other when the PC is
+  too old for it. The Intel Mac app and the setup file for older PCs search
+  the knowledge base by words, and the app says so.
+
 ### Changed
+
+- **The Mac app says it needs macOS 13.3.** It said 10.15, where parts of it,
+  3D Forge, Finance and the Agent Swarm among them, cannot load. macOS now says so itself,
+  before the app opens.
 
 - **What the app tells its models was gone over, mode by mode.** The Coder and
   the ready-made prompts no longer ask for the look every generated page has,

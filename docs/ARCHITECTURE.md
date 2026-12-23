@@ -592,6 +592,8 @@ HashCortX/
 │   │                                script asks the same, so the refusal comes
 │   │                                before the rest is compiled
 │   ├── capabilities/default.json
+│   ├── windows/                     the setup file with the search model: its
+│   │                                look at the processor, and what adds it
 │   ├── icons/
 │   ├── Cargo.toml
 │   └── tauri.conf.json
@@ -682,7 +684,8 @@ HashCortX/
 ├── scripts/app-test/                the real app, built, opened and used by a
 │                                    script in every mode on macOS, Windows and
 │                                    Linux, with a picture of each (run.mjs);
-│                                    page.js is what runs inside the page
+│                                    page.js is what runs inside the page;
+│                                    installed.* open a finished download
 │
 ├── scripts/bench/coder/             the HashGentic benchmark: twenty-two tasks
 │                                    with hidden checks, run in a sandbox
@@ -690,6 +693,8 @@ HashCortX/
 ├── .github/workflows/ci.yml         runs both, plus cargo check and test, and
 │                                    the app itself on each system;
 │                                    on Windows, check:windows as well
+├── .github/workflows/installers.yml makes the four downloads and tries each;
+│                                    started by hand, publishes nothing
 │
 ├── docs/
 │   ├── ARCHITECTURE.md              (this file)
@@ -703,7 +708,7 @@ HashCortX/
 └── README.md
 ```
 
-There is no `ai.rs`, no `allowlist.rs`, and no `browser.js`. `core/` exists now, but only as far as app.js has been taken apart — two settings panes. Release builds are still run by hand; `.github/workflows/ci.yml` only checks the code, it does not produce a DMG.
+There is no `ai.rs`, no `allowlist.rs`, and no `browser.js`. `core/` exists now, but only as far as app.js has been taken apart — two settings panes. `.github/workflows/ci.yml` only checks the code. The downloads are made by `.github/workflows/installers.yml`, started by hand on the release's commit: two for macOS and two for Windows, each installed and opened before it is kept. It publishes nothing; a release is still made by hand.
 
 ---
 
@@ -755,7 +760,7 @@ This is the seam to respect when adding a mode: **never import across mode files
 4. `src/main.js` only bootstraps — no feature code.
 5. One folder per mode in `src/modes/<id>/` — `mode.js`, `mode.css`, `panel.html` — named once in `modes/manifest.js`. Nothing else in the app names a mode. Cross-module access goes through `window._H`. Enforced by `scripts/checks/modes.mjs`, which also counts how many shared files still name each mode and refuses to let that number rise.
 6. Third-party libraries are vendored into `src/js/vendor/`, never fetched from a CDN at runtime — **with exactly one exception**: Pyodide, whose CPython runtime and bundled wheels (pandas, numpy, matplotlib) are fetched on first use and are far too large to ship. It is the only reason `script-src` and `connect-src` still name a CDN, and they name only the runtime's own path on it. The three packages Pyodide does *not* bundle — python-docx, openpyxl and reportlab — are vendored in `src/wheels/` and installed from the app's own origin, because the alternative was permitting PyPI, and this rule is what says vendor the library instead. three.js, its four loaders and SheetJS used to be fetched too; they are vendored now, which is what makes 3D Forge and spreadsheet import work offline.
-7. No bundler and no framework. This is a constraint, not an oversight: it keeps the application itself around 7 MB, and it lets a reader trace a button to the Rust function it triggers without a source map. The DMG is about 42 MB because the bundled embedding model is 34 MB of it — a cost paid once, deliberately, so the knowledge base works offline.
+7. No bundler and no framework. This is a constraint, not an oversight: it keeps the application itself around 7 MB, and it lets a reader trace a button to the Rust function it triggers without a source map. The DMG for Apple chips is about 42 MB because the bundled embedding model is 34 MB of it — a cost paid once, deliberately, so the knowledge base works offline.
 
 ---
 

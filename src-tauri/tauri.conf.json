@@ -205,9 +205,10 @@
     "longDescription": "HashCortx — a local-first AI workspace with coding agents. Use your own API key with a cloud provider, or a local model through Ollama. No account, no telemetry and no HashCortx server: requests go from your computer to the service you chose.",
 
     "macOS": {
-      // Minimum macOS version. 10.15 (Catalina) supports all Tauri features.
-      // Lower = more compatibility, higher = newer APIs available.
-      "minimumSystemVersion": "10.15",
+      // The oldest macOS whose web view runs the page: import maps and the
+      // patterns that look behind came with Safari 16.4. On an older one several
+      // of the app's scripts do not load, so macOS says it needs a newer one.
+      "minimumSystemVersion": "13.3",
 
       // ── Code signing ──────────────────────────────────────────
       // null = unsigned (shows "unidentified developer" warning on first open).
