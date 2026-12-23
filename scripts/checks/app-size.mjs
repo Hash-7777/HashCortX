@@ -603,7 +603,10 @@ const LINE_BUDGET = {
   // and the run's try and finally fit on one line.
   // 3709, down one: handing the 3D context back while away is
   // js/forge/runtime.js away/back.
-  'modes/forge/mode.js': 3709,
+  // 3726, up 17: where the graphics chip does not draw, or is lost and does not
+  // come back, the view is drawn without it. The drawing is js/forge/flat.js;
+  // here is the start, the wait and the one line that says so.
+  'modes/forge/mode.js': 3726,
   // 2928, down from 2980. Whether a swarm's wiring contains a loop, how to
   // open one that does, and where each agent is drawn all moved to
   // src/js/swarm/graph.js. A loop there is not a wrong answer — it is a run

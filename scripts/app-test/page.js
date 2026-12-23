@@ -39,6 +39,30 @@
       await wait(700);
     }
   }
+  /** Whether `el` is on the screen: a picture with it holds more light than one without it. */
+  async function onScreen(el, name, tries = 8) {
+    for (let i = 0; i < tries; i++) {
+      const { lit: with_ } = await post('shot', { name });
+      if (typeof with_ !== 'number') return null;
+      el.style.visibility = 'hidden'; await wait(500);
+      const { lit: without } = await post('shot', { name: `${name}-hidden`, keep: false });
+      el.style.visibility = ''; await wait(500);
+      if (with_ - without > 0.002) return true;
+    }
+    return false;
+  }
+  /** The share of a 3D view that is lit, read from the view's own memory in the frame it was drawn in. */
+  const inMemory = (canvas) => new Promise((done, no) => {
+    setTimeout(() => no(new Error('the 3D view drew no frame in five seconds')), 5000);
+    window.dispatchEvent(new Event('resize'));   // asks the view for a frame; this one's turn comes after it
+    requestAnimationFrame(() => {
+      const flat = document.createElement('canvas'); flat.width = canvas.width; flat.height = canvas.height;
+      const g = flat.getContext('2d'); g.drawImage(canvas, 0, 0);
+      const d = g.getImageData(0, 0, flat.width, flat.height).data; let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) > 90) n++;
+      done((4 * n) / d.length);
+    });
+  });
   const type = (el, text) => { el.focus(); el.value = text; el.dispatchEvent(new Event('input', { bubbles: true })); };
   const choose = (el, value) => { el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); };
 
@@ -49,7 +73,9 @@
   window.addEventListener('unhandledrejection', (e) => note('unhandled', (e.reason && (e.reason.stack || e.reason.message)) || e.reason));
   document.addEventListener('securitypolicyviolation', (e) => note('refused by the policy', `${e.violatedDirective} ${e.blockedURI}`));
   const error0 = console.error.bind(console);
-  console.error = (...a) => { note('console', a.map((x) => (x && x.stack) || (x && x.message) || String(x)).join(' ')); error0(...a); };
+  // three.js says so when there is no 3D here; 3D Forge then draws without it, which its step holds.
+  const no3D = (a) => /^THREE\.WebGLRenderer: (Error creating|A WebGL context could not)/.test(String(a[0]));
+  console.error = (...a) => { if (no3D(a)) return error0(...a); note('console', a.map((x) => (x && x.stack) || (x && x.message) || String(x)).join(' ')); error0(...a); };
 
   const MODEL = 'scripted:7b';
   let job = null;
@@ -312,14 +338,17 @@
 
     await step('3D Forge: draws a part', async () => {
       await openMode('tabForge', 'frgPrompt');
-      const gl = document.createElement('canvas').getContext('webgl2');
-      if (!gl) return 'no 3D graphics on this machine, so the drawing was not tried';
+      const view = () => [...document.querySelectorAll('#frgCanvasMount canvas')].find((c) => shown(c) && c.width > 200);
+      await until(view, 20000, 'the 3D view');
       $('frgMockBtn').click();
-      const canvas = await until(() => [...document.querySelectorAll('#forge-wrap canvas, .frg-viewport canvas, canvas')].find((c) => shown(c) && c.width > 200), 20000, 'the 3D view');
-      await until(() => window._H && document.querySelector('[data-frg-export-kind]'), 15000, 'the exports');
-      must(/bracket/i.test($('frgPlanName').textContent), `the sample is called ${$('frgPlanName').textContent}`);
-      await wait(2500); await look('forge');
-      return `${canvas.width}×${canvas.height} · ${$('frgNodeCount').textContent.trim()}`;
+      await until(() => document.querySelector('[data-frg-export-kind]') && /bracket/i.test($('frgPlanName').textContent), 15000, 'the sample');
+      // Where the graphics chip stops, the view is started again without it after a few seconds.
+      let drawn = 0;
+      await until(async () => (drawn = await inMemory(view())) > 0.005, 25000, 'the part to be drawn');
+      await wait(1200); await look('forge');
+      must((await onScreen(view(), 'forge')) !== false, 'the part was drawn, and the screen does not show it');
+      const own = !!view().getContext('2d');   // null where the view is the graphics chip's
+      return `${view().width}×${view().height} · ${$('frgNodeCount').textContent.trim()} · ${(100 * drawn).toFixed(1)}% of the view lit, and on the screen · drawn by ${own ? 'the processor' : 'the graphics chip'}`;
     });
     await step('3D Forge: saves the part as a file', async () => {
       const button = document.querySelector('[data-frg-export-kind="stl"]') || document.querySelector('[data-frg-export-kind]');

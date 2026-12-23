@@ -219,6 +219,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **The app always appears after the opening screen.** On a slow computer the
   window could stay empty, with only the bar at the top, until HashCortX was
   started again. This could happen on macOS, Windows and Linux.
+- **3D Forge works on a computer whose graphics cannot draw 3D**, such as a
+  virtual machine, a remote desktop or one whose graphics driver has stopped.
+  It refused to open, or opened on an empty view. The app now draws the view
+  itself there: you see, turn, pick and change the part as anywhere else, with
+  plainer light. It also does so when the graphics are lost while 3D Forge is
+  open and do not come back.
 - **Load a sample model, in 3D Forge, loads a part.** It loaded the picture
   the Forge opens on, which cannot be measured or saved. It is now a bracket
   you can turn, change and export.

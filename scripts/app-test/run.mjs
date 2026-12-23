@@ -66,13 +66,13 @@ let queue = [], rest = { content: 'Yes.' }, last = null, finish;
 const finished = new Promise((r) => { finish = r; });
 
 /** What is on the screen, as a picture, and how much of it is lit. */
-async function picture(name) {
+async function picture(name, keep = true) {
   const file = path.join(shots, `${process.platform}-${name}.png`);
   if (page) await page.screenshot({ path: file }).catch(() => {});
   else if (process.platform === 'darwin') spawnSync('screencapture', ['-x', file]);
   else if (win) spawnSync('powershell', ['-NoProfile', '-Command', `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.SystemInformation]::VirtualScreen; $i=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size); $i.Save('${file}')`]);
   else spawnSync('import', ['-window', 'root', file]);
-  try { return lit(fs.readFileSync(file)); } catch (e) { console.log(`        no picture of ${name}: ${e.message}`); return null; }
+  try { const share = lit(fs.readFileSync(file)); if (!keep) fs.rmSync(file); return share; } catch (e) { console.log(`        no picture of ${name}: ${e.message}`); return null; }
 }
 
 const server = createServer((req, res) => {
@@ -93,7 +93,7 @@ const server = createServer((req, res) => {
       if (what === 'last') return json({ system: String(last?.messages?.find((m) => m.role === 'system')?.content || ''), all: JSON.stringify(last?.messages || []) });
       if (what === 'saved') return json({ files: fs.readdirSync(out).map((name) => ({ name, size: fs.statSync(path.join(out, name)).size })) });
       if (what === 'opened') { opened.push(body.url); return json({}); }
-      if (what === 'shot') return json({ lit: await picture(body.name) });
+      if (what === 'shot') return json({ lit: await picture(body.name, body.keep !== false) });
       if (what === 'done') { json({}); return finish(); }
     }
     const asked = url.split(/[/?]/).pop();   // what the app asks of a local model server

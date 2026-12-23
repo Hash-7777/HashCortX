@@ -142,7 +142,7 @@ console.log('\nIt decides WHEN the cheap mode starts, never whether:');
 console.log('\nThe 3D viewport asks the flag, not the class:');
 {
   const forge = readFileSync(join(root, 'src', 'modes', 'forge', 'mode.js'), 'utf8');
-  const setup = forge.slice(forge.indexOf('new THREE.WebGLRenderer') - 1200,
+  const setup = forge.slice(forge.indexOf('window.HCForgeFlat.open(THREE') - 1200,
                             forge.indexOf('mount.appendChild(renderer.domElement)'));
 
   ok('it reads the renderer judgement', /HCHost\s*&&\s*window\.HCHost\.software/.test(setup));

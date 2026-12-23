@@ -284,6 +284,7 @@
     '/js/forge/improve.js',
     '/js/forge/capability.js',
     '/js/forge/runtime.js',
+    '/js/forge/flat.js',
     '/js/forge/panel-html.js',
     '/js/forge/press.js',
     '/js/forge/io/mesh.js',

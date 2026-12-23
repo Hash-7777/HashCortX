@@ -29,7 +29,7 @@ HashCortX/
 │   │   ├── manifest.js              the only place a mode is named
 │   │   ├── boot.js                  turns that list into the stylesheet, the
 │   │   │                            tab button, the markup and the script
-│   │   ├── forge/            3,709  offline parametric part generator
+│   │   ├── forge/            3,726  offline parametric part generator
 │   │   │                            (lines of mode.js; each folder also holds
 │   │   │                            mode.css and panel.html)
 │   │   ├── systems/          3,242  ERP: the system full screen, and its agent
@@ -396,12 +396,14 @@ HashCortX/
 │   │   │                            asked for changes, the agents that did
 │   │   │                            not finish run again on their own, and
 │   │   │                            two versions of a file compared
-│   │   ├── forge/            6,113  Forge: fields, surfaces, units, the plan
+│   │   ├── forge/            6,393  Forge: fields, surfaces, units, the plan
 │   │   │                            gate, the one path a design takes to the
 │   │   │                            scene and whether it holds together,
 │   │   │                            applying Improve's answer, whether a click
 │   │   │                            picks a part, the 3D runtime read once,
 │   │   │                            frames drawn only when the view changes,
+│   │   │                            the view drawn by the processor where the
+│   │   │                            graphics chip does not draw (flat.js),
 │   │   │                            and io/ — STL, OBJ, 3MF and STEP
 │   │   ├── systems/          7,642  ERP: where systems and records are kept
 │   │   │                            (IndexedDB) and the warning shown when a
@@ -599,7 +601,7 @@ HashCortX/
 ├── scripts/run-checks.mjs           npm run check: runs the list in package.json
 │                                    several at a time, prints each whole, in order
 │
-├── scripts/checks/                  the automated frontend checks — 265 files,
+├── scripts/checks/                  the automated frontend checks — 266 files,
 │   │                                all loading the real source
 │   ├── syntax.mjs                   every loaded script parses
 │   ├── guard.mjs                    what the Permission Guard refuses,
@@ -754,7 +756,7 @@ This is the seam to respect when adding a mode: **never import across mode files
 - `app.js` is still a 6,340-line monolith, down from 8,682. Out so far: the prompt library, the fallback model catalogue, two settings panes, the provider endpoints and model lists, the agent's context and request shapes, the reading of a streamed answer, and of a PubMed search's papers. What is left is mostly the send pipeline, message rendering and the agent loop, which are tied to the app's shared state rather than being separable pieces, and `scripts/checks/app-size.mjs` holds the ceiling so it cannot drift back.
 - The HashGentic mode is one closure of shared state holding most of its screen code; its separable pieces — terminal colour, export and file names — are out, and what is left needs restructuring rather than moving.
 - The header rework only touched normal chat, and six modes restyle the topbar without having been checked against it.
-- The frontend's automated coverage is `scripts/checks/` — 14,273 checks over retrieval, the Permission Guard, the agent loop, exports, layout, idle power, the native surface, the usage log, element lookups, diffs, undo, knowledge-base chunking, fetch addresses, cloud providers, module imports, markdown safety, agent request shapes, model identifiers, memory, the vector map, names that are called, functions used as values, and each mode's extracted pieces — the Forge plan gate, the generated ERP books, agent scheduling, the Finance charts, HashGentic's terminal, export and patching, and stream reading. They load the real source.
+- The frontend's automated coverage is `scripts/checks/` — 14,300 checks over retrieval, the Permission Guard, the agent loop, exports, layout, idle power, the native surface, the usage log, element lookups, diffs, undo, knowledge-base chunking, fetch addresses, cloud providers, module imports, markdown safety, agent request shapes, model identifiers, memory, the vector map, names that are called, functions used as values, and each mode's extracted pieces — the Forge plan gate, the generated ERP books, agent scheduling, the Finance charts, HashGentic's terminal, export and patching, and stream reading. They load the real source.
 - **`npm run models` asks each provider what still exists.** The fallback
   catalogue in `src/data/cloud-models.js` is what the picker shows before any
   provider has been asked, and it is a table of other people's decisions.
@@ -794,7 +796,7 @@ This is the seam to respect when adding a mode: **never import across mode files
   the agent back to make a change it wrote into its reply, lands the edit,
   sends it back to prove it, and tells the person what was proven. It needs macOS, a browser and, except for those two, a local model,
   so it is not in CI.
-- **`scripts/app-test` opens the real app.** The GitHub checks build a copy of it on macOS, Windows and Linux, open it in its own window and use every mode as a person does: a chat, a HashGentic run with Undo, the Skills screen, 3D Forge, Finance, the Sandbox, the ERP, an Agent Swarm team, Python, a PDF, and a restart. The native side and the security policy are the real ones; the model is a stand-in, and the file dialogs are answered for. It fails on a script error, a refusal by the policy, or a screen with nothing drawn on it. It does not cover a real model, a TV, a linked Chrome or a cloud provider.
+- **`scripts/app-test` opens the real app.** The GitHub checks build a copy of it on macOS, Windows and Linux, open it in its own window and use every mode as a person does: a chat, a HashGentic run with Undo, the Skills screen, 3D Forge, Finance, the Sandbox, the ERP, an Agent Swarm team, Python, a PDF, and a restart. The native side and the security policy are the real ones; the model is a stand-in, and the file dialogs are answered for. It fails on a script error, a refusal by the policy, a screen with nothing drawn on it, or a 3D view without the part in it. It does not cover a real model, a TV, a linked Chrome or a cloud provider.
 - **`npm run sweep` drives the UI**, which the checks cannot: it opens each mode in a headless browser, clicks every control visible from a cold start, and reports what throws. It is not in CI — it needs a real browser — and it covers each mode from cold, not states that need content. Before it existed nothing caught a broken button; it was written after a menu was found that opened, closed, wrote no file and said nothing.
 - The build is unsigned. See [SECURITY.md](SECURITY.md).
 
