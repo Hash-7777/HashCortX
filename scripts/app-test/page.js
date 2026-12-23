@@ -31,8 +31,13 @@
   const must = (cond, what) => { if (!cond) throw new Error(what); };
   /** A picture of the screen, which must have something on it: a page can hold every word and paint none (picture.mjs). */
   async function look(name, least = 0.004) {
-    const { lit } = await post('shot', { name });
-    if (typeof lit === 'number') must(lit >= least, `the screen is all but empty: ${(100 * lit).toFixed(2)}% of it is lit`);
+    // A machine that draws without a graphics card is behind the page by a moment.
+    for (let i = 0; ; i++) {
+      const { lit } = await post('shot', { name });
+      if (typeof lit !== 'number' || lit >= least) return;
+      must(i < 12, `the screen is all but empty: ${(100 * lit).toFixed(2)}% of it is lit`);
+      await wait(700);
+    }
   }
   const type = (el, text) => { el.focus(); el.value = text; el.dispatchEvent(new Event('input', { bubbles: true })); };
   const choose = (el, value) => { el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); };
@@ -290,6 +295,13 @@
       const out = await window.HC.invoke('shell_run', { command: 'node', args: ['-e', 'console.log("قلم é 漢字"); console.error("to stderr"); process.exit(3)'], cwd: job.project });
       must(/قلم é 漢字/.test(out.stdout), `it came back as ${JSON.stringify(out.stdout)}`);
       must(/to stderr/.test(out.stderr) && out.code === 3, `code ${out.code}, ${out.stderr}`);
+    }, { native: true });
+    await step('A command that would run for a minute is stopped at once', async () => {
+      const t0 = Date.now(), running = window.HC.invoke('shell_run', { command: 'node', args: ['-e', 'setTimeout(() => {}, 60000)'], cwd: job.project, cancelKey: 'app-test' }).then((r) => `ended with code ${r.code}`, (e) => `ended: ${e}`);
+      await wait(900); await window.HC.invoke('shell_cancel', { cancelKey: 'app-test' });
+      const how = await Promise.race([running, wait(8000).then(() => null)]);
+      must(how, 'it was still running eight seconds later');
+      return `${how.slice(0, 80)}, after ${Date.now() - t0} ms`;
     }, { native: true });
     await step('Files with spaces and non-English names are written and read', async () => {
       const path = `${job.project}${job.sep}ملف جديد é.txt`;

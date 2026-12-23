@@ -216,6 +216,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **The app always appears after the opening screen.** On a slow computer the
+  window could stay empty, with only the bar at the top, until HashCortX was
+  started again. This could happen on macOS, Windows and Linux.
 - **Load a sample model, in 3D Forge, loads a part.** It loaded the picture
   the Forge opens on, which cannot be measured or saved. It is now a bracket
   you can turn, change and export.

@@ -52,7 +52,8 @@ if (opt('build')) {
   process.exit(r.status ?? 1);
 }
 
-const work = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'app test ')));   // a space in it, as a person's folders have
+// In the home folder, where people keep their work: the app rightly keeps out of the system's own temporary folder on macOS.
+const work = fs.realpathSync(fs.mkdtempSync(path.join(os.homedir(), 'app test ')));   // a space in it, as a person's folders have
 const project = path.join(work, 'project'), out = path.join(work, 'out');
 fs.mkdirSync(project); fs.mkdirSync(out); fs.mkdirSync(shots, { recursive: true });
 fs.writeFileSync(path.join(project, 'range.js'), 'function range(start, end) {\n  const out = [];\n  for (let n = start; n < end; n += 1) out.push(n);\n  return out;\n}\nmodule.exports = { range };\n');
@@ -148,7 +149,7 @@ clearTimeout(limit); clearTimeout(silent);
 if (app) { app.removeAllListeners('exit'); app.kill(); }
 await browser?.close(); web?.close(); server.close(); server.closeAllConnections?.();
 await new Promise((r) => setTimeout(r, 500));
-try { fs.rmSync(work, { recursive: true, force: true }); } catch { /* still held on Windows; it is in the temporary folder */ }
+try { fs.rmSync(work, { recursive: true, force: true }); } catch (e) { console.log(`        left behind: ${work} (${e.code})`); }
 const failed = steps.filter((s) => s.ok === false).length, passed = steps.filter((s) => s.ok).length, left = steps.filter((s) => s.ok === null).length;
 console.log(`\n${passed} passed, ${failed} failed, ${left} left out  (the app itself, ${process.platform}${opt('engine') ? `, ${opt('engine')} page only` : ''})`);
 process.exit(failed || !passed ? 1 : 0);
