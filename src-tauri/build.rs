@@ -50,4 +50,14 @@ fn main() {
         eprintln!("{why}");
         std::process::exit(1);
     }
+
+    // The runtime for Windows is linked to a graphics library the app never
+    // calls: the model runs on the processor. Windows would look for it before
+    // the app starts, and an early Windows 10, which has none, would not open
+    // the app. So it is looked for only if it is called.
+    let on = |name: &str, is: &str| std::env::var(name).is_ok_and(|v| v == is);
+    if facts.embeddings_on && on("CARGO_CFG_TARGET_OS", "windows") && on("CARGO_CFG_TARGET_ENV", "msvc") {
+        println!("cargo:rustc-link-arg=/DELAYLOAD:DirectML.dll");
+        println!("cargo:rustc-link-arg=delayimp.lib");
+    }
 }

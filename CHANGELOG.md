@@ -195,9 +195,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   of their own. Windows has a setup file for PCs from about 2013 on, whose
   knowledge base searches by meaning as on a Mac with an Apple chip, and one
   that works on every 64-bit PC, older ones too. The first looks at the
-  processor before it changes anything, and names the other when the PC is
-  too old for it. The Intel Mac app and the setup file for older PCs search
-  the knowledge base by words, and the app says so.
+  processor before it changes anything, names the other when the PC is too
+  old for it, and carries the C++ runtime from Microsoft that it needs. The
+  Intel Mac app and the setup file for older PCs search the knowledge base
+  by words, and the app says so.
 
 ### Changed
 
@@ -250,6 +251,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   whichever result said the sentence. Each result that is cited now has a
   number of its own, and a page the agent read comes before the search that
   found it.
+- **The app builds on Windows with its search model under the newest Rust.**
+  The build stopped part-way there. Such a build also no longer needs a
+  graphics library the app does not use, which an early Windows 10 does not
+  have.
 - **The app always appears after the opening screen.** On a slow computer the
   window could stay empty, with only the bar at the top, until HashCortX was
   started again. This could happen on macOS, Windows and Linux.

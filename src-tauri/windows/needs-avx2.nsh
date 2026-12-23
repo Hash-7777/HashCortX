@@ -11,7 +11,9 @@
 ; answer. With /S nobody can be asked: nothing is installed and it ends with 3.
 ;
 ; Used only when that setup file is made: setup-with-search.json names it, and
-; .github/workflows/installers.yml builds with it and tries both answers.
+; .github/workflows/installers.yml builds with it and tries both answers. The
+; same file adds Microsoft's C++ runtime, which the search model needs and a new
+; Windows does not have; the workflow puts those four files in windows/runtime.
 ; ==============================================================
 
 !define /ifndef CPU_FEATURE 40 ; PF_AVX2_INSTRUCTIONS_AVAILABLE

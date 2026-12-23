@@ -42,6 +42,16 @@ jobs:
           node-version: 20
       - uses: dtolnay/rust-toolchain@stable
       - run: npm ci
+      # Microsoft lets an app carry these beside it, so nobody has to install them.
+      - name: Fetch the C++ runtime the search model needs
+        if: matrix.file == 'Windows-setup.exe'
+        shell: pwsh
+        run: |
+          $all = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -find 'VC\Redist\MSVC\**\x64\Microsoft.VC*.CRT\msvcp140.dll' | Where-Object { $_ -notmatch 'onecore' }
+          $from = Split-Path ($all | Sort-Object { (Get-Item $_).VersionInfo.FileVersionRaw } | Select-Object -Last 1)
+          New-Item -ItemType Directory src-tauri/windows/runtime | Out-Null
+          foreach ($f in 'msvcp140', 'msvcp140_1', 'vcruntime140', 'vcruntime140_1') { Copy-Item "$from/$f.dll" src-tauri/windows/runtime -ErrorAction Stop }
+          Get-ChildItem src-tauri/windows/runtime | ForEach-Object { "$($_.Name) $($_.VersionInfo.FileVersion) $((Get-AuthenticodeSignature $_).Status)" }
       - name: Build it
         run: npx tauri build ${{ matrix.args }}
       - name: Name it as it is released
@@ -60,7 +70,7 @@ jobs:
           $make = Get-ChildItem "$env:LOCALAPPDATA/tauri" -Recurse -Filter makensis.exe | Sort-Object { $_.FullName.Length } | Select-Object -First 1
           New-Item -ItemType Directory old-pc | Out-Null
           Push-Location $nsi.DirectoryName; & $make.FullName /V2 /DCPU_FEATURE=99 installer.nsi; if ($LASTEXITCODE) { exit $LASTEXITCODE }; Pop-Location
-          Copy-Item (Get-ChildItem $nsi.DirectoryName -Filter *-setup.exe -Recurse | Select-Object -First 1).FullName old-pc/refuses.exe
+          Copy-Item (Join-Path $nsi.DirectoryName 'nsis-output.exe') old-pc/refuses.exe -ErrorAction Stop
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.file }}

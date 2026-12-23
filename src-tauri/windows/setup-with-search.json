@@ -1,1 +1,11 @@
-{ "bundle": { "windows": { "nsis": { "installerHooks": "windows/needs-avx2.nsh" } } } }
+{
+  "bundle": {
+    "resources": {
+      "windows/runtime/msvcp140.dll": "msvcp140.dll",
+      "windows/runtime/msvcp140_1.dll": "msvcp140_1.dll",
+      "windows/runtime/vcruntime140.dll": "vcruntime140.dll",
+      "windows/runtime/vcruntime140_1.dll": "vcruntime140_1.dll"
+    },
+    "windows": { "nsis": { "installerHooks": "windows/needs-avx2.nsh" } }
+  }
+}

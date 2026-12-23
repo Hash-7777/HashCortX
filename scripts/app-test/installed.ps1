@@ -56,13 +56,19 @@ function Fence {
 }
 function Needs($file) {
   $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -find '**\Hostx64\x64\dumpbin.exe' | Select-Object -First 1
-  if ($vs) { (& $vs /dependents $file | Select-String '^\s+(\S+\.dll)\s*$' | ForEach-Object { $_.Matches[0].Groups[1].Value.ToLower() } | Sort-Object -Unique) } }
+  if ($vs) { ((& $vs /dependents $file | Out-String) -split 'delay load dependencies')[0] -split '\r?\n' | Select-String '^\s+(\S+\.dll)\s*$' | ForEach-Object { $_.Matches[0].Groups[1].Value.ToLower() } | Sort-Object -Unique } }
 $os = Get-CimInstance Win32_OperatingSystem; "$($os.Caption), build $($os.BuildNumber)"
 Install $New 'new'; $needsNew = Needs $exe.FullName
 $older = $New -match 'older'
 Say ($(if ($older) { $exe.Length -lt 45MB } else { $exe.Length -gt 50MB })) "the search model is $(if ($older) { 'left out' } else { 'inside' })"
-$lacks = $needsNew | Where-Object { $_ -match '^(msvcp|vcruntime|concrt|vcomp)' }
-Say (-not $lacks) "it needs nothing that a new Windows does not have$(if ($lacks) { ": $($lacks -join ', ')" })"
+$beside = Get-ChildItem $exe.DirectoryName -Filter *.dll
+$lacks = @($needsNew) + @($beside | ForEach-Object { Needs $_.FullName }) | Where-Object { $_ -match '^(msvcp|vcruntime|concrt|vcomp|directml|dxcore)' -and $_ -notin $beside.Name } | Sort-Object -Unique
+Say (-not $lacks) "it needs nothing that a new Windows does not have$(if ($lacks) { ": $($lacks -join ', ')" })$(if ($beside) { ", and carries $($beside.Name -join ', ')" })"
+# A new Windows has no C++ runtime and this throwaway one does, so here it is put out of reach.
+if ($env:GITHUB_ACTIONS) {
+  Get-ChildItem "$env:SystemRoot\System32\*" -Include 'msvcp140*.dll', 'vcruntime140*.dll', 'concrt140.dll' | ForEach-Object { try { Rename-Item $_.FullName "$($_.Name).away" -ErrorAction Stop } catch { "        could not be put away: $($_.Exception.Message)" } }
+  "        the C++ runtime in Windows itself: $(if (Test-Path "$env:SystemRoot\System32\msvcp140.dll") { 'still there' } else { 'put away' })"
+}
 Open 'new'
 Fence
 $shortcut = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter 'HashCortx*.lnk' -ErrorAction SilentlyContinue

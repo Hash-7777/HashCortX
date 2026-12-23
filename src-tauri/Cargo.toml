@@ -168,7 +168,12 @@ keyring = "3"
 #
 # Moving it is therefore a decision, not a side effect: raise the number, build
 # it, and check the claims in README.md still hold.
-ort        = { version = "=2.0.0-rc.13", features = ["download-binaries"], optional = true }
+#
+# These are ort's default features without "copy-dylibs", which puts the DLLs
+# that come with the runtime beside a build. On Windows it stops the build
+# under a Rust whose build folders are laid out in the newer way, and the app
+# does not use them: build.rs says what becomes of the one it is linked to.
+ort        = { version = "=2.0.0-rc.13", default-features = false, features = ["std", "ndarray", "tracing", "download-binaries", "tls-native", "api-27"], optional = true }
 tokenizers = { version = "0.21", default-features = false, features = ["onig"], optional = true }
 
 # ── chrono ───────────────────────────────────────────────────
