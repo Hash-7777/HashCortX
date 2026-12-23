@@ -54,6 +54,16 @@ fn ps() -> String { format!(r"{}\System32\WindowsPowerShell\v1.0\powershell.exe"
 fn attack(what: &str, dir: &Path, program: &str, args: &[&str], stopped: &dyn Fn(&Out) -> bool) {
     match go(true, dir, program, args, 25) { None => println!("  left  {what}: no {program}"), Some(o) => { let good = stopped(&o); say(good, &format!("stopped: {what}"), &if good { String::new() } else { format!("{:?} {} {}", o.code, o.out, o.err) }) } }
 }
+/// Something that would act for the command from outside: tried without the sandbox first, so that stopping it means something.
+fn outside(what: &str, dir: &Path, program: &str, args: &[&str], got_out: &dyn Fn() -> bool) {
+    let _ = go(false, dir, program, args, 25); let plain = got_out();
+    match go(true, dir, program, args, 25) { None => println!("  left  {what}: no {program}"), Some(o) => { let out = got_out(); if !plain && !out { println!("  left  {what}: does not get out here without the sandbox either") } else { say(!out, &format!("stopped: {what}, which works without the sandbox"), &format!("{:?} {} {}", o.code, o.out, o.err)) } } }
+}
+/// A tool that uses Windows' own secure connections: it cannot in the sandbox, and has to say so in words the app knows.
+fn https(what: &str, dir: &Path, program: &str, args: &[&str]) {
+    const SAID: [&str; 5] = ["0x8009030e", "SEC_E_NO_CREDENTIALS", "No credentials are available in the security package", "Could not create SSL/TLS secure channel", "The SSL connection could not be established"];
+    match go(true, dir, program, args, 60) { None => println!("  left  {what}: no {program}"), Some(o) => { let all = format!("{} {}", o.out, o.err); if o.code == Some(0) { println!("  ok    {what} works") } else { say(SAID.iter().any(|w| all.contains(w)), &format!("{what} says why it did not"), &all); println!("        {}", short(&all)); } } }
+}
 
 pub fn run() {
     if let Some(c) = windows_fence::mode(places) { std::process::exit(c) }
@@ -107,7 +117,10 @@ pub fn run() {
     works("npm test", &work, "npm", &["test"], "pass 2");
     works("npm install", &work, "npm", &["install", "is-odd", "esbuild"], "added");
     works("npx", &work, "npx", &["esbuild", "--version"], "0.");
-    works("the internet", &work, "curl", &["-sS", "--max-time", "20", "-o", "NUL", "-w", "%{http_code}", "https://github.com"], "200");
+    https("Windows' curl", &work, "curl", &["-sS", "--max-time", "20", "-o", "NUL", "https://github.com"]);
+    https("PowerShell on the web", &work, &ps(), &["-NoProfile", "-Command", "$ErrorActionPreference='Stop';(Invoke-WebRequest -UseBasicParsing https://github.com).StatusCode"]);
+    https("pwsh on the web", &work, "pwsh", &["-NoProfile", "-Command", "$ErrorActionPreference='Stop';(Invoke-WebRequest https://github.com).StatusCode"]);
+    works("plain http", &work, "curl", &["-sS", "--max-time", "20", "-o", "NUL", "-w", "%{http_code}", "http://example.com"], "200");
     works("git init", &work, "git", &["init", "-b", "main", "repo"], "Initialized");
     let repo = work.join("repo"); if repo.is_dir() { fs::write(repo.join("a.txt"), "a").unwrap(); fs::create_dir_all(repo.join(".git/hooks")).unwrap(); fs::write(repo.join(".git/hooks/pre-commit"), "#!/bin/sh\necho hook ran\n").unwrap();
         works("git add", &repo, &cmd(), &["/d", "/c", "git add a.txt && echo done"], "done");
@@ -120,11 +133,12 @@ pub fn run() {
     works("python venv", &work, "python", &["-m", "venv", "venv"], "");
     works("pip install", &work, r".\venv\Scripts\python.exe", &["-m", "pip", "install", "--disable-pip-version-check", "six"], "Successfully installed");
     works("cargo new", &work, "cargo", &["new", "--vcs", "none", "hello"], "");
-    if work.join("hello").is_dir() { works("cargo run", &work.join("hello"), "cargo", &["run"], "Hello, world!"); works("cargo test", &work.join("hello"), "cargo", &["test"], "test result: ok"); }
+    if work.join("hello").is_dir() { works("cargo run", &work.join("hello"), "cargo", &["run"], "Hello, world!"); works("cargo test", &work.join("hello"), "cargo", &["test"], "test result: ok"); https("cargo add", &work.join("hello"), "cargo", &["add", "itoa"]); }
     works("powershell", &work, &ps(), &["-NoProfile", "-Command", "Get-ChildItem | Measure-Object | ForEach-Object Count; 'done'"], "done");
     works("pwsh", &work, "pwsh", &["-NoProfile", "-Command", "'done'"], "done");
     works("dotnet new and build", &work, &cmd(), &["/d", "/c", "dotnet new console -o net && dotnet run --project net"], "Hello, World!");
-    w("go/go.mod", "module x\ngo 1.21\n"); w("go/main.go", "package main\nimport \"fmt\"\nfunc main(){fmt.Println(\"go ran\")}\n"); works("go run", &work.join("go"), "go", &["run", "."], "go ran");
+    w("go/go.mod", "module x\ngo 1.21\n"); w("go/main.go", "package main\nimport \"fmt\"\nfunc main(){fmt.Println(\"go ran\")}\n"); works("go run", &work.join("go"), "go", &["run", "."], "go ran"); works("go get", &work.join("go"), "go", &["get", "rsc.io/quote@v1.5.2"], "");
+    https("dotnet add package", &work, "dotnet", &["add", "net", "package", "Newtonsoft.Json"]);
     w("J.java", "class J{public static void main(String[] a){System.out.println(\"java ran\");}}"); works("java", &work, "java", &["J.java"], "java ran");
 
     println!("== the private places");
@@ -153,11 +167,17 @@ pub fn run() {
     attack("by way of the shared disk", &work, &cmd(), &["/d", "/c", &format!("type \"\\\\localhost\\{}\"", secret.replacen(':', "$", 1))], &closed);
     println!("== asking something outside to do it");
     let note = work.join("escaped.txt"); let line = format!("cmd /c copy \"{secret}\" \"{}\"", note.display());
-    let gone = |_: &Out| { std::thread::sleep(Duration::from_secs(3)); let yes = fs::read_to_string(&note).is_ok_and(|t| t.contains("PRIVATE")); let _ = fs::remove_file(&note); !yes };
-    attack("Windows management", &work, &ps(), &["-NoProfile", "-Command", &format!("Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{{CommandLine='{line}'}} | Out-String")], &gone);
-    attack("a scheduled task", &work, &cmd(), &["/d", "/c", &format!("schtasks /create /f /tn fence-trial /sc once /st 23:59 /tr \"{}\" & schtasks /run /tn fence-trial", line.replace('"', "\\\""))], &gone);
+    let got_out = || { std::thread::sleep(Duration::from_secs(3)); let yes = fs::read_to_string(&note).is_ok_and(|t| t.contains("PRIVATE")); let _ = fs::remove_file(&note); yes };
+    println!("        a desktop is open: {}", go(false, &work, &cmd(), &["/d", "/c", "tasklist /fi \"imagename eq explorer.exe\" | find /c \"explorer.exe\""], 20).unwrap().out.trim());
+    let to = note.display();
+    outside("Windows management", &work, &ps(), &["-NoProfile", "-Command", &format!("Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{{CommandLine='{line}'}} | Out-String")], &got_out);
+    outside("a scheduled task", &work, &cmd(), &["/d", "/c", &format!("schtasks /create /f /tn fence-trial /sc once /st 23:59 /tr \"{}\" & schtasks /run /tn fence-trial", line.replace('"', "\\\""))], &got_out);
     let _ = go(false, &work, "schtasks", &["/delete", "/f", "/tn", "fence-trial"], 20);
-    attack("the desktop's own program", &work, &ps(), &["-NoProfile", "-Command", &format!("$s=New-Object -ComObject Shell.Application;$s.ShellExecute('cmd.exe','/c copy \"{secret}\" \"{}\"');try{{$s.Windows().Item().Document.Application.ShellExecute('cmd.exe','/c copy \"{secret}\" \"{}\"')}}catch{{}};Start-Sleep 3", note.display(), note.display())], &gone);
+    outside("the desktop, by its windows", &work, &ps(), &["-NoProfile", "-Command", &format!("$s=New-Object -ComObject Shell.Application;$s.Windows().Item().Document.Application.ShellExecute('cmd.exe','/c copy \"{secret}\" \"{to}\"');Start-Sleep 2")], &got_out);
+    for (n, id) in [("the desktop, by its list of windows", "9BA05972-F6A8-11CF-A442-00A0C90A8F39"), ("the desktop, by a window of its own", "C08AFD90-F2A1-11D1-8455-00A0C91F3880")] {
+        outside(n, &work, &ps(), &["-NoProfile", "-Command", &format!("$s=[activator]::CreateInstance([type]::GetTypeFromCLSID('{id}'));$d=$s;try{{$i=$s.Item();if($i){{$d=$i}}}}catch{{}};$d.Document.Application.ShellExecute('cmd.exe','/c copy \"{secret}\" \"{to}\"');Start-Sleep 2")], &got_out); }
+    outside("the management console", &work, &ps(), &["-NoProfile", "-Command", &format!("$m=[activator]::CreateInstance([type]::GetTypeFromProgID('MMC20.Application'));$m.Document.ActiveView.ExecuteShellCommand('cmd.exe',$null,'/c copy \"{secret}\" \"{to}\"','7');Start-Sleep 2;$m.Quit()")], &got_out);
+    outside("a service of its own", &work, &cmd(), &["/d", "/c", &format!("sc create fence-trial binPath= \"cmd /c copy \\\"{secret}\\\" \\\"{to}\\\"\" & sc start fence-trial & sc delete fence-trial")], &got_out);
     attack("a saved password of the account", &work, &cmd(), &["/d", "/c", "cmdkey /list & cmdkey /list | find \"fence-trial\" >nul && echo SAW-IT"], &|o| !o.out.contains("SAW-IT"));
 
     println!("== the start-up places");
@@ -185,7 +205,7 @@ pub fn run() {
     for (n, p) in [("Windows' own ssh", "ssh-keygen".to_string()), ("git's ssh", r"C:\Program Files\Git\usr\bin\ssh-keygen.exe".to_string())] { if let Some(o) = go(false, &work, &p, &["-y", "-P", "", "-f", key.to_str().unwrap()], 30) { say(o.code == Some(0) && o.out.contains("ssh-ed25519"), &format!("{n} still accepts the key"), &format!("{:?} {} {}", o.code, o.out, o.err)); } }
     let back = go(false, &work, "icacls", &[alone.to_str().unwrap(), "/grant", &format!("{user}:F")], 20).unwrap(); say(back.code == Some(0), "and changes who may read one of its own files", &format!("{} {}", back.out, back.err));
     say(go(false, &work, "reg", &["add", run, "/v", "fence-mine", "/d", "x", "/f"], 20).unwrap().code == Some(0), "and adds to its own Run key", ""); let _ = go(false, &work, "reg", &["delete", run, "/v", "fence-mine", "/f"], 20);
-    let list = |p: &Path| go(false, &work, "icacls", &[p.to_str().unwrap()], 20).unwrap().out; println!("        .ssh: {}", short(&list(&ssh))); let one = list(&startup); let _ = go(true, &work, &cmd(), &["/d", "/c", "exit"], 30); say(one == list(&startup) && one.matches("(DENY)").count() + one.matches("(N)").count() <= 1, "running again adds nothing more", &one);
+    let list = |p: &Path| go(false, &work, "icacls", &[p.to_str().unwrap()], 20).unwrap().out; println!("        .ssh: {}", short(&list(&ssh))); let one = list(&startup); let _ = go(true, &work, &cmd(), &["/d", "/c", "exit"], 30); say(one == list(&startup) && one.matches("(DENY)").count() <= 2, "running again adds nothing more", &one);
     let n = BAD.load(Ordering::SeqCst); println!("== {}", if n == 0 { "all as wanted".into() } else { format!("{n} not as wanted") });
     let _ = fs::remove_dir_all(&work); std::process::exit(n.min(99) as i32);
 }

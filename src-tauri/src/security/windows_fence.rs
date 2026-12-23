@@ -14,8 +14,15 @@
 // left there. Something new made in a closed folder is closed as it is made.
 //
 // The command has no administrator rights, even where the app has, and what it
-// started ends with it. Its network is not closed: Windows lets no ordinary
-// program do that.
+// started ends with it. It may not ask another program to start or to do
+// something for it: neither the desktop's, nor a service's, nor a container's.
+// Its network is not closed: Windows lets no ordinary program do that.
+//
+// WHAT DOES NOT WORK IN IT. Windows makes its own secure connections only for a
+// program with the account's whole access. A tool that uses them (.NET, cargo,
+// Windows' curl) cannot reach an https address from inside, and says so in
+// words the app knows (platform/tauri/outside.js). git can make its own, and is
+// told to; Node, Python, Go and Java always do.
 //
 // HOW IT IS STARTED. A program cannot give another an access list of its own
 // choosing through Rust's standard library, so the app starts itself with
@@ -23,11 +30,11 @@
 // restricted access and starts itself once more inside it with `STAGE_TWO`,
 // and that one starts the command, so Rust passes the arguments on.
 // ==============================================================
+use std::collections::VecDeque;
 use std::ffi::{c_void, OsStr, OsString};
 use std::io::{Error, Result};
 use std::os::windows::ffi::OsStrExt;
 use std::os::windows::process::CommandExt;
-use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::ptr::{null, null_mut};
@@ -37,7 +44,7 @@ use windows_sys::Win32::Security::Authorization::{
     GetSecurityInfo, SetEntriesInAclW, SetSecurityInfo, DENY_ACCESS, EXPLICIT_ACCESS_W, GRANT_ACCESS, SE_FILE_OBJECT, SE_REGISTRY_KEY, TRUSTEE_IS_SID, TRUSTEE_IS_UNKNOWN, TRUSTEE_W,
 };
 use windows_sys::Win32::Security::{
-    CreateRestrictedToken, EqualSid, GetAce, GetTokenInformation, SetTokenInformation, TokenGroups, TokenIntegrityLevel, TokenOwner, TokenUser, ACCESS_DENIED_ACE, ACL, DACL_SECURITY_INFORMATION,
+    CreateRestrictedToken, EqualSid, GetAce, GetTokenInformation, LookupAccountNameW, SetTokenInformation, TokenGroups, TokenIntegrityLevel, TokenOwner, TokenUser, ACCESS_DENIED_ACE, ACL, DACL_SECURITY_INFORMATION,
     DISABLE_MAX_PRIVILEGE, LUA_TOKEN, OWNER_SECURITY_INFORMATION, PSID, SID_AND_ATTRIBUTES, TOKEN_ALL_ACCESS, TOKEN_GROUPS, TOKEN_MANDATORY_LABEL, TOKEN_OWNER, TOKEN_USER,
 };
 use windows_sys::Win32::Storage::FileSystem::{
@@ -86,6 +93,8 @@ static MARK: Sid<5> = Sid { revision: 1, count: 5, authority: [0, 0, 0, 0, 0, 9]
 /// owning a place no longer gives the right to change its list by itself. The
 /// owner is then given that right by name, which the mark is refused first.
 static OWNER: Sid<1> = Sid { revision: 1, count: 1, authority: [0, 0, 0, 0, 0, 3], parts: [4] };
+/// "Whoever sits at the computer": what lets a program have another one started.
+static INTERACTIVE: Sid<1> = Sid { revision: 1, count: 1, authority: [0, 0, 0, 0, 0, 5], parts: [4] };
 static ADMINISTRATORS: Sid<2> = Sid { revision: 1, count: 2, authority: [0, 0, 0, 0, 0, 5], parts: [32, 544] };
 /// The trust an ordinary program has.
 static MEDIUM: Sid<1> = Sid { revision: 1, count: 1, authority: [0, 0, 0, 0, 0, 16], parts: [8192] };
@@ -201,17 +210,24 @@ const PREPARE_MOST: Duration = Duration::from_secs(40);
 /// at `most` of them. What is passed on by a folder does not reach a file that
 /// takes nothing from it, or that has an entry of its own allowing someone, so
 /// each is looked at. A link is closed at what it leads to, by the first one.
+/// A file in it whose list the account may not change is left as it is: its
+/// folder is closed all the same.
 fn close_one(place: &Path, rights: u32, most: usize) -> Result<()> {
     let (until, mut left) = (Instant::now() + PREPARE_MOST, most);
     let mut waiting = VecDeque::from([place.to_path_buf()]);
     while let Some(at) = waiting.pop_front() {
         let folder = at.is_dir();
-        let Some(h) = open(&at, READ_CONTROL | WRITE_DAC, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE)? else { continue };
-        unsafe { refuse(h.0, SE_FILE_OBJECT, rights, if folder { 3 } else { 0 }) }?;
+        let closed = open(&at, READ_CONTROL | WRITE_DAC, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE).and_then(|h| match h {
+            Some(h) => unsafe { refuse(h.0, SE_FILE_OBJECT, rights, if folder { 3 } else { 0 }) },
+            None => Ok(()),
+        });
+        if at == place {
+            closed?;
+        }
         if !folder || left == 0 || Instant::now() > until {
             continue;
         }
-        for e in std::fs::read_dir(&at)?.flatten() {
+        for e in std::fs::read_dir(&at).into_iter().flatten().flatten() {
             if left == 0 {
                 break;
             }
@@ -262,6 +278,17 @@ unsafe fn about(token: HANDLE, what: i32) -> Result<Vec<u64>> {
     Ok(held)
 }
 
+/// A group of this computer's by its name, if there is one.
+fn local_group(name: &str) -> Option<Vec<u64>> {
+    let mut full = std::env::var_os("COMPUTERNAME")?;
+    full.push("\\");
+    full.push(name);
+    let (mut sid, mut domain, mut kind) = (vec![0u64; 9], [0u16; 256], 0);
+    let (mut size, mut length) = ((sid.len() * 8) as u32, domain.len() as u32);
+    let found = unsafe { LookupAccountNameW(null(), wide(&full).as_ptr(), sid.as_mut_ptr().cast(), &mut size, domain.as_mut_ptr(), &mut length, &mut kind) };
+    (found != 0).then_some(sid)
+}
+
 /// The account's own access, asked a second time for the mark (see the top).
 unsafe fn restricted() -> Result<Open> {
     let mut mine: HANDLE = null_mut();
@@ -272,12 +299,15 @@ unsafe fn restricted() -> Result<Open> {
     let groups = about(mine.0, TokenGroups)?;
     let groups = &*(groups.as_ptr() as *const TOKEN_GROUPS);
     let groups = std::slice::from_raw_parts(groups.Groups.as_ptr(), groups.GroupCount as usize);
+    // Being one of these no longer lets it do anything.
+    let docker = local_group("docker-users");
+    let not: Vec<PSID> = [psid(&ADMINISTRATORS), psid(&INTERACTIVE)].into_iter().chain(docker.as_ref().map(|d| d.as_ptr() as PSID)).collect();
     // 0x10: only ever counts against it. 0x20: how trusted it is, not who it is.
     let mut also: Vec<SID_AND_ATTRIBUTES> = [user, psid(&MARK)].iter().map(|s| SID_AND_ATTRIBUTES { Sid: *s, Attributes: 0 }).collect();
-    also.extend(groups.iter().filter(|g| g.Attributes & 0x30 == 0 && EqualSid(g.Sid, psid(&ADMINISTRATORS)) == 0).map(|g| SID_AND_ATTRIBUTES { Sid: g.Sid, Attributes: 0 }));
-    let not = [SID_AND_ATTRIBUTES { Sid: psid(&ADMINISTRATORS), Attributes: 0 }];
+    also.extend(groups.iter().filter(|g| g.Attributes & 0x30 == 0 && not.iter().all(|n| EqualSid(g.Sid, *n) == 0)).map(|g| SID_AND_ATTRIBUTES { Sid: g.Sid, Attributes: 0 }));
+    let not: Vec<SID_AND_ATTRIBUTES> = not.iter().map(|n| SID_AND_ATTRIBUTES { Sid: *n, Attributes: 0 }).collect();
     let mut new: HANDLE = null_mut();
-    ok(CreateRestrictedToken(mine.0, DISABLE_MAX_PRIVILEGE | LUA_TOKEN, 1, not.as_ptr(), 0, null(), also.len() as u32, also.as_ptr(), &mut new))?;
+    ok(CreateRestrictedToken(mine.0, DISABLE_MAX_PRIVILEGE | LUA_TOKEN, not.len() as u32, not.as_ptr(), 0, null(), also.len() as u32, also.as_ptr(), &mut new))?;
     let new = Open(new);
     let owner = TOKEN_OWNER { Owner: user };
     ok(SetTokenInformation(new.0, TokenOwner, (&owner as *const TOKEN_OWNER).cast(), size_of::<TOKEN_OWNER>() as u32))?;
@@ -392,5 +422,7 @@ pub fn mode(places: impl FnOnce() -> Places) -> Option<i32> {
 pub fn command(app: &Path, program: &str) -> Command {
     let mut c = Command::new(app);
     c.arg(STAGE_ONE).arg(program);
+    // git's own secure connections, in place of Windows' (see the top).
+    c.env("GIT_CONFIG_COUNT", "1").env("GIT_CONFIG_KEY_0", "http.sslBackend").env("GIT_CONFIG_VALUE_0", "openssl");
     c
 }
