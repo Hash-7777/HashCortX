@@ -26,8 +26,6 @@
 (function () {
   'use strict';
 
-  /** A system needs this many parts to be worth opening; the gate asks for it. */
-  const MIN_PARTS = 5;
 
   /**
    * Currencies offered, by the code every price is formatted with. Common
@@ -182,16 +180,6 @@
     };
   }
 
-  /** What stops the form being built as it stands, in words; empty when nothing does. */
-  function problemsOf(setup) {
-    const out = [];
-    if (!clean(setup && setup.does)) out.push('Say what the business does.');
-    const on = ((setup && setup.parts) || []).filter((p) => p && p.on);
-    if (on.length < MIN_PARTS) out.push(`Choose at least ${MIN_PARTS} things to keep track of — a system needs that many parts to work with (${on.length} chosen).`);
-    if (setup && setup.currency && !currencyCode(setup.currency)) out.push('The currency must be a three-letter code, such as USD or EGP.');
-    return out;
-  }
-
   /** A plain account of the form, for the model and for the build. */
   function summaryOf(setup) {
     const s = setup || {};
@@ -268,8 +256,8 @@
   const CURRENCY_MARK = /\((?:[A-Z]{3}|\$|€|£|¥)\)(?=\s*$)/;
 
   window.HCSystemsSetup = {
-    MIN_PARTS, CURRENCIES, EXTRAS,
+    CURRENCIES, EXTRAS,
     nameIn, placeIn, currencyForPlace, currencyCode, partsFor, fieldsFor,
-    suggest, problemsOf, summaryOf, describe, buildOptions, applyTo, CURRENCY_MARK,
+    suggest, summaryOf, describe, buildOptions, applyTo, CURRENCY_MARK,
   };
 })();

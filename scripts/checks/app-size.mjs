@@ -265,7 +265,8 @@ const LINE_BUDGET = {
   // 6315, up four: AI/ML API, one key for the models of many labs. Its key
   // box, its row in the key test, its menu group; the table that names every
   // provider's key carries the rest.
-  'js/app.js': 6315,
+  // 6310, down 5: names nothing used are gone.
+  'js/app.js': 6310,
   // 4246, up from 4220. The repair pass can now fail over to another model
   // instead of the run abandoning a parsed spec and generating a fresh one from
   // nothing, and it states which validation issues it is repairing. Both are in
@@ -419,7 +420,8 @@ const LINE_BUDGET = {
   // 3260, up six. A change to a system itself, its tax rate or its design,
   // asks for the day's backup file too; the asking is one function both
   // saves share.
-  'modes/systems/mode.js': 3260,
+  // 3259, down 1: names nothing used are gone.
+  'modes/systems/mode.js': 3259,
   // 3820, up from 3756. The trace drawer could be read and never taken: no
   // selection, no copy, no file. Most of these lines are the two handlers and
   // the single reader that turns the entries into text for both. The rest is
@@ -609,7 +611,8 @@ const LINE_BUDGET = {
   // 3726, up 17: where the graphics chip does not draw, or is lost and does not
   // come back, the view is drawn without it. The drawing is js/forge/flat.js;
   // here is the start, the wait and the one line that says so.
-  'modes/forge/mode.js': 3726,
+  // 3719, down 7: names nothing used are gone.
+  'modes/forge/mode.js': 3719,
   // 2928, down from 2980. Whether a swarm's wiring contains a loop, how to
   // open one that does, and where each agent is drawn all moved to
   // src/js/swarm/graph.js. A loop there is not a wrong answer — it is a run
@@ -723,7 +726,8 @@ const LINE_BUDGET = {
   // 2463, down three: dragging an agent is listened to once in mount, in
   // place of a page-wide listener for each agent at each redraw, and the
   // canvas reads its wheel through js/wheel.js.
-  'modes/agent-maker/mode.js': 2463,
+  // 2461, down 2: names nothing used are gone.
+  'modes/agent-maker/mode.js': 2461,
   // 2582, down from 2705. Reading money and adding it up moved to
   // src/js/finance/amounts.js. Asking it what it made of a figure found that a
   // debit written the way every ledger writes one — in brackets — was being
@@ -736,7 +740,8 @@ const LINE_BUDGET = {
   // not sent to it. The deciding is js/finance/connected.js; this is the wiring.
   // 2361, up four: a request sent while one is under way waits in the queue
   // and is sent when it ends (js/queue.js).
-  'modes/finance/mode.js': 2360,
+  // 2358, down 2: names nothing used are gone.
+  'modes/finance/mode.js': 2358,
   // 2692, down from 2715 — the first time this file has moved. Deciding which
   // model to try when one will not answer went to src/js/chat/failover.js.
   //
@@ -900,7 +905,8 @@ const LINE_BUDGET = {
   // what it shows, its finishing checks and what it hands the loop.
   // 2141, down 2: Regenerate's own run went to js/code/rewind.js, which
   // rewinds to the request before the reply; the mode keeps how to run it.
-  'modes/code/mode.js': 2141,
+  // 2140, down 1: names nothing used are gone.
+  'modes/code/mode.js': 2140,
 };
 
 console.log('\nFile sizes go down, never up:');

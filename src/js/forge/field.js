@@ -130,6 +130,10 @@
    * so a model spent most of its time allocating the same array of profile
    * points over and over. Everything that does not depend on the point is done
    * here, once, and what is left is arithmetic.
+   *
+   * The distance is exact for every shape. A supplied mesh is answered from its
+   * own triangles (src/js/forge/meshfield.js), or from its box when it is too
+   * large to be worth a grid or holds nothing usable, and says which.
    */
   function compileShape(part) {
     const p = part.params || {};
@@ -223,19 +227,6 @@
       const outside = Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0));
       return Math.min(Math.max(qx, Math.max(qy, qz)), 0) + outside;
     };
-  }
-
-  /**
-   * How far a point in a part's own space is from that part's surface.
-   *
-   * Exact for every shape. A supplied mesh is answered from its own triangles
-   * through src/js/forge/meshfield.js — it used to be answered with the box it
-   * occupied, so importing a model and fusing it turned it into a crate. It
-   * still falls back to the box when the mesh is too large to be worth a grid
-   * or holds nothing usable, and says which of those happened.
-   */
-  function localDistance(part, x, y, z) {
-    return compileShape(part)(x, y, z);
   }
 
   /** Two distances that must both be satisfied, joined the way a box is. */
@@ -461,7 +452,6 @@
   window.HCForgeField = {
     OPS,
     polygonDistance,
-    localDistance,
     buildField,
     softMin,
   };

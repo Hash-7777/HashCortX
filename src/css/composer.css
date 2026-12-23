@@ -56,32 +56,8 @@
   }
 
   /* ================= Router chip (auto-backend picker) ================= */
-  .router-chip {
-    display: inline-flex; align-items: center; gap: 6px;
-    height: 22px; padding: 0 9px;
-    border-radius: 999px;
-    background: rgba(20,22,30,0.6);
-    border: 1px solid rgba(34,211,238,0.22);
-    color: var(--text-dim);
-    font: 500 10.5px/1 'Inter', system-ui, sans-serif;
-    letter-spacing: 0.04em;
-    cursor: pointer;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    transition: border-color .15s, background .15s, color .15s, transform .1s;
-    user-select: none;
-  }
-  .router-chip:hover {
-    border-color: rgba(34,211,238,0.45);
-    color: var(--text);
-    background: rgba(20,22,30,0.78);
-  }
-  .router-chip:active { transform: scale(0.97); }
-  .router-chip.cloud { border-color: rgba(120,180,250,0.4); color: #a8c8f0; }
-  .router-chip.cloud:hover { border-color: rgba(120,180,250,0.7); }
-  .router-chip.search { border-color: rgba(160,220,140,0.4); color: #b4dba0; }
-  .router-chip.search:hover { border-color: rgba(160,220,140,0.7); }
-  .router-chip.locked { border-color: rgba(160,220,140,0.5); color: #80a8c8; }
+
+
   @keyframes routerIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
   .compare-bar {

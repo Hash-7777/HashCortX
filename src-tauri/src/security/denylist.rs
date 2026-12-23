@@ -295,6 +295,7 @@ pub const BLOCKED_WINDOWS_COMMANDS: &[&str] = &[
     "bitsadmin /create",
     "schtasks /create",
     "schtasks /change",
+    "schtasks /delete",
     // .NET's own way to delete a folder or file, which no spelling of the
     // commands above reaches.
     "]::delete(",
@@ -949,6 +950,7 @@ mod tests {
             // Starting a command that keeps running on its own.
             r"schtasks /create /tn x /tr C:\x.exe /sc onlogon",
             r"schtasks /change /tn x /disable",
+            r"schtasks /delete /tn x /f",
         ];
         for command in refused {
             assert!(is_command_denied(command), "should be refused: {command}");

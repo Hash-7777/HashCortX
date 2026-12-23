@@ -137,16 +137,5 @@
     return out;
   }
 
-  /**
-   * Escape sequences removed altogether, for anywhere that wants plain text.
-   *
-   * Covers the cursor moves and screen clears as well as the colours, since
-   * none of them mean anything outside a terminal.
-   */
-  function stripAnsi(text) {
-    if (text == null) return text;
-    return String(text).replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').replace(/\x1b\][^\x07\x1b]*(\x07|\x1b\\)/g, '');
-  }
-
-  window.HCCodeAnsi = { ansiToHtml, stripAnsi, esc };
+  window.HCCodeAnsi = { ansiToHtml, esc };
 })();

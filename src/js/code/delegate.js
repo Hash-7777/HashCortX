@@ -47,8 +47,6 @@
   const READING = ['read_file', 'list_dir', 'grep_code', 'fuzzy_find', 'uses_of'];
   const CHANGING = ['write_file', 'patch_file', 'delete_file', 'move_file'];
   const KIND_TOOLS = { explore: READING, do: [...READING, ...CHANGING, 'shell_run'] };
-  /** The arguments that may be left out. */
-  const OPTIONAL = ['files'];
 
   const TOOL = {
     name: 'delegate',
@@ -171,7 +169,6 @@ How to work:
   const LABEL = /^\s*(found|places|changed|ran|not checked|dead ends)\s*:\s*(.*)$/i;
   const KEY = { found: 'found', places: 'places', changed: 'changed', ran: 'ran', 'not checked': 'notChecked', 'dead ends': 'deadEnds' };
   const MARK = /^\s*(?:[-*•·]|\d{1,2}[.)])\s*/;
-  const SEP = /\s*(?:—|–|--|\s-\s|:)\s*/;
 
   function placeOf(line) {
     const m = /^`?([^\s:`]+\.[\w]+|[^\s:`]+\/)`?(?::(\d+)(?:\s*-\s*(\d+))?)?`?\s*(?:—|–|--|-|:)\s*(.+)$/.exec(line);
@@ -353,5 +350,5 @@ How to work:
     return (fn) => { const job = tail.then(() => fn()); tail = job.catch(() => {}); return job; };
   }
 
-  window.HCCodeDelegate = { SWITCH_KEY, switchedOn, switchOn, KINDS, AT_ONCE, STEPS, MINUTES, REPORT_MOST, CALLS_A_TURN, KIND_TOOLS, OPTIONAL, TOOL, askedFor, offered, notOffered, problem, toolsFor, reportForm, briefMessages, read, checked, handBack, run, oneAtATime };
+  window.HCCodeDelegate = { SWITCH_KEY, switchedOn, switchOn, KINDS, AT_ONCE, STEPS, MINUTES, REPORT_MOST, CALLS_A_TURN, KIND_TOOLS, TOOL, askedFor, offered, notOffered, problem, toolsFor, reportForm, briefMessages, read, checked, handBack, run, oneAtATime };
 })();

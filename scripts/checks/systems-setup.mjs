@@ -92,17 +92,6 @@ console.log('\nWhat to keep track of is a real choice:');
   ok('and a task list is a board with stages', S.EXTRAS.find((x) => x.entity === 'tasks').screen === 'kanban');
 }
 
-console.log('\nThe form cannot be built into something unusable:');
-{
-  const s = S.suggest('book store called hashbooks in cairo', D);
-  ok('as read, nothing stops it', S.problemsOf(s).length === 0);
-  s.parts.slice(0, 3).forEach((p) => { p.on = false; });
-  ok(`fewer than ${S.MIN_PARTS} parts is refused, and says why`, S.problemsOf(s).some((m) => /at least 5/.test(m) && /3 chosen/.test(m)));
-  ok('and that number is the one the gate itself asks for', /modules\.length < 5/.test(read('src', 'js', 'systems', 'spec.js')) && S.MIN_PARTS === 5);
-  ok('an empty description is refused', S.problemsOf({ does: '  ', parts: S.partsFor('retail', D) }).length > 0);
-  ok('a currency that is not a code is refused', S.problemsOf({ does: 'x', currency: 'dollars', parts: S.partsFor('retail', D) }).some((m) => /three-letter/.test(m)));
-}
-
 console.log('\nEvery answer reaches what is built:');
 {
   const s = S.suggest('book store called hashbooks in cairo', D);

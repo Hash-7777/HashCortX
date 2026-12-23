@@ -227,6 +227,29 @@ console.log('\nTax:');
   ok('the setting in words', K.taxWords(shop(0.14, true)) === 'Tax at 14%, included in the prices.' && K.taxWords(shop()) === 'No tax is added to sales.');
 }
 
+console.log('\nTwo of one name, and a new name:');
+{
+  const spec = shop();
+  const save = (was, now) => K.settle(spec, was, now, { today: TODAY });
+  const first = save(null, { products: [{ id: 'a', name: 'T-shirt', sku: 'RED', stock: 5, cost: 3, price: 10 }, { id: 'b', name: 'T-shirt', sku: 'BLUE', stock: 7, cost: 4, price: 12 }, { id: 'c', name: 't-shirt ', stock: 2, price: 9 }] });
+  const p = (r, id) => by(r.data.products, 'id', id);
+  ok('each keeps its own stock and cost', p(first, 'a').stock === 5 && p(first, 'a').cost === 3 && p(first, 'b').stock === 7 && p(first, 'b').cost === 4 && p(first, 'c').stock === 2, JSON.stringify(first.data.products));
+  ok('...named with its SKU, or with a number, and that is said', p(first, 'a').name === 'T-shirt' && p(first, 'b').name === 'T-shirt (BLUE)' && p(first, 'c').name === 't-shirt (2)' && first.notes.length === 2 && /already a product called T-shirt, so this one is now T-shirt \(BLUE\)/.test(first.notes[0]), first.notes.join(' | '));
+  ok('settling again changes nothing and says nothing', JSON.stringify(save(first.data, first.data)) === JSON.stringify({ ...plain(first), notes: [] }));
+
+  const sold = save(first.data, { ...plain(first.data), sales: [{ id: 's', customer: 'Sam', status: 'Completed' }], customers: [{ id: 'k', name: 'Sam' }], sale_lines: [{ id: 'l', sale: 'S-000001', product: 'T-shirt (BLUE)', qty: 1 }] });
+  const change = (fn) => { const d = plain(sold.data); fn(d); return save(sold.data, d); };
+  const renamed = change((d) => { by(d.products, 'id', 'b').name = 'Vest'; by(d.customers, 'id', 'k').name = 'Samira'; by(d.sales, 'id', 's').number = 'A-7'; });
+  ok('a new name takes its sales, its opening stock and its customer\'s account with it', p(renamed, 'b').stock === 6 && p(renamed, 'b').cost === 4 && renamed.data.sale_lines[0].product === 'Vest' && renamed.data.sale_lines[0].sale === 'A-7' && renamed.data.sales[0].customer === 'Samira' && renamed.data.sales[0].total === 12, JSON.stringify(renamed.data.sale_lines));
+  const onto = change((d) => { by(d.products, 'id', 'b').name = 'T-shirt'; });
+  ok('a new name another one has does not mix the two', p(onto, 'a').stock === 5 && p(onto, 'b').stock === 6 && p(onto, 'a').name === 'T-shirt' && p(onto, 'b').name !== 'T-shirt', JSON.stringify(onto.data.products));
+  const swapped = change((d) => { by(d.products, 'id', 'a').name = 'T-shirt (BLUE)'; by(d.products, 'id', 'b').name = 'T-shirt'; });
+  ok('two that trade names keep their own', p(swapped, 'a').stock === 5 && p(swapped, 'b').stock === 6 && p(swapped, 'a').name === 'T-shirt (BLUE)', JSON.stringify(swapped.data.products));
+  const late = change((d) => { d.products.unshift({ id: 'n', name: 'T-shirt', stock: 1 }); });
+  ok('a later one never takes over what an earlier one sold', p(late, 'a').stock === 5 && p(late, 'n').stock === 1 && p(late, 'n').name === 'T-shirt (3)', JSON.stringify(late.data.products));
+  ok('the form leaves a shop\'s links to it', K.follows(spec, 'products') && !K.follows(spec, 'expenses') && !K.follows({}, 'products') && /HCSystemsCommerce\?\.follows\(spec, activeEntityId\) \? 0 : REL\(\)\.renameLinks/.test(src('modes', 'systems', 'mode.js')));
+}
+
 console.log('\nWhat is worked out, and what is anyone\'s:');
 {
   const w = K.workedFields(shop());

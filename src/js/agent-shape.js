@@ -107,11 +107,6 @@
     });
   }
 
-  /** Drop images and keep only the text, for a provider that cannot see. */
-  function toTextOnly(messages) {
-    return (messages || []).map((m) => ({ role: m.role, content: m.content || '' }));
-  }
-
   /**
    * The tool names an agent's selections actually map to.
    *
@@ -860,7 +855,6 @@
     toOpenAIVision,
     pictureNote,
     withPictures,
-    toTextOnly,
     agentToolNames,
     buildOpenAITools,
     buildGeminiTools,

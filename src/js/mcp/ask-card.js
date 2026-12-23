@@ -32,7 +32,9 @@
   "use strict";
 
   /** Words a field is named with when it asks for something that must never go in a form. */
-  const SECRET = /\b(?:pass ?words?|passcodes?|passphrases?|pins?|keys?|secret|tokens?|credentials?|card ?numbers?|cvv|cvc|security ?codes?|iban|routing)\b|password|accesstoken/i;
+  const SECRET = /\b(?:pass ?words?|passwd|pwd|passcodes?|passphrases?|pins?|keys?|secrets?|tokens?|credentials?|card ?numbers?|cvv|cvc|(?:security|verification|one ?time|2fa|mfa) ?(?:pass)?(?:codes?|words?)|otp|iban|routing)\b|password|accesstoken|apikey/i;
+  /** A field's name as words: "api_key" and "apiKey" are both "api key". */
+  const wordsOf = (name) => String(name).replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_\-.:/]+/g, " ");
   const MAX_FIELDS = 20;
 
   /** Where the conversation is, for the mode on screen; null when there is none. */
@@ -55,7 +57,7 @@
     for (const [key, p] of Object.entries(props).slice(0, MAX_FIELDS)) {
       if (!p || typeof p !== "object") continue;
       const label = String(p.title || key).slice(0, 120);
-      if (SECRET.test(`${key} ${label} ${p.description || ""}`)) return { problem: `The system asked for "${label}" in a form. A password, key, token or card number is never typed into a form; it is asked for on the system's own page.` };
+      if (SECRET.test(wordsOf(`${key} ${label} ${p.description || ""}`))) return { problem: `The system asked for "${label}" in a form. A password, key, token or card number is never typed into a form; it is asked for on the system's own page.` };
       const options = Array.isArray(p.enum) ? p.enum.map((v) => ({ value: v, title: String(v) }))
         : Array.isArray(p.oneOf) ? p.oneOf.filter((o) => o && "const" in o).map((o) => ({ value: o.const, title: String(o.title || o.const) }))
         : null;

@@ -375,6 +375,19 @@ pub fn clean_result(r: &Value) -> Value {
     Value::Object(out)
 }
 
+/// What a page held is passed on only when the page is on a site whose pages
+/// may be read: a listed site can send a tab on to one that is not.
+pub fn only_listed(mut result: Value, sites: &[Site]) -> Value {
+    let listed = result["url"].as_str().is_some_and(|u| sites::allowed(u, Need::Read, sites).is_ok());
+    if let Some(o) = result.as_object_mut().filter(|_| !listed) {
+        if ["text", "controls", "title"].iter().filter(|k| o.remove(**k).is_some()).count() > 0 {
+            o.insert("ok".into(), json!(false));
+            o.insert("error".into(), json!("The page is on a site that is not on the list, so what it holds was left out."));
+        }
+    }
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -437,6 +450,18 @@ mod tests {
         assert!(r["text"].as_str().unwrap().contains("Scroll down"));
         assert_eq!(r["controls"].as_array().unwrap().len(), 1);
         assert_eq!(clean_result(&json!({ "stopped": "sign-in" }))["stopped"], "sign-in");
+    }
+
+    #[test]
+    fn a_page_on_a_site_not_listed_is_not_passed_on() {
+        let page = |url: &str| json!({ "ok": true, "tab": 1, "url": url, "title": "T", "text": "words", "controls": [] });
+        assert_eq!(only_listed(page("https://shop.example/a"), &list()), page("https://shop.example/a"));
+        for url in ["https://other.example/", "http://shop.example.other.example/", "about:blank", ""] {
+            let r = only_listed(page(url), &list());
+            assert!(r["ok"] == false && r["error"].is_string() && ["text", "title", "controls"].iter().all(|k| r.get(*k).is_none()), "{url}: {r}");
+        }
+        let plain = json!({ "ok": true, "tabs": [] });
+        assert_eq!(only_listed(plain.clone(), &list()), plain);
     }
 
     #[test]

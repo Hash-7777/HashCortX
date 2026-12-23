@@ -93,9 +93,6 @@
   // written here any more when the app is running as an app.
   const PROJECT_STORE_KEY = "hashui_forge_projects";
   const MAX_SAVED_PROJECTS = 40;
-  // Only used if src/js/model-plan.js has not loaded, which would mean the whole
-  // deterministic stage is missing. It is the same list that module holds.
-  const SHAPE_NAMES = window.HCForgePlanNormalize.SHAPE_NAMES;
   const FORGE_PROVIDER_COOLDOWNS = new Map();
   let forgeProjects = [];
   // False once a read has failed, so a save cannot write an empty list over a
@@ -2862,10 +2859,6 @@ ${JSON.stringify({ name: activePlan?.name, sizeMm: activePlan?.sizeMm, nodes: re
    */
   function normalizePlan(plan) {
     return window.HCForgePlanNormalize.normalizePlan(plan);
-  }
-
-  function mirrorAxis(value) {
-    return window.HCForgePlanNormalize.mirrorAxis(value);
   }
 
 

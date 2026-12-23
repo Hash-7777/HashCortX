@@ -152,7 +152,7 @@ Build a team on a canvas, start from a template, or describe the task and have o
 
 - **You approve what matters**, and every decision is written to `~/.hashcortx/audit.log`.
 - **A blocklist compiled into Rust** refuses keys, credentials and system folders, as files or inside commands.
-- **On macOS, and on Linux with bubblewrap installed, agent commands run in a sandbox**, kept out of your keys, keychains, shell start-up files and the app's own data.
+- **On macOS, and on Linux with bubblewrap installed, agent commands run in a sandbox**, kept out of your keys, keychains, shell start-up files and the app's own data. **Windows has a weaker one**, which keeps ordinary commands out of the same places.
 - **A task on a local model stays local**, and cloud requests are capped at 30 a minute and 6 at once.
 - **What it is not:** keys are stored unencrypted, protected by your user account, and the build is not code-signed.
 
@@ -203,8 +203,8 @@ cargo test --manifest-path src-tauri/Cargo.toml --no-default-features     # and 
 Before a pull request, run what CI runs: every source check on Linux, the ones that could depend on the system (`npm run check:windows`) on Windows too, and the Rust tests on all three:
 
 ```bash
-npm run check                                     # 14,318 source checks, several at a time
-cargo test --manifest-path src-tauri/Cargo.toml   # 414 Rust tests
+npm run check                                     # 14,324 source checks, several at a time
+cargo test --manifest-path src-tauri/Cargo.toml   # 417 Rust tests
 ```
 
 Tauri v2 · Rust · vanilla JavaScript with no bundler, served as written.

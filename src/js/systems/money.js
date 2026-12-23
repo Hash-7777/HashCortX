@@ -59,36 +59,6 @@
   }
 
   /**
-   * The months up to and including this one, oldest first.
-   *
-   * `today` is passed in so a check can ask about a month that is not the one
-   * it happens to be run in — a function that consults the clock answers
-   * differently in December than in January, and a check that only passes in
-   * one of them is worse than none.
-   *
-   * Built from the calendar rather than by subtracting days, so a month is a
-   * month whatever its length and whatever daylight saving did.
-   */
-  function recentMonths(count = 12, today = new Date()) {
-    const out = [];
-    // A count that is not a positive number means none was given, whether it
-    // arrived as zero, as minus five or as a word. Treating minus five as one
-    // month and zero as twelve is two answers to one situation.
-    const asked = Math.trunc(Number(count));
-    const n = Math.min(240, Number.isFinite(asked) && asked > 0 ? asked : 12);
-    const start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - n + 1, 1));
-    for (let i = 0; i < n; i++) {
-      const y = start.getUTCFullYear();
-      const m = String(start.getUTCMonth() + 1).padStart(2, "0");
-      // The fifteenth: a date inside every month whatever its length, so a
-      // month's marker never lands in the one before or after it.
-      out.push({ key: `${y}-${m}`, date: `${y}-${m}-15` });
-      start.setUTCMonth(start.getUTCMonth() + 1);
-    }
-    return out;
-  }
-
-  /**
    * An identifier no other module in the system is already using.
    *
    * Takes the identifiers rather than the whole system, so what it needs is
@@ -123,5 +93,5 @@
     return /egp|egypt|cairo/i.test(said) ? 'EGP' : /eur|euro/i.test(said) ? 'EUR' : 'USD';
   }
 
-  window.HCSystemsMoney = { seededRand, roundMoney, addDays, recentMonths, uniqueModuleId, currencyFor };
+  window.HCSystemsMoney = { seededRand, roundMoney, addDays, uniqueModuleId, currencyFor };
 })();

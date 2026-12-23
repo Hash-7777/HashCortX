@@ -66,6 +66,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   no network, and in Auto the project's own tests run without asking, with
   the network closed. Without bubblewrap the question for a command says so,
   and what to install.
+- **A sandbox around HashGentic's commands on Windows.** With nothing to
+  install, every command the agent runs is kept out of your keys, browser
+  data, shell start-up files and the app's own data, and cannot add a program
+  that starts by itself. What it leaves running ends with it. It holds less
+  than the ones on macOS and Linux: a program made to get out of it could, so
+  every command still asks as before, and the question says so. The network
+  stays open in it. A tool that uses Windows' own secure connections, such as
+  cargo or .NET, cannot download from inside it, and a project on a network
+  drive is out of its reach: the app then asks you about that one command
+  outside the sandbox, each time. The security page lists its limits.
 - **HashGentic's commands are kept away from terminals held open by tmux**, on
   macOS and Linux.
 - **AI/ML API, a cloud provider with one key for the models of many labs.**
@@ -160,7 +170,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   for the difference, so the moves always add up to the shelf. Selling
   more than is in stock is kept and said once. Worked-out fields are shown
   read-only, saying what they come from, and a design change cannot remove
-  the tables or fields the stock is worked out from.
+  the tables or fields the stock is worked out from. Two products of one
+  name are told apart, by SKU or by a number, and one that is renamed keeps
+  its sales and stock.
 
 - **Every change to an ERP's records is kept, and can be put back.**
   Changes, in the ERP's bar, lists each record added, changed or deleted,
@@ -224,6 +236,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **The app always appears after the opening screen.** On a slow computer the
   window could stay empty, with only the bar at the top, until HashCortX was
   started again. This could happen on macOS, Windows and Linux.
+- **HashGentic can push to a code host on Windows**, and on Linux without
+  bubblewrap. It stopped before asking, because the look it takes at what
+  goes out wanted a sandbox those did not have.
 - **3D Forge works on a computer whose graphics cannot draw 3D**, such as a
   virtual machine, a remote desktop or one whose graphics driver has stopped.
   It refused to open, or opened on an empty view. The app now draws the view

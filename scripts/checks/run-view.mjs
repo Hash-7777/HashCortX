@@ -46,7 +46,7 @@ ok('a second look is Reviewing', V.phaseOf('REVIEW', 'looks right', true) === 'r
 ok('a check-in from the app is a row of its own in the phase it happened in, never a phase', V.phaseOf('CHECK', 'Sent back to prove it', true) === null);
 ok('a step that belongs to no phase, a plan or a lesson, stays in the phase it is in', V.phaseOf('PLAN', '3 steps', true) === null && V.phaseOf('LESSON', 'x', true) === null && V.phaseOf('', '', false) === null);
 ok('the same step always gets the same phase', V.phaseOf('SHELL', 'npm test', true) === V.phaseOf('SHELL', 'npm test', true));
-ok('...the phases, in the order a run goes through them, each with a name and a drawn mark', json(V.PHASES) === '["finding","reading","changing","checking","reviewing"]' && V.PHASES.every((p) => V.NAMES[p] && /<path|<circle/.test(V.ICONS[p])));
+ok('...the phases, in the order a run goes through them, each with a name and a drawn mark', json(Object.keys(V.NAMES)) === '["finding","reading","changing","checking","reviewing"]' && Object.keys(V.NAMES).every((p) => V.NAMES[p] && /<path|<circle/.test(V.ICONS[p])));
 
 console.log('\nThe one line a phase folds to:');
 const steps = (verb, objs, failed = []) => objs.map((o, i) => ({ verb, object: o, failed: failed.includes(i) }));

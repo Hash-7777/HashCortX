@@ -105,7 +105,6 @@ const SystemMaker = (() => {
   // for every screen, in src/js/systems/view.js.
   const VIEW = () => window.HCSystemsView;
   let viewCurrency = "USD";
-  const addDays = (iso, days) => MONEY().addDays(iso, days);
   const uniqueModuleId = (spec, raw) =>
     MONEY().uniqueModuleId((spec?.modules || []).map((m) => m.id), raw, slug);
   const structuredCloneSafe = (obj) => SPEC().cloneSafe(obj);
@@ -2404,7 +2403,7 @@ Repair requirements:
       const rec = { ...data[activeEntityId][idx] };
       inputs.forEach(inp => { rec[inp.dataset.sysField] = read(inp); });
       data[activeEntityId][idx] = REL().computeRecord(rec, entity).record;
-      const renamed = REL().renameLinks(data, spec.entities, activeEntityId, before, recordLabel(rec, entity));
+      const renamed = window.HCSystemsCommerce?.follows(spec, activeEntityId) ? 0 : REL().renameLinks(data, spec.entities, activeEntityId, before, recordLabel(rec, entity));
       trace(`Saved ${recordLabel(rec, entity)}${renamed ? ` · ${renamed} link${renamed === 1 ? "" : "s"} to it renamed` : ""}`, "ok");
     }
     saveRuntimeData(spec, data);

@@ -20,7 +20,7 @@ const sandbox = { window: {}, console };
 vm.createContext(sandbox);
 vm.runInContext(readFileSync(join(here, '..', '..', 'src', 'js', 'code', 'ansi.js'), 'utf8'),
   sandbox, { filename: 'ansi.js' });
-const { ansiToHtml, stripAnsi } = sandbox.window.HCCodeAnsi;
+const { ansiToHtml } = sandbox.window.HCCodeAnsi;
 
 const E = '\x1b[';
 let pass = 0;
@@ -137,14 +137,6 @@ console.log('\nOrdinary text passes through unharmed:');
   ok('a number is rendered', ansiToHtml(42) === '42');
   ok('newlines survive', ansiToHtml('a\nb') === 'a\nb');
   ok('an unfinished escape is left as text', typeof ansiToHtml(E + '31') === 'string');
-}
-
-console.log('\nEscape sequences can be removed entirely:');
-{
-  ok('colour is removed', stripAnsi(E + '31m' + 'red' + E + '0m') === 'red');
-  ok('a cursor move is removed', stripAnsi(E + '2J' + E + 'H' + 'text') === 'text');
-  ok('plain text is untouched', stripAnsi('plain') === 'plain');
-  ok('null comes back as it was', stripAnsi(null) === null);
 }
 
 console.log(`\n${pass} passed, ${fail} failed  (src/js/code/ansi.js)`);

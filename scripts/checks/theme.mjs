@@ -198,8 +198,8 @@ const BUDGET = {
   'css/skills.css': 0,
   // 30, down from 46: the terminal look the chat took on in coding mode went.
   // HashGentic hides the chat whenever it is open, so none of it could be seen.
-  'css/modes.css': 30,
-  'css/main.css': 26,
+  'css/modes.css': 29,
+  'css/main.css': 17,
   // 0: a chat agent's thinking view is drawn on the shared tokens only.
   'css/chat-view.css': 0,
   // 0, down from 26: the HashGentic panel was redrawn on the shared tokens,
@@ -209,7 +209,7 @@ const BUDGET = {
   'modes/finance/mode.css': 27,
   'css/tabs.css': 15,
   'css/sidebar.css': 4,
-  'css/composer.css': 5,
+  'css/composer.css': 2,
   'css/base.css': 3,
   'modes/sandbox/mode.css': 2,
   'modes/forge/mode.css': 2,

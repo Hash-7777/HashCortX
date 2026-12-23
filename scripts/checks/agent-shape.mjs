@@ -62,10 +62,6 @@ console.log('\nImages reach the model, and text-only messages stay simple:');
   ]);
   ok('an agent run with a picture keeps its tool calls', run[1].tool_calls && run[1].tool_calls[0].id === 'c1');
   ok('... and each result stays tied to its call', run[2].role === 'tool' && run[2].tool_call_id === 'c1' && run[2].content === 'x');
-
-  const stripped = A.toTextOnly(msgs);
-  ok('the text-only form drops images entirely', stripped.every(m => typeof m.content === 'string'));
-  ok('and keeps the words', stripped[0].content === 'what is this?');
 }
 
 console.log('\nA tool selection expands to the tools it means:');

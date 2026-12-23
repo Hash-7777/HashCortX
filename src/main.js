@@ -475,7 +475,6 @@
 
     const screen = document.getElementById('intro-screen');
     const mainEl = document.getElementById('mainApp');
-    const stage  = document.getElementById('intro-stage');
 
     // At once, not on the next frame. The timer below is what shows the app, and
     // a slow computer can take longer than that timer to draw a frame: this then

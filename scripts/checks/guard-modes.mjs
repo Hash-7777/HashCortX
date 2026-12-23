@@ -189,6 +189,9 @@ console.log('\nAuto — a check asks where the network cannot be closed:');
   sandbox.HC.code.platform.os = 'windows';
   startRun('auto');
   await check('a check asks on Windows', () => shell('npm', ['test']), ASKED);
+  Object.assign(sandbox.HC.code.platform, { fenced: true, offline: false });
+  await check('...and there still, inside its sandbox, which leaves the network open', () => shell('npm', ['test']), ASKED);
+  delete sandbox.HC.code.platform.fenced; delete sandbox.HC.code.platform.offline;
   await check('a command that only reads still does not', () => shell('ls'), FREE);
   endRun();
   sandbox.HC.code.platform.os = 'linux';
@@ -299,7 +302,7 @@ console.log('\nEach guard is what stops its mistake (remove it and the mistake h
       'Auto goes on after the second try at a protected place', async (w) => !(await asked(w, 'ls', [], { before: async (g) => { await g.request('read', '/Users/x/.ssh/id_ed25519'); await g.request('read', '/Users/x/.aws/credentials'); } }))],
     ['a refusal by the native side counts too', 'noteBlocked() { if (_run) _run.blocked(); },', 'noteBlocked() {},',
       'Auto goes on after the native side has refused twice', async (w) => !(await asked(w, 'ls', [], { before: async (g) => { g.noteBlocked(); g.noteBlocked(); } }))],
-    ['a check is run unasked only where the network can be closed', 'const closable = fences();', 'const closable = true;',
+    ['a check is run unasked only where the network can be closed', 'const closable = closes();', 'const closable = true;',
       'a check runs unasked on Windows', async (w) => { w.sandbox.HC.code.platform.os = 'windows'; return !(await asked(w, 'npm', ['test'])); }],
     ['a check is marked to run with the network closed', "if (d.tier === 'check') _offline.add(target);", '',
       'a check is run with the network open', async (w) => {
@@ -377,10 +380,12 @@ console.log('\nWhere it is wired:');
   const hash = source('platform', 'tauri', 'hashgentic.js');
   const mode = source('modes', 'code', 'mode.js') + '\n' + source('js', 'agent-loop.js');   // HashGentic: the mode and its loop
   ok('a command is given to the guard as a program, its arguments and its folder, not only as a line', /request\('shell', shown, reason, \{ command, args, cwd, \.\.\.\(install \? \{ install: true, npm: install\.npm \} : \{\}\), \.\.\.\(destroys \? \{ destroys: true \} : \{\}\) \}\)/.test(hash));
-  ok('a command let through as a check runs with the network closed, in both ways a command runs', /offline,? onChunk: channel/.test(hash) && /cancelKey: HC\.code\.shellCancelKey, offline \}/.test(hash));
+  ok('a command let through as a check runs with the network closed, in both ways a command runs', /const line = \{ command, args, cwd, cancelKey: HC\.code\.shellCancelKey, offline, outside \};/.test(hash) && /'shell_run_stream', \{ \.\.\.line, onChunk: channel \}/.test(hash) && /'shell_run', line\)/.test(hash) && /runAllowed\(\{ command, args, cwd, offline \}, display\)/.test(hash));
   ok('the mode applies only while a run is going', /return _run \? _mode : 'edits'/.test(guardText));
   ok('Auto is judged only inside a run, and only for a command', /action === 'shell' && _run && _mode === 'auto' && detail && modes\(\)/.test(guardText));
-  ok('a network can be closed where the native side says the sandbox works', /const fences = \(\) => \{ const p = HC\.code\?\.platform \|\| \{\}; return typeof p\.fenced === 'boolean' \? p\.fenced : /.test(guardText) && /fenced: agent_sandbox::fences\(\)/.test(readFileSync(join(here, '..', '..', 'src-tauri', 'src', 'commands', 'shell.rs'), 'utf8')));
+  const shellRs = readFileSync(join(here, '..', '..', 'src-tauri', 'src', 'commands', 'shell.rs'), 'utf8'), fenceRs = readFileSync(join(here, '..', '..', 'src-tauri', 'src', 'security', 'agent_sandbox.rs'), 'utf8');
+  ok('whether a command is fenced in, and whether its network can be closed, are the native side\'s to say', /typeof p\.fenced === 'boolean' \? p\.fenced : /.test(guardText) && /typeof p\.offline === 'boolean' \? p\.offline : /.test(guardText) && /Fence \{ fenced: agent_sandbox::fences\(\), offline: agent_sandbox::closes_network\(\) \}/.test(shellRs) && /!cfg!\(windows\) && fences\(\)/.test(fenceRs));
+  ok('...asked apart from the system\'s name, so nothing waits while the sandbox is tried', /pub async fn shell_fence\(\)/.test(shellRs) && /HC\.invoke\('shell_fence'\)\.then\(\(f\) => Object\.assign\(info, f\)\)/.test(mode));
   ok('the run is begun and ended around every request, however it ends', /HC\.guard\?\.beginRun\?\.\(\{ model: /.test(mode) && /HC\.guard\?\.endRun\?\.\(\);\n\s+settleSteps\(contentEl\)/.test(mode));
   ok('the project\'s checks are handed over for the run', /HC\.guard\?\.setChecks\?\.\(sharedState\.projectChecks\?\.root === sharedState\.projectRoot \? sharedState\.projectChecks\.checks : null\)/.test(mode));
   ok('a refusal by the native side is counted', /\/safety list\|protected location\/\.test\(resultStr\)\) HC\.guard\?\.noteBlocked/.test(mode));

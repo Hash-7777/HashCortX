@@ -304,25 +304,29 @@
     if (/^git$/i.test(name)) return a.some((x) => NETWORK_GIT.test(x));
     return a.some((x) => /^https?:\/\//i.test(x)) || (/^(?:npm|pnpm|yarn|bun|pip3?|uv|cargo|go|gem)$/i.test(name) && a.some((x) => /^(?:install|i|add|update|upgrade|publish|download|get|fetch)$/.test(x)));
   }
-  /** Whether an agent's command runs in a system sandbox here, which can also close its network: as the native side reports it (shell_platform). */
+  /** Whether an agent's command runs in a system sandbox here: as the native side reports it (shell_fence). */
   const fences = () => { const p = HC.code?.platform || {}; return typeof p.fenced === 'boolean' ? p.fenced : /^mac/i.test(String(p.os || '')); };
-  /** Whether a command's question offers Allow once, no network: only for a command, only where the system can close it, never for an install. */
-  const offersOffline = (action, detail) => action === 'shell' && fences() && !!detail && !detail.install && !detail.commit && !detail.remote;
+  /** Whether the sandbox can also close a command's network: Windows' own cannot. */
+  const closes = () => { const p = HC.code?.platform || {}; return typeof p.offline === 'boolean' ? p.offline : fences() && !/^windows$/i.test(String(p.os || '')); };
+  /** Whether a command's question offers Allow once, no network: only for a command, only where the system can close it, never for an install or one asked about outside the sandbox. */
+  const offersOffline = (action, detail) => action === 'shell' && closes() && !!detail && !detail.install && !detail.commit && !detail.remote && !detail.outside;
 
   /**
    * Said in a command's question where the system cannot fence the command in.
-   * macOS runs an agent's command inside its sandbox, and Linux in bubblewrap
+   * macOS and Windows run an agent's command inside a sandbox, and Linux in bubblewrap
    * where that is installed and works (src-tauri/src/security/agent_sandbox.rs).
    * Elsewhere the command has the account's whole reach, held back only by the
    * commands and places the app refuses by name. A person deciding on a
    * command should know which of the two they are deciding on, and on Linux
-   * what would change it.
+   * what would change it. On Windows the sandbox holds less than on the other
+   * two (docs/SECURITY.md), so a command's question there says that as well.
    */
   const UNFENCED = 'This system cannot fence this command in. Once it runs, it can reach anything your account can, except what the app refuses by name.';
   const UNFENCED_LINUX = `${UNFENCED} To have commands fenced in here, install bubblewrap and open the app again.`;
-  const unfenced = () => { const os = String(HC.code?.platform?.os || '').toLowerCase(); return !os || fences() ? '' : os === 'linux' ? UNFENCED_LINUX : UNFENCED; };
+  const FENCED_WINDOWS = 'The sandbox here keeps it away from your keys, saved data and start-up files, but it is not a wall: a program made to get out of it could.';
+  const limits = () => { const os = String(HC.code?.platform?.os || '').toLowerCase(); return !os ? '' : fences() ? (os === 'windows' ? FENCED_WINDOWS : '') : os === 'linux' ? UNFENCED_LINUX : UNFENCED; };
 
-  function showDialog(action, target, reason, { once = false, noScripts = false, offline = false, quiet = false } = {}) {
+  function showDialog(action, target, reason, { once = false, noScripts = false, offline = false, quiet = false, outside = false } = {}) {
     return new Promise((resolve) => {
       const bar     = document.getElementById('hc-perm-bar');
       const actEl   = document.getElementById('hc-perm-action');
@@ -358,7 +362,7 @@
       const given = T ? T.reveal(String(reason || '')) : String(reason || '');
       const hid = shown !== String(target || '') || given !== String(reason || '');
       // Where the command cannot be fenced in, that is said on a line of its own, and the reason wraps rather than being cut off.
-      const exposed = action === 'shell' && unfenced();
+      const exposed = action === 'shell' && !outside && limits();   // one asked about outside the sandbox says so itself (platform/tauri/outside.js)
       const quietly = offline && quiet ? 'It looks as if it needs no network: Allow once, no network runs it with the network closed.' : '';
       const said0 = !exposed ? given : given ? `${given}\n${exposed}` : exposed;
       const said = quietly ? (said0 ? `${said0}\n${quietly}` : quietly) : said0;
@@ -601,7 +605,9 @@
 
   HC.guard = {
     /** What a command's question says where the system cannot fence it in. */
-    UNFENCED, UNFENCED_LINUX,
+    UNFENCED, UNFENCED_LINUX, FENCED_WINDOWS,
+    /** Whether a command can be run with its network closed here. */
+    closesNetwork: closes,
     // Set the current project root — all paths inside are auto-approved for safe actions. Resolves to the folder opened, or undefined if it could not be.
     setProjectRoot(path) {
       _projectRoot = path || null;
@@ -715,7 +721,7 @@
 
       // A run that has read from outside and holds private material asks every time before it sends anything out (js/code/outward.js).
       const out = window.HCCodeOutward ? window.HCCodeOutward.judge(action, target, factsNow()) : null;
-      const once = !!out || !!(detail && (detail.install || detail.destroys || detail.commit || detail.remote));   // an install, a command Undo cannot put back, a commit, and a push or pull are asked about every time too (js/code/permissions.js, js/code/git.js)
+      const once = !!out || !!(detail && (detail.install || detail.destroys || detail.commit || detail.remote || detail.outside));   // an install, a command Undo cannot put back, a commit, and a push or pull are asked about every time too (js/code/permissions.js, js/code/git.js)
       if (out) reason = `${out.why}${action === 'fetch' ? `\n${window.HCCodeOutward.shownAddress(target)}` : ''}${reason ? `\n(${reason})` : ''}`;
 
       // Plan only: a command that only reads runs; every other change or command is refused, with no question (js/code/permissions.js planDecision).
@@ -745,7 +751,7 @@
 
       // Auto: a command that only reads, or runs the project's own checks (js/code/permissions.js).
       if (!once && action === 'shell' && _run && _mode === 'auto' && detail && modes()) {
-        const closable = fences();   // where a command can be run with the network closed (agent_sandbox.rs)
+        const closable = closes();   // where a command can be run with the network closed (agent_sandbox.rs)
         const d = await modes().autoDecision({ ...judged(detail), checks: _checks, offline: closable });
         if (d.auto) {
           auditLog('allow-auto', action, `${target} — ${d.why}`);
@@ -775,7 +781,7 @@
         }
         if (ASKED_EVERY_TIME.has(action) || once) {
           const offline = offersOffline(action, detail);
-          const answer = await showDialog(action, target, reason, { once, noScripts: !!(detail && detail.install && detail.npm), offline, quiet: offline && !reachesNetwork(detail.command, detail.args) });
+          const answer = await showDialog(action, target, reason, { once, outside: !!(detail && detail.outside), noScripts: !!(detail && detail.install && detail.npm), offline, quiet: offline && !reachesNetwork(detail.command, detail.args) });
           const allowed = answer === 'allow-once' || answer === 'allow-session' || answer === 'allow-noscripts' || answer === 'allow-offline';
           auditLog(answer === 'allow-noscripts' ? 'allow-noscripts' : answer === 'allow-offline' ? 'allow-offline' : allowed ? 'allow-once' : answer === 'stopped' ? 'deny-stopped' : 'deny', action, target);
           if (allowed && isPathAction(action)) await approvedInRust(action, target);   // this one path, this once

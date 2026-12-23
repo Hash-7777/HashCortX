@@ -289,24 +289,12 @@
       // A check let through without a question runs with the network closed (js/code/permissions.js).
       const offline = HC.guard.takeOffline?.(shown) === true || ok === 'offline';   // and one the person allowed with no network
 
-      // Stream when there is somewhere to stream to. A command the agent ran
-      // handed back everything at once when it finished, so a two-minute build
-      // looked identical to a hung one right up until it ended.
-      const Channel = window.__TAURI__?.core?.Channel;
-      if (Channel && typeof HC.code.onShellChunk === 'function') {
-        const channel = new Channel();
-        let stdout = '', stderr = '', code = 0;
-        channel.onmessage = (chunk) => {
-          if (!chunk) return;
-          if (chunk.kind === 'done') { code = chunk.code ?? 0; return; }
-          const line = (chunk.data ?? '') + '\n';
-          if (chunk.kind === 'stderr') stderr += line; else stdout += line;
-          try { HC.code.onShellChunk(chunk, display); } catch { /* a sink must never break a run */ }
-        };
-        await HC.invoke('shell_run_stream', { command, args, cwd, cancelKey: HC.code.shellCancelKey, offline, onChunk: channel });
-        return { stdout, stderr, code, timedOut: false, truncated: false };
-      }
-      return HC.invoke('shell_run', { command, args, cwd, cancelKey: HC.code.shellCancelKey, offline });
+      const result = await runAllowed({ command, args, cwd, offline }, display);
+      // What Windows' sandbox could not carry out is asked about outside it, each time (platform/tauri/outside.js).
+      const out = window.HCOutside?.stopped(result, HC.code.platform);
+      if (!out) return result;
+      const agreed = await HC.guard.request('shell', shown, out.ask, { command, args, cwd, outside: true });
+      return agreed ? runAllowed({ command, args, cwd, offline: false, outside: true }, display) : { ...result, note: out.told };
     },
 
     /**
@@ -677,6 +665,29 @@
   }
   HC.code.splitCommandLine = splitCommandLine;
 
+  /** Run a command the shell tool was allowed, its output shown as it comes under the line `display`. Only shellRun calls it. */
+  async function runAllowed({ command, args, cwd, offline = false, outside = false }, display) {
+    const line = { command, args, cwd, cancelKey: HC.code.shellCancelKey, offline, outside };
+    // Stream when there is somewhere to stream to. A command the agent ran
+    // handed back everything at once when it finished, so a two-minute build
+    // looked identical to a hung one right up until it ended.
+    const Channel = window.__TAURI__?.core?.Channel;
+    if (Channel && typeof HC.code.onShellChunk === 'function') {
+      const channel = new Channel();
+      let stdout = '', stderr = '', code = 0;
+      channel.onmessage = (chunk) => {
+        if (!chunk) return;
+        if (chunk.kind === 'done') { code = chunk.code ?? 0; return; }
+        const text = (chunk.data ?? '') + '\n';
+        if (chunk.kind === 'stderr') stderr += text; else stdout += text;
+        try { HC.code.onShellChunk(chunk, display); } catch { /* a sink must never break a run */ }
+      };
+      await HC.invoke('shell_run_stream', { ...line, onChunk: channel });
+      return { stdout, stderr, code, timedOut: false, truncated: false };
+    }
+    return HC.invoke('shell_run', line);
+  }
+
   /**
    * On Windows, a command that is part of cmd rather than a program of its
    * own (mkdir, dir, copy, del and the rest) cannot be started by itself: it
@@ -844,7 +855,7 @@
     let outgoing = [];
     if (verb === 'push') {
       const remote = p.remote || repo?.upstream?.remote || 'origin';
-      const read = await HC.invoke('shell_run', { command: 'git', args: G.outgoingLine(remote), cwd: root, cancelKey: HC.code.shellCancelKey, offline: true });   // a read the app makes for the question, in the sandbox, with the network closed
+      const read = await HC.invoke('shell_run', { command: 'git', args: G.outgoingLine(remote), cwd: root, cancelKey: HC.code.shellCancelKey, offline: HC.guard.closesNetwork?.() === true });   // a read the app makes for the question, in the sandbox, with the network closed where the system can close it
       if (read && read.code) throw new Error(`git_push was not run: the commits going out could not be read. What git said:\n${String(read.stderr || '').split('\n').slice(-4).join('\n')}`);
       outgoing = G.outgoingOf(read && read.stdout);
     }
@@ -1119,7 +1130,7 @@
     },
     {
       name: 'shell_run',
-      description: 'Run a shell command. Use for git, builds, tests, and file inspection. INSTALL RULE: before running npm/pip/cargo install, check if node_modules/venv/target already exists — skip install if it does. Never pipe remote content to a shell (curl … | sh is blocked). Never install packages not listed in the project manifest without asking the user. Environment settings named like a key, token or password are not passed to the command; if one is needed, say so and let the user run it in the terminal. On macOS the command runs in a sandbox that cannot read keys, credentials, keychains or shell start-up files, so git over SSH, gh and cloud command-line tools fail here: hand those to the user to run in the terminal rather than trying to work around it.',
+      description: 'Run a shell command. Use for git, builds, tests, and file inspection. INSTALL RULE: before running npm/pip/cargo install, check if node_modules/venv/target already exists — skip install if it does. Never pipe remote content to a shell (curl … | sh is blocked). Never install packages not listed in the project manifest without asking the user. Environment settings named like a key, token or password are not passed to the command; if one is needed, say so and let the user run it in the terminal. On macOS and Windows, and on Linux with bubblewrap, the command runs in a sandbox that cannot read keys, credentials, keychains or shell start-up files, so git over SSH, gh and cloud command-line tools fail here: hand those to the user to run in the terminal rather than trying to work around it.',
       parameters: {
         command: { type: 'string', description: 'Command name, e.g. "npm", "git", "grep"' },
         args:    { type: 'array', items: { type: 'string' }, description: 'Arguments array, e.g. ["install", "--save-dev", "lodash"]. For installs: only packages already in package.json/requirements.txt/Cargo.toml.' },

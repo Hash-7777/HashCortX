@@ -38,7 +38,7 @@ const part = (type, params, extra = {}) => ({
   id: type, name: type, type, role: 'structure', op: 'union',
   position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1], params, ...extra,
 });
-const at = (p, x, y, z) => F.localDistance(p, x, y, z);
+const at = (p, x, y, z) => F.buildField([p]).evaluate(x, y, z);
 const field = (parts, opts) => F.buildField(parts, opts);
 
 console.log('\nThe distance to a shape is the distance to that shape:');

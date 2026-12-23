@@ -205,7 +205,7 @@
         // not exist on Windows, and hard-coding it here made every terminal
         // command and this probe fail there.
         HC.invoke('shell_platform')
-          .then(info => { sharedState.platform = info; if (HC.code) HC.code.platform = info; window.HCCodeHostTools?.ask().then((f) => { sharedState.hostTools = f; }); return HC.invoke('shell_run_line', { line: info.homeProbe, cwd: null }); })   // and, once, which programs are installed (js/code/host-tools.js)
+          .then(info => { sharedState.platform = info; if (HC.code) HC.code.platform = info; HC.invoke('shell_fence').then((f) => Object.assign(info, f)).catch(() => {}); window.HCCodeHostTools?.ask().then((f) => { sharedState.hostTools = f; }); return HC.invoke('shell_run_line', { line: info.homeProbe, cwd: null }); })   // and, once, which programs are installed (js/code/host-tools.js)
           .then(r => { if (r?.stdout?.trim()) sharedState.homeDir = r.stdout.trim(); })
           .catch(() => {});
       }
@@ -560,7 +560,6 @@
       await renderExplorerTree(folder);
       scanProjectSymbols(folder);
       const sidebar = $('cdrSidebar');
-      const body = $('cdrBody');
       if (sidebar) sidebar.classList.add('open');
       saveCoderState();
     }

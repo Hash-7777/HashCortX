@@ -48,7 +48,7 @@ use commands::{
     notch::notch_activity_post,
     provider::{provider_request, provider_request_cancel},
     shell::{
-        shell_cancel, shell_platform, shell_run, shell_run_line, shell_run_line_stream,
+        shell_cancel, shell_fence, shell_platform, shell_run, shell_run_line, shell_run_line_stream,
         shell_run_stream,
     },
     swarm_site::swarm_site_open,
@@ -61,6 +61,15 @@ use tv::{tv_act, tv_find};
 /// extension (src/commands/browser/helper.rs); the app itself is not started.
 pub fn browser_helper_mode() -> Option<i32> {
     commands::browser::helper_mode()
+}
+
+/// Some(exit code) when the app started this program to run an agent's command
+/// in Windows' sandbox (src/security/windows_fence.rs); the app itself is not started.
+pub fn agent_command_mode() -> Option<i32> {
+    #[cfg(windows)]
+    return security::agent_sandbox::command_mode();
+    #[cfg(not(windows))]
+    None
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -129,6 +138,7 @@ pub fn run() {
             shell_cancel,
             shell_run_line,
             shell_run_line_stream,
+            shell_fence,
             shell_platform,
             // Which programs of a fixed list are installed: found as files, nothing run (commands/host.rs).
             which_programs,

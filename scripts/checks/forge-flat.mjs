@@ -108,4 +108,5 @@ console.log('\n3D Forge uses it:');
 }
 
 console.log(`\n${pass} passed, ${fail} failed  (src/js/forge/flat.js)`);
-process.exit(fail ? 1 : 0);
+// Not process.exit: drawing has Node compiling in the background, and it can wait on that for ever.
+process.exitCode = fail ? 1 : 0;

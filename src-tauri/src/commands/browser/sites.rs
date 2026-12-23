@@ -149,13 +149,16 @@ pub fn host_of(url: &str) -> Option<String> {
     })
 }
 
-/// The site on the list that covers `host` (as host_of gives it), if any.
+/// The site on the list that covers `host` (as host_of gives it), if any: the
+/// one that names it most closely, so a site's own switches count over those
+/// of the site it is under.
 pub fn site_for<'a>(host: &str, sites: &'a [Site]) -> Option<&'a Site> {
     let (h, port) = split_port(host).ok()?;
-    sites.iter().find(|site| {
+    let covers = |site: &&Site| {
         let Ok((sh, sport)) = split_port(&site.host) else { return false };
         sport == port && (h == sh || h.ends_with(&format!(".{sh}")))
-    })
+    };
+    sites.iter().filter(covers).max_by_key(|site| site.host.len())
 }
 
 /// Ok when the list lets HashGentic do `need` on the page at `url`; otherwise why not.
@@ -205,6 +208,17 @@ mod tests {
         assert_eq!(normalise_site("shop.example.").unwrap(), "shop.example");
         for bad in ["", "*.shop.example", "me@shop.example", "[::1]:80", "shop.example:0", "shop.example:99999", "sh op.example", "-shop.example", "shop..example", "shop_example"] {
             assert!(normalise_site(bad).is_err(), "{bad} should be refused");
+        }
+    }
+
+    #[test]
+    fn a_sites_own_switches_count_over_those_of_the_site_it_is_under() {
+        let (wide, own) = (site("shop.example", true, true, true), site("admin.shop.example", true, false, false));
+        for list in [vec![wide.clone(), own.clone()], vec![own, wide]] {
+            assert!(allowed("https://admin.shop.example/", Need::Read, &list).is_ok());
+            assert!(allowed("https://admin.shop.example/", Need::Press, &list).is_err());
+            assert!(allowed("https://x.admin.shop.example/", Need::Type, &list).is_err());
+            assert!(allowed("https://www.shop.example/", Need::Press, &list).is_ok());
         }
     }
 

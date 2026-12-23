@@ -33,7 +33,7 @@
 
   function init(deps) {
     const {
-      DEFAULT_PROJECT_ID, abort, currentProject, downloadBlob, input, state,
+      DEFAULT_PROJECT_ID, currentProject, downloadBlob, state,
       themedAlert, themedConfirm, themedPrompt,
     } = deps;
 

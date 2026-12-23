@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
 
   "productName": "HashCortx",
-  "version": "4.5.0",
+  "version": "5.0.0",
 
   // ── Bundle identifier ──────────────────────────────────────────
   // This string permanently identifies the app on every platform.
@@ -187,8 +187,8 @@
     // ── App icons ─────────────────────────────────────────────
     // These are auto-generated from a master 1024×1024 PNG.
     // To regenerate after changing the logo:
-    //   1. Place your new logo at src/assets/icon-master.png
-    //   2. Run: npm run tauri icon src/assets/icon-master.png
+    //   1. Place your new logo at src-tauri/icons/icon-master.png
+    //   2. Run: npm run tauri icon src-tauri/icons/icon-master.png
     //   3. Tauri will overwrite all sizes here automatically.
     "icon": [
       "icons/32x32.png",
