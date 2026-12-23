@@ -30,42 +30,15 @@ If HashCortx is useful to you, a [star on GitHub](https://github.com/Hash-7777/H
 <img alt="Version 5.0.0" src="https://img.shields.io/badge/v5.0.0-2d333b?style=flat-square">
 <a href="https://github.com/Hash-7777/HashCortX/releases"><img alt="Total downloads" src="https://img.shields.io/github/downloads/Hash-7777/HashCortX/total?style=flat-square&label=downloads&color=2d333b&labelColor=2d333b&logo=github&logoColor=c9d1d9"></a>
 
+<a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Hash-7777/HashCortX/main/docs/assets/awards/desktop-apps-dark.svg"><img src="docs/assets/awards/desktop-apps-light.svg" width="160" height="172" alt="Number 1, Desktop apps: repository of the month, TiniX, Aug 2026"></picture></a>
+<a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Hash-7777/HashCortX/main/docs/assets/awards/tauri-apps-dark.svg"><img src="docs/assets/awards/tauri-apps-light.svg" width="160" height="172" alt="Number 2, Tauri apps: repository of the week, TiniX, Oct 2026"></picture></a>
+<a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Hash-7777/HashCortX/main/docs/assets/awards/egypt-dark.svg"><img src="docs/assets/awards/egypt-light.svg" width="160" height="172" alt="Number 3, Egypt: repository of the week, TiniX, Oct 2026"></picture></a>
+<a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Hash-7777/HashCortX/main/docs/assets/awards/language-models-dark.svg"><img src="docs/assets/awards/language-models-light.svg" width="160" height="172" alt="Number 4, Language models: repository of the month, TiniX, Aug 2026"></picture></a>
 <br>
-
-<a href="https://trendshift.io/repositories/36185?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-36185" target="_blank" rel="noopener noreferrer"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Hash-7777/HashCortX/main/docs/assets/trending-flames.svg"><img src="docs/assets/trending-flames-light.svg" width="250" height="104" alt=""></picture></a><br>
-<a href="https://trendshift.io/repositories/36185?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-36185" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/36185/daily" alt="HashCortX on Trendshift, repository of the day across all programming languages" width="250" height="55"/></a><br>
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Hash-7777/HashCortX/main/docs/assets/trending-caption.svg"><img src="docs/assets/trending-caption-light.svg" width="250" height="40" alt="Trending across all programming languages"></picture>
-
-</div>
-
-<br>
-
-<table>
-<tr><td width="28%" valign="top"><b>Nothing phones home</b></td><td valign="top">No analytics, no crash reports, no update checks. <a href="docs/SECURITY.md">SECURITY.md</a> lists every address it can reach.</td></tr>
-<tr><td width="28%" valign="top"><b>Every model, side by side</b></td><td valign="top">Twenty-two cloud providers with your own keys, Ollama, and any local model app that speaks the common chat format.</td></tr>
-<tr><td width="28%" valign="top"><b>An agent that asks first</b></td><td valign="top">Commands, deletions, web pages and anything outside your project wait for your yes. Every file change can be undone.</td></tr>
-<tr><td width="28%" valign="top"><b>Your documents stay here</b></td><td valign="top">PDFs and notes are indexed and searched on your own computer. <a href="#your-documents-a-local-knowledge-base-rag">How</a>.</td></tr>
-<tr><td width="28%" valign="top"><b>Readable to the last line</b></td><td valign="top">MIT. Vanilla JavaScript and Rust, no bundler, no minified app code.</td></tr>
-</table>
-
-> **Version 5.0.0, put to work.** It runs a shop's till, changes your Word and Excel files, makes short films, works in your own Chrome, and follows skills you write. The agent's commands now run **in a sandbox on Windows and Linux** too, and there is a download for Intel Macs. [Every change](https://github.com/Hash-7777/HashCortX/releases/tag/v5.0.0).
-
-## Awards
-
-<table>
-<tr>
-<td width="25%" align="center" valign="top"><a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements"><img src="docs/assets/awards/rank-1.svg" width="84" alt="Number 1"></a><br><b><a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements">Desktop applications</a></b><br><sub>Repository of the month<br>TiniX, August 2026</sub></td>
-<td width="25%" align="center" valign="top"><a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements"><img src="docs/assets/awards/rank-2.svg" width="84" alt="Number 2"></a><br><b><a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements">Tauri apps</a></b><br><sub>Repository of the week<br>TiniX, October 2026</sub></td>
-<td width="25%" align="center" valign="top"><a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements"><img src="docs/assets/awards/rank-3.svg" width="84" alt="Number 3"></a><br><b><a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements">Egypt</a></b><br><sub>Repository of the week<br>TiniX, October 2026</sub></td>
-<td width="25%" align="center" valign="top"><a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements"><img src="docs/assets/awards/rank-4.svg" width="84" alt="Number 4"></a><br><b><a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements">Large language models</a></b><br><sub>Repository of the month<br>TiniX, August 2026</sub></td>
-</tr>
-<tr>
-<td width="25%" align="center" valign="top"><a href="https://trendshift.io/repositories/36185"><img src="docs/assets/awards/rank-7.svg" width="84" alt="Number 7"></a><br><b><a href="https://trendshift.io/repositories/36185">All languages</a></b><br><sub>Repository of the day<br>Trendshift, October 2026</sub></td>
-<td width="25%" align="center" valign="top"><a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements"><img src="docs/assets/awards/rank-7.svg" width="84" alt="Number 7"></a><br><b><a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements">Node.js</a></b><br><sub>Repository of the month<br>TiniX, August 2026</sub></td>
-<td width="25%" align="center" valign="top"><a href="https://trendshift.io/repositories/36185"><img src="docs/assets/awards/rank-21.svg" width="84" alt="Number 21"></a><br><b><a href="https://trendshift.io/repositories/36185">JavaScript</a></b><br><sub>Repository of the day<br>Trendshift, May 2026</sub></td>
-<td width="25%" align="center" valign="top"><a href="https://github.com/Hash-7777?tab=achievements&amp;achievement=starstruck"><img src="docs/assets/awards/starstruck.svg" width="84" alt="Bronze star"></a><br><b><a href="https://github.com/Hash-7777?tab=achievements&amp;achievement=starstruck">Starstruck</a></b><br><sub>Bronze badge<br>GitHub</sub></td>
-</tr>
-</table>
+<a href="https://trendshift.io/repositories/36185"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Hash-7777/HashCortX/main/docs/assets/awards/all-languages-dark.svg"><img src="docs/assets/awards/all-languages-light.svg" width="160" height="172" alt="Number 7, All languages: repository of the day, Trendshift, Oct 2026"></picture></a>
+<a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Hash-7777/HashCortX/main/docs/assets/awards/nodejs-dark.svg"><img src="docs/assets/awards/nodejs-light.svg" width="160" height="172" alt="Number 7, Node.js: repository of the month, TiniX, Aug 2026"></picture></a>
+<a href="https://trendshift.io/repositories/36185"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Hash-7777/HashCortX/main/docs/assets/awards/javascript-dark.svg"><img src="docs/assets/awards/javascript-light.svg" width="160" height="172" alt="Number 21, JavaScript: repository of the day, Trendshift, May 2026"></picture></a>
+<a href="https://github.com/Hash-7777?tab=achievements&amp;achievement=starstruck"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Hash-7777/HashCortX/main/docs/assets/awards/starstruck-dark.svg"><img src="docs/assets/awards/starstruck-light.svg" width="160" height="172" alt="Starstruck: bronze badge, GitHub"></picture></a>
 
 <details>
 <summary>All thirteen awards</summary>
@@ -87,6 +60,20 @@ If HashCortx is useful to you, a [star on GitHub](https://github.com/Hash-7777/H
 | **Bronze** | Starstruck | [GitHub](https://github.com/Hash-7777?tab=achievements&achievement=starstruck) |
 
 </details>
+
+</div>
+
+<br>
+
+<table>
+<tr><td width="28%" valign="top"><b>Nothing phones home</b></td><td valign="top">No analytics, no crash reports, no update checks. <a href="docs/SECURITY.md">SECURITY.md</a> lists every address it can reach.</td></tr>
+<tr><td width="28%" valign="top"><b>Every model, side by side</b></td><td valign="top">Twenty-two cloud providers with your own keys, Ollama, and any local model app that speaks the common chat format.</td></tr>
+<tr><td width="28%" valign="top"><b>An agent that asks first</b></td><td valign="top">Commands, deletions, web pages and anything outside your project wait for your yes. Every file change can be undone.</td></tr>
+<tr><td width="28%" valign="top"><b>Your documents stay here</b></td><td valign="top">PDFs and notes are indexed and searched on your own computer. <a href="#your-documents-a-local-knowledge-base-rag">How</a>.</td></tr>
+<tr><td width="28%" valign="top"><b>Readable to the last line</b></td><td valign="top">MIT. Vanilla JavaScript and Rust, no bundler, no minified app code.</td></tr>
+</table>
+
+> **Version 5.0.0, put to work.** It runs a shop's till, changes your Word and Excel files, makes short films, works in your own Chrome, and follows skills you write. The agent's commands now run **in a sandbox on Windows and Linux** too, and there is a download for Intel Macs. [Every change](https://github.com/Hash-7777/HashCortX/releases/tag/v5.0.0).
 
 ## See it run
 
