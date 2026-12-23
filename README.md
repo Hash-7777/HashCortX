@@ -50,6 +50,44 @@ If HashCortx is useful to you, a [star on GitHub](https://github.com/Hash-7777/H
 
 > **Version 5.0.0, put to work.** It runs a shop's till, changes your Word and Excel files, makes short films, works in your own Chrome, and follows skills you write. The agent's commands now run **in a sandbox on Windows and Linux** too, and there is a download for Intel Macs. [Every change](https://github.com/Hash-7777/HashCortX/releases/tag/v5.0.0).
 
+## Awards
+
+<table>
+<tr>
+<td width="25%" align="center" valign="top"><a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements"><img src="docs/assets/awards/rank-1.svg" width="84" alt="Number 1"></a><br><b><a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements">Desktop applications</a></b><br><sub>Repository of the month<br>TiniX, August 2026</sub></td>
+<td width="25%" align="center" valign="top"><a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements"><img src="docs/assets/awards/rank-2.svg" width="84" alt="Number 2"></a><br><b><a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements">Tauri apps</a></b><br><sub>Repository of the week<br>TiniX, October 2026</sub></td>
+<td width="25%" align="center" valign="top"><a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements"><img src="docs/assets/awards/rank-3.svg" width="84" alt="Number 3"></a><br><b><a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements">Egypt</a></b><br><sub>Repository of the week<br>TiniX, October 2026</sub></td>
+<td width="25%" align="center" valign="top"><a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements"><img src="docs/assets/awards/rank-4.svg" width="84" alt="Number 4"></a><br><b><a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements">Large language models</a></b><br><sub>Repository of the month<br>TiniX, August 2026</sub></td>
+</tr>
+<tr>
+<td width="25%" align="center" valign="top"><a href="https://trendshift.io/repositories/36185"><img src="docs/assets/awards/rank-7.svg" width="84" alt="Number 7"></a><br><b><a href="https://trendshift.io/repositories/36185">All languages</a></b><br><sub>Repository of the day<br>Trendshift, October 2026</sub></td>
+<td width="25%" align="center" valign="top"><a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements"><img src="docs/assets/awards/rank-7.svg" width="84" alt="Number 7"></a><br><b><a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements">Node.js</a></b><br><sub>Repository of the month<br>TiniX, August 2026</sub></td>
+<td width="25%" align="center" valign="top"><a href="https://trendshift.io/repositories/36185"><img src="docs/assets/awards/rank-21.svg" width="84" alt="Number 21"></a><br><b><a href="https://trendshift.io/repositories/36185">JavaScript</a></b><br><sub>Repository of the day<br>Trendshift, May 2026</sub></td>
+<td width="25%" align="center" valign="top"><a href="https://github.com/Hash-7777?tab=achievements&amp;achievement=starstruck"><img src="docs/assets/awards/starstruck.svg" width="84" alt="Bronze star"></a><br><b><a href="https://github.com/Hash-7777?tab=achievements&amp;achievement=starstruck">Starstruck</a></b><br><sub>Bronze badge<br>GitHub</sub></td>
+</tr>
+</table>
+
+<details>
+<summary>All thirteen awards</summary>
+
+| | For | When and from |
+| --- | --- | --- |
+| **#1** | Desktop applications | [Month · 7 August 2026 · TiniX](https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements) |
+| **#2** | Tauri apps | [Month · 7 August 2026 · TiniX](https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements) |
+| **#2** | Tauri apps | [Month · 15 August 2026 · TiniX](https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements) |
+| **#2** | Tauri apps | [Week · 10 October 2026 · TiniX](https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements) |
+| **#2** | Desktop applications | [Week · 10 October 2026 · TiniX](https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements) |
+| **#3** | Egypt | [Week · 10 October 2026 · TiniX](https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements) |
+| **#4** | Large language models | [Month · 7 August 2026 · TiniX](https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements) |
+| **#4** | Desktop applications | [Month · 15 August 2026 · TiniX](https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements) |
+| **#6** | Large language models | [Week · 10 October 2026 · TiniX](https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements) |
+| **#7** | All programming languages | [Day · October 2026 · Trendshift](https://trendshift.io/repositories/36185) |
+| **#7** | Node.js | [Month · 7 August 2026 · TiniX](https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements) |
+| **#21** | JavaScript | [Day · 23 May 2026 · Trendshift](https://trendshift.io/repositories/36185) |
+| **Bronze** | Starstruck | [GitHub](https://github.com/Hash-7777?tab=achievements&achievement=starstruck) |
+
+</details>
+
 ## See it run
 
 <table>
