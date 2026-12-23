@@ -1014,6 +1014,7 @@ console.log('\nA command with the network closed, on macOS:');
   guard.clearSession();
   await guard.request('shell', `npm test (in ${R})`, 'Run the tests', detail);
   assert('...nor in Windows\' sandbox, which leaves the network open', offlineShownWhenAsked === false);
+  assert('...and what the app reads for itself is told so too', guard.closesNetwork() === false);
   for (const fenced of [true, false]) {
     sandbox.HC.code = Object.assign({}, was || {}, { platform: { os: 'linux', fenced } });
     guard.clearSession();

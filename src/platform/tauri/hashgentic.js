@@ -855,7 +855,7 @@
     let outgoing = [];
     if (verb === 'push') {
       const remote = p.remote || repo?.upstream?.remote || 'origin';
-      const read = await HC.invoke('shell_run', { command: 'git', args: G.outgoingLine(remote), cwd: root, cancelKey: HC.code.shellCancelKey, offline: true });   // a read the app makes for the question, in the sandbox, with the network closed
+      const read = await HC.invoke('shell_run', { command: 'git', args: G.outgoingLine(remote), cwd: root, cancelKey: HC.code.shellCancelKey, offline: HC.guard.closesNetwork?.() === true });   // a read the app makes for the question, in the sandbox, with the network closed where the system can close it
       if (read && read.code) throw new Error(`git_push was not run: the commits going out could not be read. What git said:\n${String(read.stderr || '').split('\n').slice(-4).join('\n')}`);
       outgoing = G.outgoingOf(read && read.stdout);
     }

@@ -236,6 +236,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **The app always appears after the opening screen.** On a slow computer the
   window could stay empty, with only the bar at the top, until HashCortX was
   started again. This could happen on macOS, Windows and Linux.
+- **HashGentic can push to a code host on Windows**, and on Linux without
+  bubblewrap. It stopped before asking, because the look it takes at what
+  goes out wanted a sandbox those did not have.
 - **3D Forge works on a computer whose graphics cannot draw 3D**, such as a
   virtual machine, a remote desktop or one whose graphics driver has stopped.
   It refused to open, or opened on an empty view. The app now draws the view

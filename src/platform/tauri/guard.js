@@ -606,6 +606,8 @@
   HC.guard = {
     /** What a command's question says where the system cannot fence it in. */
     UNFENCED, UNFENCED_LINUX, FENCED_WINDOWS,
+    /** Whether a command can be run with its network closed here. */
+    closesNetwork: closes,
     // Set the current project root — all paths inside are auto-approved for safe actions. Resolves to the folder opened, or undefined if it could not be.
     setProjectRoot(path) {
       _projectRoot = path || null;

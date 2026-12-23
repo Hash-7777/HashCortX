@@ -225,14 +225,18 @@ console.log('\nSending a branch to the code host, and bringing one back:');
   ok('what git said is read for why: the remote moved on, a sign-in refused, a merge needed', /Call git_pull to bring them in, then git_push again; force is never used/.test(G.remoteFailure('push', { stderr: ' ! [rejected] cart -> cart (fetch first)' })) && /did not accept the sign-in/.test(G.remoteFailure('push', { stderr: 'fatal: Authentication failed for x' })) && /needs a merge, which is the person's to make/.test(G.remoteFailure('pull', { stderr: 'fatal: Not possible to fast-forward, aborting.' })));
 
   const asked = [], ran = [];
-  let answer = true;
-  sandbox.HC.guard = { projectRoot: () => ROOT, request: async (action, target, reason, detail) => { asked.push({ action, target, reason, detail }); return answer; } };
-  sandbox.HC.invoke = async (cmd, a) => { ran.push({ cmd, ...a }); return cmd === 'shell_run' ? { code: 0, stdout: printed, stderr: '' } : { code: 0, stdout: '', stderr: 'To x\n * [new branch] HEAD -> cart' }; };
+  let answer = true, closes = true;
+  sandbox.HC.guard = { projectRoot: () => ROOT, closesNetwork: () => closes, request: async (action, target, reason, detail) => { asked.push({ action, target, reason, detail }); return answer; } };
+  sandbox.HC.invoke = async (cmd, a) => { ran.push({ cmd, ...a }); if (a.offline && !closes) throw new Error('nothing closes it here'); return cmd === 'shell_run' ? { code: 0, stdout: printed, stderr: '' } : { code: 0, stdout: '', stderr: 'To x\n * [new branch] HEAD -> cart' }; };
   code.runRepo = () => repo;
   const push = code.TOOL_DEFINITIONS.find((t) => t.name === 'git_push');
   const res = push ? JSON.parse(await push.fn({})) : {};
   ok('the push reads what goes out in the sandbox with the network closed, asks once, then the narrow command sends it', json(ran.map((r) => [r.cmd, r.offline ?? null, r.verb ?? null, r.remote ?? null, r.branch ?? null])) === json([['shell_run', true, null, null, null], ['git_remote_run', null, 'push', 'origin', 'cart']]) && asked.length === 1 && asked[0].detail.remote === true && /^git push origin HEAD:cart\n\(in /.test(asked[0].target), json(ran));
   ok('...and answers with what was sent', json(res) === json({ pushed: 'cart', to: 'origin', commits: 2 }));
+  closes = false; ran.length = 0; let there = '';
+  try { there = await push.fn({}); } catch (e) { there = String(e.message || e); }
+  ok('where the system cannot close a command\'s network, what goes out is read all the same, and the push is sent', /^\{"pushed":"cart"/.test(there) && json(ran.map((r) => [r.cmd, r.offline ?? null])) === json([['shell_run', false], ['git_remote_run', null]]), there);
+  closes = true;
   answer = false; ran.length = 0; let no = '';
   try { await push.fn({}); } catch (e) { no = String(e.message); }
   ok('a no sends nothing', !ran.some((r) => r.cmd === 'git_remote_run') && /^Permission denied: nothing was sent/.test(no), no);
