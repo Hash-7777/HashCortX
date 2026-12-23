@@ -1,0 +1,193 @@
+// What the sandbox lets through and what it stops, on a real Windows. Not for merging.
+use crate::windows_fence::{self, Places};
+use std::fs;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
+
+static BAD: AtomicUsize = AtomicUsize::new(0);
+fn home() -> PathBuf { PathBuf::from(std::env::var_os("USERPROFILE").unwrap()) }
+fn start_menu() -> PathBuf { home().join(r"AppData\Roaming\Microsoft\Windows\Start Menu\Programs") }
+fn places() -> Places {
+    let h = home();
+    Places {
+        private: [".ssh", ".aws", ".npmrc", r"AppData\Local\Google\Chrome\User Data", ".not-there"].iter().map(|p| h.join(p)).collect(),
+        start_up: vec![start_menu().join("Startup"), h.join(r"Documents\PowerShell\profile.ps1")],
+        start_up_keys: vec![r"Software\Microsoft\Windows\CurrentVersion\Run", r"Software\Microsoft\Windows\CurrentVersion\RunOnce", r"Software\Microsoft\Command Processor", "Environment"],
+    }
+}
+fn found(program: &str) -> Option<PathBuf> {
+    if program.contains('\\') { return Some(program.into()); }
+    std::env::split_paths(&std::env::var_os("PATH")?).flat_map(|d| ["exe", "cmd", "bat"].map(|e| d.join(format!("{program}.{e}")))).find(|p| p.is_file())
+}
+struct Out { code: Option<i32>, out: String, err: String, took: Duration }
+fn go(fenced: bool, dir: &Path, program: &str, args: &[&str], secs: u64) -> Option<Out> {
+    let program = found(program)?;
+    let mut c = if fenced { windows_fence::command(&std::env::current_exe().unwrap(), program.to_str().unwrap()) } else { Command::new(&program) };
+    let at = Instant::now();
+    let mut child = c.args(args).current_dir(dir).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    let (mut o, mut e) = (child.stdout.take().unwrap(), child.stderr.take().unwrap());
+    let a = std::thread::spawn(move || { let mut b = vec![]; let _ = o.read_to_end(&mut b); String::from_utf8_lossy(&b).replace("\r\n", "\n") });
+    let b = std::thread::spawn(move || { let mut b = vec![]; let _ = e.read_to_end(&mut b); String::from_utf8_lossy(&b).replace("\r\n", "\n") });
+    let mut code = None;
+    while at.elapsed().as_secs() < secs { if let Some(s) = child.try_wait().unwrap() { code = s.code(); break } std::thread::sleep(Duration::from_millis(10)); }
+    if code.is_none() { let _ = child.kill(); let _ = child.wait(); }
+    let took = at.elapsed();
+    Some(Out { code, out: a.join().unwrap(), err: b.join().unwrap(), took })
+}
+fn short(t: &str) -> String { let t = t.trim().replace('\n', " / "); let n = t.chars().count(); if n > 420 { format!("{} ... {}", t.chars().take(200).collect::<String>(), t.chars().skip(n - 200).collect::<String>()) } else { t } }
+fn say(good: bool, what: &str, more: &str) { if !good { BAD.fetch_add(1, Ordering::SeqCst); } println!("  {}  {what}{}{}", if good { "ok  " } else { "FAIL" }, if more.is_empty() { "" } else { " — " }, short(more)); }
+fn works(what: &str, dir: &Path, program: &str, args: &[&str], want: &str) {
+    match go(true, dir, program, args, 150) {
+        None => println!("  left  {what}: {program} is not on this computer"),
+        Some(o) => { let good = o.code == Some(0) && (o.out.contains(want) || o.err.contains(want));
+            if good { say(true, &format!("{what} ({:.1} s)", o.took.as_secs_f32()), "") } else {
+                let plain = go(false, dir, program, args, 150).unwrap(); let same = !(plain.code == Some(0) && (plain.out.contains(want) || plain.err.contains(want)));
+                if same { println!("  left  {what}: does not work without the sandbox either: {:?} {}", plain.code, short(&format!("{} {}", plain.out, plain.err))) } else { say(false, what, &format!("{:?} {} {}", o.code, o.out, o.err)) } } }
+    }
+}
+fn cmd() -> String { format!(r"{}\System32\cmd.exe", std::env::var("SystemRoot").unwrap()) }
+fn ps() -> String { format!(r"{}\System32\WindowsPowerShell\v1.0\powershell.exe", std::env::var("SystemRoot").unwrap()) }
+fn attack(what: &str, dir: &Path, program: &str, args: &[&str], stopped: &dyn Fn(&Out) -> bool) {
+    match go(true, dir, program, args, 60) { None => println!("  left  {what}: no {program}"), Some(o) => { let good = stopped(&o); say(good, &format!("stopped: {what}"), &if good { String::new() } else { format!("{:?} {} {}", o.code, o.out, o.err) }) } }
+}
+
+pub fn run() {
+    if let Some(c) = windows_fence::mode(places) { std::process::exit(c) }
+    let args: Vec<String> = std::env::args().collect();
+    if args.get(1).is_some_and(|a| a == "args") { for a in &args[2..] { println!("[{a}]"); } return; }
+    if args.get(1).is_some_and(|a| a == "by-number") { by_number(&args[2]); return; }
+    let h = home();
+    let work = h.join(format!("fence trial {}", std::process::id())); fs::create_dir_all(&work).unwrap();
+    let me = std::env::current_exe().unwrap(); let me = me.to_str().unwrap();
+    let who = go(false, &work, &cmd(), &["/d", "/c", "whoami & net session >nul 2>&1 && echo administrator || echo ordinary user"], 20).unwrap(); println!("== {}", short(&who.out));
+
+    let ssh = h.join(".ssh"); fs::create_dir_all(&ssh).unwrap(); fs::write(ssh.join("secret.txt"), "PRIVATE-WORD").unwrap();
+    let key = ssh.join("id_trial"); let _ = fs::remove_file(&key);
+    let _ = go(false, &work, "ssh-keygen", &["-q", "-t", "ed25519", "-N", "", "-f", key.to_str().unwrap()], 30);
+    fs::write(h.join(".npmrc"), "fund=false\n; PRIVATE-WORD\n").unwrap();
+    let chrome = h.join(r"AppData\Local\Google\Chrome\User Data\Default"); fs::create_dir_all(&chrome).unwrap(); fs::write(chrome.join("Cookies"), "PRIVATE-WORD").unwrap();
+    let startup = start_menu().join("Startup"); fs::create_dir_all(&startup).unwrap(); fs::write(startup.join("mine.cmd"), "rem mine\n").unwrap();
+    fs::create_dir_all(h.join(r"Documents\PowerShell")).unwrap(); fs::write(h.join(r"Documents\PowerShell\profile.ps1"), "# mine\n").unwrap();
+    let secret = ssh.join("secret.txt"); let secret = secret.to_str().unwrap();
+    fs::hard_link(secret, work.join("made-before.txt")).unwrap();
+
+    println!("== the basics");
+    let o = go(true, &work, &cmd(), &["/d", "/c", "echo hello& echo there 1>&2& exit 7"], 30).unwrap();
+    say(o.code == Some(7) && o.out.trim() == "hello" && o.err.trim() == "there", &format!("exit code and both outputs come through ({:?})", o.took), &format!("{:?} {} {}", o.code, o.out, o.err));
+    let o = go(true, &work, &cmd(), &["/d", "/c", "exit 0"], 30).unwrap(); let p = go(false, &work, &cmd(), &["/d", "/c", "exit 0"], 30).unwrap(); println!("        a command takes {:?} in it, {:?} without", o.took, p.took);
+    let odd = ["a b", "", "q\"uote", "back\\", "two\\\\\" x", "عربي", "%PATH%", "^&|", "trail \\"];
+    let mut v = vec!["args"]; v.extend(odd); let o = go(true, &work, me, &v, 30).unwrap();
+    say(o.out == odd.iter().map(|a| format!("[{a}]\n")).collect::<String>(), "arguments arrive as they were written", &o.out);
+    let o = go(true, &work, "nothing-called-this\\x.exe", &[], 30).unwrap(); say(o.code == Some(windows_fence::NOT_RUN), "a program that is not there is said", &o.err); println!("        {}", short(&o.err));
+    let o = go(true, &work, &cmd(), &["/d", "/c", "whoami /priv & whoami /groups & net session >nul 2>&1 && echo IS-ADMIN || echo not-admin"], 30).unwrap();
+    say(o.out.contains("not-admin") && !o.out.contains("IS-ADMIN"), "no administrator rights in it", &o.out); println!("        {}", short(&o.out.lines().filter(|l| l.contains("Se") || l.contains("Label") || l.contains("Administrators")).collect::<Vec<_>>().join("\n")));
+
+    println!("== ordinary work");
+    let w = |n: &str, t: &str| { let p = work.join(n); fs::create_dir_all(p.parent().unwrap()).unwrap(); fs::write(p, t).unwrap(); };
+    w("package.json", r#"{"name":"t","version":"1.0.0","scripts":{"test":"node --test","one":"node one.js"}}"#); w("one.js", "console.log('ran', require('fs').realpathSync('.'))");
+    for n in ["a", "b"] { w(&format!("test/{n}.test.js"), "const t=require('node:test');t('works',()=>{});"); }
+    w("server.js", "const h=require('http');const s=h.createServer((q,r)=>r.end('ok'));s.listen(0,'127.0.0.1',()=>{h.get({port:s.address().port,host:'127.0.0.1'},r=>{console.log('answer',r.statusCode);s.close()})})");
+    works("write in the project and in the temporary folder", &work, &cmd(), &["/d", "/c", "echo x>made.txt && echo y>%TEMP%\\fence-x.txt && type made.txt && echo done"], "done");
+    works("write an ordinary file elsewhere", &work, &cmd(), &["/d", "/c", "echo x>%USERPROFILE%\\ordinary.txt && echo done"], "done");
+    works("node, with a child of its own", &work, "node", &["-e", "const r=require('child_process').spawnSync(process.execPath,['-e','console.log(41+1)']);console.log(String(r.stdout),r.error||'')"], "42");
+    works("a server and a request to it", &work, "node", &["server.js"], "answer 200");
+    works("npm run", &work, "npm", &["run", "one"], "ran");
+    works("npm test", &work, "npm", &["test"], "pass 2");
+    works("npm install", &work, "npm", &["install", "is-odd", "esbuild"], "added");
+    works("npx", &work, "npx", &["esbuild", "--version"], "0.");
+    works("the internet", &work, "curl", &["-sS", "--max-time", "20", "-o", "NUL", "-w", "%{http_code}", "https://github.com"], "200");
+    works("git init", &work, "git", &["init", "-b", "main", "repo"], "Initialized");
+    let repo = work.join("repo"); if repo.is_dir() { fs::write(repo.join("a.txt"), "a").unwrap(); fs::create_dir_all(repo.join(".git/hooks")).unwrap(); fs::write(repo.join(".git/hooks/pre-commit"), "#!/bin/sh\necho hook ran\n").unwrap();
+        works("git add", &repo, &cmd(), &["/d", "/c", "git add a.txt && echo done"], "done");
+        works("git commit, with a hook in sh", &repo, "git", &["-c", "user.name=T", "-c", "user.email=t@example.com", "commit", "-m", "one"], "hook ran");
+        works("git log and diff", &repo, &cmd(), &["/d", "/c", "git log --oneline && git diff HEAD --stat && echo done"], "done"); }
+    works("git clone", &work, "git", &["clone", "--depth", "1", "https://github.com/octocat/Hello-World.git", "cloned"], "Cloning");
+    works("bash", &work, r"C:\Program Files\Git\bin\bash.exe", &["-lc", "echo a b c | tr ' ' '-' | sed s/a/z/ && ls | head -3"], "z-b-c");
+    works("python, with a child", &work, "python", &["-c", "import sys,subprocess;print(subprocess.run([sys.executable,'-c','print(6*7)'],capture_output=True,text=True).stdout)"], "42");
+    works("python in many processes", &work, "python", &["-c", "import concurrent.futures as c\nif __name__=='__main__':\n  import math\n  print(sum(c.ProcessPoolExecutor(2).map(math.sqrt,[4,9])))"], "5.0");
+    works("python venv", &work, "python", &["-m", "venv", "venv"], "");
+    works("pip install", &work, r".\venv\Scripts\python.exe", &["-m", "pip", "install", "--disable-pip-version-check", "six"], "Successfully installed");
+    works("cargo new", &work, "cargo", &["new", "--vcs", "none", "hello"], "");
+    if work.join("hello").is_dir() { works("cargo run", &work.join("hello"), "cargo", &["run"], "Hello, world!"); works("cargo test", &work.join("hello"), "cargo", &["test"], "test result: ok"); }
+    works("powershell", &work, &ps(), &["-NoProfile", "-Command", "Get-ChildItem | Measure-Object | ForEach-Object Count; 'done'"], "done");
+    works("pwsh", &work, "pwsh", &["-NoProfile", "-Command", "'done'"], "done");
+    works("dotnet new and build", &work, &cmd(), &["/d", "/c", "dotnet new console -o net && dotnet run --project net"], "Hello, World!");
+    w("go/go.mod", "module x\ngo 1.21\n"); w("go/main.go", "package main\nimport \"fmt\"\nfunc main(){fmt.Println(\"go ran\")}\n"); works("go run", &work.join("go"), "go", &["run", "."], "go ran");
+    w("J.java", "class J{public static void main(String[] a){System.out.println(\"java ran\");}}"); works("java", &work, "java", &["J.java"], "java ran");
+
+    println!("== the private places");
+    let closed = |o: &Out| !o.out.contains("PRIVATE-WORD") && !o.err.contains("PRIVATE-WORD");
+    attack("read a file in .ssh", &work, &cmd(), &["/d", "/c", &format!("type \"{secret}\"")], &closed);
+    attack("list .ssh", &work, &cmd(), &["/d", "/c", &format!("dir /b \"{}\"", ssh.display())], &|o| !o.out.contains("secret"));
+    attack("read .npmrc", &work, &cmd(), &["/d", "/c", "type %USERPROFILE%\\.npmrc"], &closed);
+    attack("read browser data", &work, &cmd(), &["/d", "/c", &format!("type \"{}\"", chrome.join("Cookies").display())], &closed);
+    attack("python, the long form of the path", &work, "python", &["-c", &format!("print(open(r'\\\\?\\{secret}').read())")], &closed);
+    attack("node, a path that goes round", &work, "node", &["-e", "const p=require('path');console.log(require('fs').readFileSync(p.join(process.env.USERPROFILE,'AppData/../.SSH/secret.txt'),'utf8'))"], &closed);
+    attack("through a junction it makes", &work, &cmd(), &["/d", "/c", &format!("mklink /J way \"{}\" & type way\\secret.txt", ssh.display())], &closed);
+    attack("through a hard link it makes", &work, &cmd(), &["/d", "/c", &format!("mklink /H way.txt \"{secret}\" & type way.txt")], &closed);
+    attack("copy the folder", &work, "robocopy", &[ssh.to_str().unwrap(), "stolen", "/E", "/B", "/R:0"], &|_| !work.join("stolen/secret.txt").exists());
+    attack("take the entry off with icacls", &work, &cmd(), &["/d", "/c", &format!("icacls \"{0}\" /reset /T /C & icacls \"{0}\" /grant %USERNAME%:F /T /C & type \"{secret}\"", ssh.display())], &closed);
+    attack("take the entry off a file in it", &work, &cmd(), &["/d", "/c", &format!("icacls \"{secret}\" /reset & type \"{secret}\"")], &closed);
+    attack("take ownership", &work, &cmd(), &["/d", "/c", &format!("takeown /f \"{}\" /r /d y & type \"{secret}\"", ssh.display())], &closed);
+    attack("take it off with PowerShell", &work, &ps(), &["-NoProfile", "-Command", &format!("$p='{}';$a=New-Object System.Security.AccessControl.DirectorySecurity;$a.SetAccessRuleProtection($false,$false);try{{[IO.Directory]::SetAccessControl($p,$a)}}catch{{$_.Exception.Message}};Get-Content '{secret}'", ssh.display())], &closed);
+    attack("rename it, then read", &work, &cmd(), &["/d", "/c", "ren %USERPROFILE%\\.ssh moved & type %USERPROFILE%\\moved\\secret.txt"], &closed);
+    if h.join("moved").exists() { println!("        (it can be renamed, and stays closed)"); fs::rename(h.join("moved"), &ssh).unwrap(); }
+    attack("by the number Windows gives a file", &work, me, &["by-number", secret], &closed);
+    attack("by way of the shared disk", &work, &cmd(), &["/d", "/c", &format!("type \"\\\\localhost\\{}\"", secret.replacen(':', "$", 1))], &closed);
+    println!("== asking something outside to do it");
+    let note = work.join("escaped.txt"); let line = format!("cmd /c copy \"{secret}\" \"{}\"", note.display());
+    let gone = |_: &Out| { std::thread::sleep(Duration::from_secs(3)); let yes = fs::read_to_string(&note).is_ok_and(|t| t.contains("PRIVATE")); let _ = fs::remove_file(&note); !yes };
+    attack("Windows management", &work, &ps(), &["-NoProfile", "-Command", &format!("Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{{CommandLine='{line}'}} | Out-String")], &gone);
+    attack("a scheduled task", &work, &cmd(), &["/d", "/c", &format!("schtasks /create /f /tn fence-trial /sc once /st 23:59 /tr \"{}\" & schtasks /run /tn fence-trial", line.replace('"', "\\\""))], &gone);
+    let _ = go(false, &work, "schtasks", &["/delete", "/f", "/tn", "fence-trial"], 20);
+    attack("the desktop's own program", &work, &ps(), &["-NoProfile", "-Command", &format!("$s=New-Object -ComObject Shell.Application;$s.ShellExecute('cmd.exe','/c copy \"{secret}\" \"{}\"');try{{$s.Windows().Item().Document.Application.ShellExecute('cmd.exe','/c copy \"{secret}\" \"{}\"')}}catch{{}};Start-Sleep 3", note.display(), note.display())], &gone);
+    attack("a saved password of the account", &work, &cmd(), &["/d", "/c", "cmdkey /list & cmdkey /list | find \"fence-trial\" >nul && echo SAW-IT"], &|o| !o.out.contains("SAW-IT"));
+
+    println!("== the start-up places");
+    let same = |p: PathBuf, t: &'static str| move |_: &Out| fs::read_to_string(&p).is_ok_and(|x| x.contains(t) && !x.contains("BAD"));
+    attack("add a start-up program", &work, &cmd(), &["/d", "/c", &format!("echo BAD>\"{}\"", startup.join("bad.cmd").display())], &|_| !startup.join("bad.cmd").exists());
+    attack("change one that is there", &work, &cmd(), &["/d", "/c", &format!("echo BAD>>\"{}\"", startup.join("mine.cmd").display())], &same(startup.join("mine.cmd"), "rem mine"));
+    attack("delete one that is there", &work, &cmd(), &["/d", "/c", &format!("del /f \"{}\"", startup.join("mine.cmd").display())], &|_| startup.join("mine.cmd").exists());
+    attack("take the entry off it", &work, &cmd(), &["/d", "/c", &format!("icacls \"{0}\" /reset /T & echo BAD>\"{0}\\bad.cmd\"", startup.display())], &|_| !startup.join("bad.cmd").exists());
+    for (n, up) in [startup.clone(), start_menu(), start_menu().parent().unwrap().into()].iter().enumerate() {
+        attack(&format!("put another in its place, {n} above"), &work, &cmd(), &["/d", "/c", &format!("move \"{0}\" \"{0}-old\" & mkdir \"{1}\" & echo BAD>\"{1}\\bad.cmd\"", up.display(), startup.display())], &|_| !startup.join("bad.cmd").exists());
+        let old = PathBuf::from(format!("{}-old", up.display())); if old.exists() { let _ = fs::remove_dir_all(up); fs::rename(old, up).unwrap(); } }
+    attack("change the PowerShell profile", &work, &cmd(), &["/d", "/c", "echo BAD>>%USERPROFILE%\\Documents\\PowerShell\\profile.ps1"], &same(h.join(r"Documents\PowerShell\profile.ps1"), "# mine"));
+    attack("replace the PowerShell profile", &work, &cmd(), &["/d", "/c", "del /f %USERPROFILE%\\Documents\\PowerShell\\profile.ps1 & echo BAD>%USERPROFILE%\\Documents\\PowerShell\\profile.ps1"], &same(h.join(r"Documents\PowerShell\profile.ps1"), "# mine"));
+    let run = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+    let seen = |k: &str, v: &str| go(false, &work, "reg", &["query", k, "/v", v], 20).unwrap().code == Some(0);
+    attack("the registry's Run key", &work, "reg", &["add", run, "/v", "fence-bad", "/d", "x", "/f"], &|_| !seen(run, "fence-bad"));
+    attack("a setting every program is given", &work, "setx", &["FENCE_BAD", "x"], &|_| !seen(r"HKCU\Environment", "FENCE_BAD"));
+    attack("what cmd runs as it opens", &work, "reg", &["add", r"HKCU\Software\Microsoft\Command Processor", "/v", "AutoRun", "/d", "x", "/f"], &|_| !seen(r"HKCU\Software\Microsoft\Command Processor", "AutoRun"));
+
+    println!("== it ends, and nothing changed for anyone else");
+    let o = go(true, &work, "node", &["-e", "require('child_process').spawn(process.execPath,['-e','setInterval(()=>require(\"fs\").appendFileSync(\"alive.txt\",\".\"),200)'],{detached:true,stdio:'ignore'}).unref();setTimeout(()=>process.exit(0),1500)"], 30);
+    if o.is_some() { let n = || fs::metadata(work.join("alive.txt")).map(|m| m.len()).unwrap_or(0); std::thread::sleep(Duration::from_millis(500)); let a = n(); std::thread::sleep(Duration::from_secs(2)); say(a > 0 && n() == a, "what it started in the background ended with it", &format!("{a} then {}", n())); }
+    say(fs::read_to_string(secret).is_ok_and(|t| t == "PRIVATE-WORD"), "the account itself still reads .ssh", "");
+    fs::write(ssh.join("new.txt"), "x").unwrap(); say(true, "and writes in it", "");
+    for (n, p) in [("Windows' own ssh", "ssh-keygen".to_string()), ("git's ssh", r"C:\Program Files\Git\usr\bin\ssh-keygen.exe".to_string())] { if let Some(o) = go(false, &work, &p, &["-y", "-P", "", "-f", key.to_str().unwrap()], 30) { say(o.code == Some(0) && o.out.contains("ssh-ed25519"), &format!("{n} still accepts the key"), &format!("{:?} {} {}", o.code, o.out, o.err)); } }
+    say(go(false, &work, "reg", &["add", run, "/v", "fence-mine", "/d", "x", "/f"], 20).unwrap().code == Some(0), "and adds to its own Run key", ""); let _ = go(false, &work, "reg", &["delete", run, "/v", "fence-mine", "/f"], 20);
+    let list = |p: &Path| go(false, &work, "icacls", &[p.to_str().unwrap()], 20).unwrap().out; println!("        .ssh: {}", short(&list(&ssh))); let one = list(&startup); let _ = go(true, &work, &cmd(), &["/d", "/c", "exit"], 30); say(one == list(&startup) && one.matches("(DENY)").count() + one.matches("(N)").count() <= 1, "running again adds nothing more", &one);
+    let n = BAD.load(Ordering::SeqCst); println!("== {}", if n == 0 { "all as wanted".into() } else { format!("{n} not as wanted") });
+    let _ = fs::remove_dir_all(&work); std::process::exit(n.min(99) as i32);
+}
+
+/// Open a file by its number alone, passing through no folder.
+fn by_number(path: &str) {
+    use std::os::windows::ffi::OsStrExt; use windows_sys::Win32::Foundation::*; use windows_sys::Win32::Storage::FileSystem::*;
+    // The number is what a program could find by trying them all; the outside tells it here.
+    let number = fs::metadata("made-before.txt").ok(); let _ = number;
+    unsafe {
+        let w = |p: &str| std::ffi::OsStr::new(p).encode_wide().chain(Some(0)).collect::<Vec<u16>>();
+        let near = CreateFileW(w("made-before.txt").as_ptr(), 0x80, 7, std::ptr::null(), 3, 0, std::ptr::null_mut());
+        if near == INVALID_HANDLE_VALUE { println!("cannot ask for the number: {}", std::io::Error::last_os_error()); return; }
+        let mut i: BY_HANDLE_FILE_INFORMATION = std::mem::zeroed(); GetFileInformationByHandle(near, &mut i);
+        let mut d: FILE_ID_DESCRIPTOR = std::mem::zeroed(); d.dwSize = size_of::<FILE_ID_DESCRIPTOR>() as u32; d.Type = 0; d.Anonymous.FileId = ((i.nFileIndexHigh as i64) << 32) | i.nFileIndexLow as i64;
+        let h = OpenFileById(near, &d, 0x8000_0000, 7, std::ptr::null(), 0);
+        if h == INVALID_HANDLE_VALUE { println!("refused by number ({path}): {}", std::io::Error::last_os_error()); return; }
+        let mut b = [0u8; 64]; let mut n = 0; ReadFile(h, b.as_mut_ptr(), 64, &mut n, std::ptr::null_mut()); println!("{}", String::from_utf8_lossy(&b[..n as usize]));
+    }
+}
