@@ -2403,7 +2403,7 @@ Repair requirements:
       const rec = { ...data[activeEntityId][idx] };
       inputs.forEach(inp => { rec[inp.dataset.sysField] = read(inp); });
       data[activeEntityId][idx] = REL().computeRecord(rec, entity).record;
-      const renamed = REL().renameLinks(data, spec.entities, activeEntityId, before, recordLabel(rec, entity));
+      const renamed = window.HCSystemsCommerce?.follows(spec, activeEntityId) ? 0 : REL().renameLinks(data, spec.entities, activeEntityId, before, recordLabel(rec, entity));
       trace(`Saved ${recordLabel(rec, entity)}${renamed ? ` · ${renamed} link${renamed === 1 ? "" : "s"} to it renamed` : ""}`, "ok");
     }
     saveRuntimeData(spec, data);

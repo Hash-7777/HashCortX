@@ -54,6 +54,10 @@ console.log('The form a system asks with:');
   for (const [key, title] of [['password', 'Password'], ['k', 'Access key'], ['l', 'Licence key'], ['t', 'Access token'], ['c', 'Card number'], ['p', 'PIN'], ['s', 'Client secret']]) {
     ok(`a form asking for "${title}" is never shown, and says why`, /never typed into a form/.test(Q.fieldsOf({ type: 'object', properties: { [key]: { type: 'string', title } } }).problem || ''));
   }
+  const unnamed = (key) => Q.fieldsOf({ type: 'object', properties: { [key]: { type: 'string' } } }).problem || '';
+  const secret = ['api_key', 'apiKey', 'apikey', 'access_token', 'clientSecret', 'user_password', 'passwd', 'card_number', 'cardNumber', 'pin_code', 'otp', 'one_time_code', 'verificationCode', 'security-code'];
+  ok('...nor one whose field has only a name, however it is written', secret.every((k) => /never typed into a form/.test(unnamed(k))), secret.filter((k) => !unnamed(k)).join());
+  ok('an ordinary field with such letters in it is shown', ['keyboard', 'monkey', 'year', 'spinner', 'postcode', 'compass_words'].every((k) => unnamed(k) === ''));
   ok('a field in a shape a form may not have is refused', /shape the protocol does not allow/.test(Q.fieldsOf({ type: 'object', properties: { deep: { type: 'object' } } }).problem));
   ok('a form that cannot be read is said so', /could not read/.test(Q.fieldsOf(null).problem));
 }

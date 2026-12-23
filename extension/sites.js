@@ -26,13 +26,13 @@
     return u.port ? `${host}:${u.port}` : host;
   }
 
-  /** The site on the list that covers `host`, or null. */
+  /** The site on the list that covers `host`, the one that names it most closely, or null. */
   function siteFor(host, sites) {
     const [h, port = ''] = host.split(':');
-    return (sites || []).find((s) => {
+    return (sites || []).filter((s) => {
       const [sh, sport = ''] = String(s.host || '').split(':');
-      return sport === port && (h === sh || h.endsWith(`.${sh}`));
-    }) || null;
+      return sport === port && sh && (h === sh || h.endsWith(`.${sh}`));
+    }).sort((a, b) => b.host.length - a.host.length)[0] || null;
   }
 
   /** Whether the list lets HashGentic `need` ("read", "type" or "press") on the page at `url`. */

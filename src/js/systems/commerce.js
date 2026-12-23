@@ -29,6 +29,10 @@
 // shelf. Typing a cost is kept the same way. A sale or purchase with no lines
 // keeps the total typed on it.
 //
+// A line names its product, a sale its customer, by name or number. So no two
+// records of one table share one: a second T-shirt is named with its SKU, or
+// with a number. And a record that is renamed keeps what was recorded of it.
+//
 // Average cost (a moving weighted average) is the costing a small shop can
 // check by hand: each delivery is averaged in with what was on the shelf.
 //
@@ -223,6 +227,52 @@
     return (v) => (v == null || v === '' ? null : byId.get(String(v)) || byName.get(norm(v)) || null);
   }
 
+  /** What the lines and sales that point at a table's records name them by, and the word for one. */
+  const NAMED_BY = { products: ['name', 'product'], customers: ['name', 'customer'], suppliers: ['name', 'supplier'], sales: ['number', 'sale'], purchases: ['number', 'purchase'] };
+
+  /** Whether `settle` keeps the links to a table's records through a rename. */
+  const follows = (spec, table) => on(spec) && Object.keys(NAMED_BY).includes(table);
+
+  /**
+   * Give each record a name of its own, and keep what was recorded pointing at
+   * the record it meant. One that already had a name keeps it. What `was` kept
+   * unchanged follows its record to a new name; what is new means what is
+   * called that now. Changes `data`; says in `notes` what was named anew.
+   */
+  function tellApart(spec, was, data, notes) {
+    for (const [role, [key, word]] of Object.entries(NAMED_BY)) {
+      const kept = (Array.isArray(was[role]) ? was[role] : []).filter(Boolean);
+      const old = new Map(kept.map((r) => [String(r.id), norm(r[key])]));
+      const same = (r) => old.get(String(r.id)) === norm(r[key]);
+      const taken = new Set();
+      for (const r of data[role].filter(same).concat(data[role].filter((x) => !same(x)))) {
+        const name = String(r[key] == null ? '' : r[key]).trim();
+        if (!name) continue;
+        const sku = role === 'products' ? String(r.sku == null ? '' : r.sku).trim() : '';
+        let own = taken.has(norm(name)) && sku ? `${name} (${sku})` : name;
+        for (let i = 2; taken.has(norm(own)); i++) own = `${name} (${i})`;
+        taken.add(norm(own));
+        if (own === name) continue;
+        r[key] = own;
+        notes.push(`There is already a ${word} called ${name}, so this one is now ${own}.`);
+      }
+      if (!data[role].some((r) => old.get(String(r.id)) && !same(r))) continue;
+      const meant = finder(kept, key), now = new Map(data[role].map((r) => [String(r.id), r]));
+      for (const [table, entity] of Object.entries(spec.entities)) {
+        const links = (entity.fields || []).filter((f) => f.type === 'link' && f.entity === role);
+        if (!links.length || !Array.isArray(was[table]) || !Array.isArray(data[table])) continue;
+        const before = new Map(was[table].filter(Boolean).map((r) => [String(r.id), r]));
+        for (const r of data[table]) for (const f of links) {
+          const value = norm(r[f.id]), prev = before.get(String(r.id));
+          if (!value || !prev || norm(prev[f.id]) !== value) continue;
+          const one = meant(value);
+          const it = one && norm(one[key]) === value ? now.get(String(one.id)) : null;
+          if (it && norm(it[key]) && norm(it[key]) !== value) r[f.id] = it[key];
+        }
+      }
+    }
+  }
+
   /** The next free number for a table: S-000001, P-000001. */
   function nextNumber(rows, prefix) {
     let max = 0;
@@ -257,6 +307,8 @@
       const next = nextNumber(data[role], prefix);
       for (const r of data[role].slice().reverse()) if (!String(r.number || '').trim()) r.number = next();
     }
+
+    tellApart(spec, was, data, notes);
 
     const product = finder(data.products, 'name');
     const sale = finder(data.sales, 'number');
@@ -455,5 +507,5 @@
     return `Tax at ${round(r * 100)}%, ${spec.store.pricesIncludeTax !== false ? 'included in the prices' : 'added on top of the prices'}.`;
   }
 
-  window.HCSystemsCommerce = { newId, VERSION, TABLES, MODULES, ROLES, CORE, dayClose, quote, SALE_STATUS, PURCHASE_STATUS, PAYMENT, MOVE_REASON, on, suits, fit, workedFields, settle, nextNumber, taxWords };
+  window.HCSystemsCommerce = { newId, VERSION, TABLES, MODULES, ROLES, CORE, dayClose, quote, SALE_STATUS, PURCHASE_STATUS, PAYMENT, MOVE_REASON, on, follows, suits, fit, workedFields, settle, nextNumber, taxWords };
 })();

@@ -70,6 +70,11 @@ const pop = code['popup.js'].match(/function originsFor\(site\) \{[\s\S]*?\n\}/)
 const ps = { console }; vm.createContext(ps); vm.runInContext(`${pop}; this.o = originsFor;`, ps);
 ok('the popup asks Chrome for exactly what the background checks', json(ps.o({ host: 'shop.example' })) === json(S.originsFor({ host: 'shop.example' })));
 
+{
+  const wide = { host: 'shop.example', read: true, type: true, press: true }, own = { host: 'admin.shop.example', read: true, type: false, press: false };
+  ok("a site's own switches count over those of the site it is under, in either order", [[wide, own], [own, wide]].every((l) => S.allows('https://admin.shop.example/', 'read', l) && !S.allows('https://admin.shop.example/', 'press', l) && !S.allows('https://x.admin.shop.example/', 'type', l) && S.allows('https://www.shop.example/', 'press', l)));
+}
+
 console.log('\nThe page reader never types into a secret box, and stops where a person must act:');
 class El { constructor(p) { Object.assign(this, { name: '', id: '', placeholder: '', labels: [], attrs: {} }, p); } getAttribute(k) { return this.attrs[k] ?? null; } }
 class HTMLInputElement extends El {}

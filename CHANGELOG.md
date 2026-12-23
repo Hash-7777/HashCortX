@@ -160,7 +160,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   for the difference, so the moves always add up to the shelf. Selling
   more than is in stock is kept and said once. Worked-out fields are shown
   read-only, saying what they come from, and a design change cannot remove
-  the tables or fields the stock is worked out from.
+  the tables or fields the stock is worked out from. Two products of one
+  name are told apart, by SKU or by a number, and one that is renamed keeps
+  its sales and stock.
 
 - **Every change to an ERP's records is kept, and can be put back.**
   Changes, in the ERP's bar, lists each record added, changed or deleted,
