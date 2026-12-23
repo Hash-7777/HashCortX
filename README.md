@@ -218,7 +218,7 @@ Tauri v2 · Rust · vanilla JavaScript with no bundler, served as written.
 
 **Does it work offline?** Yes, with Ollama or another local model app. Web search, cloud models and the Python sandbox's first start need the internet.
 
-**Which systems?** macOS on Apple Silicon, built and used daily. Windows 10, tested. Linux builds and passes CI, but has not been run by anyone yet.
+**Which systems?** macOS on Apple Silicon, built and used daily. Windows 10, tested. On Linux it is opened and used in every mode by the automatic checks, on Ubuntu 24.04, but not yet in daily use. The same checks use every mode on macOS and Windows.
 
 **Does my code leave my machine?** Only inside a request to the model you chose. There is no HashCortx server.
 
