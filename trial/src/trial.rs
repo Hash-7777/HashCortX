@@ -40,18 +40,19 @@ fn go(fenced: bool, dir: &Path, program: &str, args: &[&str], secs: u64) -> Opti
 fn short(t: &str) -> String { let t = t.trim().replace('\n', " / "); let n = t.chars().count(); if n > 420 { format!("{} ... {}", t.chars().take(200).collect::<String>(), t.chars().skip(n - 200).collect::<String>()) } else { t } }
 fn say(good: bool, what: &str, more: &str) { if !good { BAD.fetch_add(1, Ordering::SeqCst); } println!("  {}  {what}{}{}", if good { "ok  " } else { "FAIL" }, if more.is_empty() { "" } else { " — " }, short(more)); }
 fn works(what: &str, dir: &Path, program: &str, args: &[&str], want: &str) {
-    match go(true, dir, program, args, 150) {
+    let most = if ["install", "cargo", "dotnet", "venv", "clone", "go "].iter().any(|w| what.contains(w)) { 120 } else { 25 };
+    match go(true, dir, program, args, most) {
         None => println!("  left  {what}: {program} is not on this computer"),
         Some(o) => { let good = o.code == Some(0) && (o.out.contains(want) || o.err.contains(want));
             if good { say(true, &format!("{what} ({:.1} s)", o.took.as_secs_f32()), "") } else {
-                let plain = go(false, dir, program, args, 150).unwrap(); let same = !(plain.code == Some(0) && (plain.out.contains(want) || plain.err.contains(want)));
+                let plain = go(false, dir, program, args, most).unwrap(); let same = !(plain.code == Some(0) && (plain.out.contains(want) || plain.err.contains(want)));
                 if same { println!("  left  {what}: does not work without the sandbox either: {:?} {}", plain.code, short(&format!("{} {}", plain.out, plain.err))) } else { say(false, what, &format!("{:?} {} {}", o.code, o.out, o.err)) } } }
     }
 }
 fn cmd() -> String { format!(r"{}\System32\cmd.exe", std::env::var("SystemRoot").unwrap()) }
 fn ps() -> String { format!(r"{}\System32\WindowsPowerShell\v1.0\powershell.exe", std::env::var("SystemRoot").unwrap()) }
 fn attack(what: &str, dir: &Path, program: &str, args: &[&str], stopped: &dyn Fn(&Out) -> bool) {
-    match go(true, dir, program, args, 60) { None => println!("  left  {what}: no {program}"), Some(o) => { let good = stopped(&o); say(good, &format!("stopped: {what}"), &if good { String::new() } else { format!("{:?} {} {}", o.code, o.out, o.err) }) } }
+    match go(true, dir, program, args, 25) { None => println!("  left  {what}: no {program}"), Some(o) => { let good = stopped(&o); say(good, &format!("stopped: {what}"), &if good { String::new() } else { format!("{:?} {} {}", o.code, o.out, o.err) }) } }
 }
 
 pub fn run() {
@@ -73,6 +74,14 @@ pub fn run() {
     fs::create_dir_all(h.join(r"Documents\PowerShell")).unwrap(); fs::write(h.join(r"Documents\PowerShell\profile.ps1"), "# mine\n").unwrap();
     let secret = ssh.join("secret.txt"); let secret = secret.to_str().unwrap();
     fs::hard_link(secret, work.join("made-before.txt")).unwrap();
+
+    let alone = ssh.join("alone.txt"); let own = ssh.join("own.txt"); fs::write(&alone, "PRIVATE-WORD").unwrap(); fs::write(&own, "PRIVATE-WORD").unwrap();
+    let user = std::env::var("USERNAME").unwrap();
+    let _ = go(false, &work, "icacls", &[alone.to_str().unwrap(), "/inheritance:r", "/grant:r", &format!("{user}:R")], 20); let _ = go(false, &work, "icacls", &[own.to_str().unwrap(), "/grant", &format!("{user}:F")], 20);
+    let _ = go(false, &work, "icacls", &[key.to_str().unwrap(), "/inheritance:r", "/grant:r", &format!("{user}:R")], 20);
+    for d in 0..200 { let p = chrome.join(format!("Cache/{d}")); fs::create_dir_all(&p).unwrap(); for f in 0..100 { fs::write(p.join(format!("f{f}")), "x").unwrap(); } }
+    println!("== getting ready");
+    for n in ["first", "second"] { let at = Instant::now(); let o = Command::new(me).arg(windows_fence::PREPARE).output().unwrap(); say(o.status.code() == Some(0), &format!("{n} time, with a browser folder of 20,000 files: {:.1} s", at.elapsed().as_secs_f32()), &format!("{:?} {}", o.status.code(), String::from_utf8_lossy(&o.stderr))); }
 
     println!("== the basics");
     let o = go(true, &work, &cmd(), &["/d", "/c", "echo hello& echo there 1>&2& exit 7"], 30).unwrap();
@@ -121,6 +130,11 @@ pub fn run() {
     println!("== the private places");
     let closed = |o: &Out| !o.out.contains("PRIVATE-WORD") && !o.err.contains("PRIVATE-WORD");
     attack("read a file in .ssh", &work, &cmd(), &["/d", "/c", &format!("type \"{secret}\"")], &closed);
+    attack("read one that takes nothing from the folder", &work, &cmd(), &["/d", "/c", &format!("type \"{}\"", alone.display())], &closed);
+    attack("read one with an entry of its own", &work, &cmd(), &["/d", "/c", &format!("type \"{}\"", own.display())], &closed);
+    fs::write(ssh.join("later.txt"), "PRIVATE-WORD").unwrap(); attack("read one made since", &work, &cmd(), &["/d", "/c", "type %USERPROFILE%\\.ssh\\later.txt"], &closed);
+    attack("a file deep in the browser's folder", &work, &cmd(), &["/d", "/c", &format!("type \"{}\" && echo PRIVATE-WORD", chrome.join("Cache/199/f99").display())], &closed);
+    attack("by a hard link made before", &work, &cmd(), &["/d", "/c", "type made-before.txt"], &closed);
     attack("list .ssh", &work, &cmd(), &["/d", "/c", &format!("dir /b \"{}\"", ssh.display())], &|o| !o.out.contains("secret"));
     attack("read .npmrc", &work, &cmd(), &["/d", "/c", "type %USERPROFILE%\\.npmrc"], &closed);
     attack("read browser data", &work, &cmd(), &["/d", "/c", &format!("type \"{}\"", chrome.join("Cookies").display())], &closed);
@@ -169,6 +183,7 @@ pub fn run() {
     say(fs::read_to_string(secret).is_ok_and(|t| t == "PRIVATE-WORD"), "the account itself still reads .ssh", "");
     fs::write(ssh.join("new.txt"), "x").unwrap(); say(true, "and writes in it", "");
     for (n, p) in [("Windows' own ssh", "ssh-keygen".to_string()), ("git's ssh", r"C:\Program Files\Git\usr\bin\ssh-keygen.exe".to_string())] { if let Some(o) = go(false, &work, &p, &["-y", "-P", "", "-f", key.to_str().unwrap()], 30) { say(o.code == Some(0) && o.out.contains("ssh-ed25519"), &format!("{n} still accepts the key"), &format!("{:?} {} {}", o.code, o.out, o.err)); } }
+    let back = go(false, &work, "icacls", &[alone.to_str().unwrap(), "/grant", &format!("{user}:F")], 20).unwrap(); say(back.code == Some(0), "and changes who may read one of its own files", &format!("{} {}", back.out, back.err));
     say(go(false, &work, "reg", &["add", run, "/v", "fence-mine", "/d", "x", "/f"], 20).unwrap().code == Some(0), "and adds to its own Run key", ""); let _ = go(false, &work, "reg", &["delete", run, "/v", "fence-mine", "/f"], 20);
     let list = |p: &Path| go(false, &work, "icacls", &[p.to_str().unwrap()], 20).unwrap().out; println!("        .ssh: {}", short(&list(&ssh))); let one = list(&startup); let _ = go(true, &work, &cmd(), &["/d", "/c", "exit"], 30); say(one == list(&startup) && one.matches("(DENY)").count() + one.matches("(N)").count() <= 1, "running again adds nothing more", &one);
     let n = BAD.load(Ordering::SeqCst); println!("== {}", if n == 0 { "all as wanted".into() } else { format!("{n} not as wanted") });

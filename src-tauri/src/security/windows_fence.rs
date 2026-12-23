@@ -9,10 +9,9 @@
 //   · the private places cannot be read, written or listed;
 //   · the places that start a program by themselves can be read, not written.
 // Nothing else carries the mark, so nothing changes for any other program.
-// The refusals are entries in the places' own access lists, made as a command
-// starts and left there. A place is closed by the way in to it, so what is in
-// it need not be touched: the command also gives up the right, which every
-// account has, to pass through a folder it may not open.
+// The refusals are entries in the access lists of the places and of what is in
+// them, made before the first command and looked at again before each one, and
+// left there. Something new made in a closed folder is closed as it is made.
 //
 // The command has no administrator rights, even where the app has, and what it
 // started ends with it. Its network is not closed: Windows lets no ordinary
@@ -28,18 +27,18 @@ use std::ffi::{c_void, OsStr, OsString};
 use std::io::{Error, Result};
 use std::os::windows::ffi::OsStrExt;
 use std::os::windows::process::CommandExt;
+use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::ptr::{null, null_mut};
+use std::time::{Duration, Instant};
 use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND, HANDLE, INVALID_HANDLE_VALUE};
 use windows_sys::Win32::Security::Authorization::{
     GetSecurityInfo, SetEntriesInAclW, SetSecurityInfo, DENY_ACCESS, EXPLICIT_ACCESS_W, GRANT_ACCESS, SE_FILE_OBJECT, SE_REGISTRY_KEY, TRUSTEE_IS_SID, TRUSTEE_IS_UNKNOWN, TRUSTEE_W,
 };
 use windows_sys::Win32::Security::{
-    AdjustTokenPrivileges, CreateRestrictedToken, EqualSid, GetAce, GetSecurityDescriptorControl, GetTokenInformation, InitializeSecurityDescriptor, SetKernelObjectSecurity, SetSecurityDescriptorControl,
-    SetSecurityDescriptorDacl, SetTokenInformation, TokenGroups, TokenIntegrityLevel, TokenOwner, TokenPrivileges, TokenUser, ACCESS_DENIED_ACE, ACL, DACL_SECURITY_INFORMATION, DISABLE_MAX_PRIVILEGE,
-    LUA_TOKEN, PSID, SECURITY_DESCRIPTOR, SE_DACL_AUTO_INHERITED, SE_DACL_AUTO_INHERIT_REQ, SE_DACL_PROTECTED, SE_PRIVILEGE_REMOVED, SID_AND_ATTRIBUTES, TOKEN_ALL_ACCESS, TOKEN_GROUPS,
-    TOKEN_MANDATORY_LABEL, TOKEN_OWNER, TOKEN_PRIVILEGES, TOKEN_USER,
+    CreateRestrictedToken, EqualSid, GetAce, GetTokenInformation, SetTokenInformation, TokenGroups, TokenIntegrityLevel, TokenOwner, TokenUser, ACCESS_DENIED_ACE, ACL, DACL_SECURITY_INFORMATION,
+    DISABLE_MAX_PRIVILEGE, LUA_TOKEN, OWNER_SECURITY_INFORMATION, PSID, SID_AND_ATTRIBUTES, TOKEN_ALL_ACCESS, TOKEN_GROUPS, TOKEN_MANDATORY_LABEL, TOKEN_OWNER, TOKEN_USER,
 };
 use windows_sys::Win32::Storage::FileSystem::{
     CreateFileW, FILE_FLAG_BACKUP_SEMANTICS, FILE_LIST_DIRECTORY, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
@@ -54,6 +53,8 @@ use windows_sys::Win32::System::Threading::{
     STARTF_USESTDHANDLES, STARTUPINFOW,
 };
 
+/// Close the places and try the sandbox: ends with 0 when it works here.
+pub const PREPARE: &str = "--agent-command-prepare";
 pub const STAGE_ONE: &str = "--agent-command";
 const STAGE_TWO: &str = "--agent-command-inside";
 /// What the command's result is when the sandbox could not be made, so it was not run.
@@ -61,6 +62,8 @@ pub const NOT_RUN: i32 = 125;
 
 const READ_CONTROL: u32 = 0x0002_0000;
 const WRITE_DAC: u32 = 0x0004_0000;
+/// A right that stands for nothing on a file, a folder or a registry key.
+const NOTHING: u32 = 0x0400;
 /// Every right there is to a file or a folder.
 const EVERYTHING: u32 = 0x001F_01FF;
 /// Every right that changes a file or a folder: data, names, attributes, the list itself, its owner.
@@ -79,8 +82,9 @@ struct Sid<const N: usize> {
 /// The mark. The number range is the one for names a program gives itself, so
 /// Windows looks for it nowhere else.
 static MARK: Sid<5> = Sid { revision: 1, count: 5, authority: [0, 0, 0, 0, 0, 9], parts: [1212240712, 1668444532, 1482645607, 1701733236, 1] };
-/// "Whoever owns it": where a list names this, owning a place no longer gives
-/// the right to change its list by itself, only what the entry says.
+/// "Whoever owns it": where a list names this, even to refuse it `NOTHING`,
+/// owning a place no longer gives the right to change its list by itself. The
+/// owner is then given that right by name, which the mark is refused first.
 static OWNER: Sid<1> = Sid { revision: 1, count: 1, authority: [0, 0, 0, 0, 0, 3], parts: [4] };
 static ADMINISTRATORS: Sid<2> = Sid { revision: 1, count: 2, authority: [0, 0, 0, 0, 0, 5], parts: [32, 544] };
 /// The trust an ordinary program has.
@@ -116,53 +120,49 @@ fn entry(sid: PSID, mode: i32, rights: u32, below: u32) -> EXPLICIT_ACCESS_W {
     }
 }
 
-/// Whether the list already refuses the mark `rights`, and passes it on if `below` says so.
+/// Whether the list refuses the mark `rights` before it allows anyone anything,
+/// and passes that on if `below` says so. Windows reads a list from the top.
 unsafe fn refuses(list: *const ACL, rights: u32, below: u32) -> bool {
-    (0..u32::from((*list).AceCount)).any(|n| {
+    for n in 0..u32::from((*list).AceCount) {
         let mut at: *mut c_void = null_mut();
         if GetAce(list, n, &mut at) == 0 {
             return false;
         }
         let ace = &*(at as *const ACCESS_DENIED_ACE);
-        ace.Header.AceType == 1 && ace.Mask & rights == rights && u32::from(ace.Header.AceFlags) & below == below && EqualSid(&ace.SidStart as *const u32 as PSID, psid(&MARK)) != 0
-    })
+        let flags = u32::from(ace.Header.AceFlags);
+        // 8: an entry that is only passed on.
+        if flags & 8 != 0 {
+            continue;
+        }
+        if ace.Header.AceType != 1 {
+            return false;
+        }
+        if ace.Mask & rights == rights && flags & below == below && EqualSid(&ace.SidStart as *const u32 as PSID, psid(&MARK)) != 0 {
+            return true;
+        }
+    }
+    false
 }
 
-/// Refuse the mark `rights` to one open file, folder or registry key. `below`
-/// passes it on: 2 to the folders or keys in it, 1 to the files.
+/// Refuse the mark `rights` to one open file, folder or registry key, unless it
+/// is refused already. `below` passes it on: 2 to the folders or keys in it, 1
+/// to the files.
 unsafe fn refuse(place: HANDLE, kind: i32, rights: u32, below: u32) -> Result<()> {
-    let (mut list, mut whole): (*mut ACL, _) = (null_mut(), null_mut());
-    no_error(GetSecurityInfo(place, kind, DACL_SECURITY_INFORMATION, null_mut(), null_mut(), &mut list, null_mut(), &mut whole))?;
-    let done = (|| {
-        if list.is_null() {
-            return Err(Error::other("it has no access list to add to"));
-        }
-        if refuses(list, rights, below) {
-            return Ok(());
-        }
-        let entries = [entry(psid(&MARK), DENY_ACCESS, rights, below), entry(psid(&OWNER), GRANT_ACCESS, READ_CONTROL | WRITE_DAC, 0)];
+    let (mut list, mut owner, mut whole): (*mut ACL, PSID, _) = (null_mut(), null_mut(), null_mut());
+    no_error(GetSecurityInfo(place, kind, DACL_SECURITY_INFORMATION | OWNER_SECURITY_INFORMATION, &mut owner, null_mut(), &mut list, null_mut(), &mut whole))?;
+    let done = if list.is_null() {
+        Err(Error::other("it has no access list to add to"))
+    } else if refuses(list, rights, below) {
+        Ok(())
+    } else {
+        let entries = [entry(psid(&MARK), DENY_ACCESS, rights, below), entry(psid(&OWNER), DENY_ACCESS, NOTHING, below), entry(owner, GRANT_ACCESS, READ_CONTROL | WRITE_DAC, below)];
         let mut new: *mut ACL = null_mut();
-        no_error(SetEntriesInAclW(2, entries.as_ptr(), list, &mut new))?;
-        let set = if below != 0 {
-            no_error(SetSecurityInfo(place, kind, DACL_SECURITY_INFORMATION, null_mut(), null_mut(), new, null()))
-        } else {
-            // Only this one list: what is in the folder may be a whole browser profile.
-            let (mut control, mut revision) = (0u16, 0u32);
-            let mut made: SECURITY_DESCRIPTOR = std::mem::zeroed();
-            let made = &mut made as *mut SECURITY_DESCRIPTOR as *mut c_void;
-            let keep = SE_DACL_AUTO_INHERITED | SE_DACL_PROTECTED;
-            ok(GetSecurityDescriptorControl(whole, &mut control, &mut revision))
-                .and_then(|_| ok(InitializeSecurityDescriptor(made, 1)))
-                .and_then(|_| ok(SetSecurityDescriptorDacl(made, 1, new, 0)))
-                .and_then(|_| {
-                    let bits = (control & keep) | if control & SE_DACL_AUTO_INHERITED != 0 { SE_DACL_AUTO_INHERIT_REQ } else { 0 };
-                    ok(SetSecurityDescriptorControl(made, keep | SE_DACL_AUTO_INHERIT_REQ, bits))
-                })
-                .and_then(|_| ok(SetKernelObjectSecurity(place, DACL_SECURITY_INFORMATION, made)))
-        };
-        LocalFree(new as _);
-        set
-    })();
+        no_error(SetEntriesInAclW(entries.len() as u32, entries.as_ptr(), list, &mut new)).and_then(|_| {
+            let set = no_error(SetSecurityInfo(place, kind, DACL_SECURITY_INFORMATION, null_mut(), null_mut(), new, null()));
+            LocalFree(new as _);
+            set
+        })
+    };
     LocalFree(whole as _);
     done
 }
@@ -191,23 +191,53 @@ pub struct Places {
     pub start_up_keys: Vec<&'static str>,
 }
 
+/// How much of what is in the closed folders is looked at before a command: a
+/// browser's folder holds tens of thousands of files, all of them looked at
+/// once, by `prepare`, when the app starts.
+const A_LOOK: usize = 300;
+const PREPARE_MOST: Duration = Duration::from_secs(40);
+
+/// Refuse the mark `rights` to a file or a folder and to what is in it, looking
+/// at `most` of them. What is passed on by a folder does not reach a file that
+/// takes nothing from it, or that has an entry of its own allowing someone, so
+/// each is looked at. A link is closed at what it leads to, by the first one.
+fn close_one(place: &Path, rights: u32, most: usize) -> Result<()> {
+    let (until, mut left) = (Instant::now() + PREPARE_MOST, most);
+    let mut waiting = VecDeque::from([place.to_path_buf()]);
+    while let Some(at) = waiting.pop_front() {
+        let folder = at.is_dir();
+        let Some(h) = open(&at, READ_CONTROL | WRITE_DAC, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE)? else { continue };
+        unsafe { refuse(h.0, SE_FILE_OBJECT, rights, if folder { 3 } else { 0 }) }?;
+        if !folder || left == 0 || Instant::now() > until {
+            continue;
+        }
+        for e in std::fs::read_dir(&at)?.flatten() {
+            if left == 0 {
+                break;
+            }
+            left -= 1;
+            // What a link in it leads to is somewhere else, and not this place.
+            if e.file_type().is_ok_and(|t| !t.is_symlink()) {
+                waiting.push_back(e.path());
+            }
+        }
+    }
+    Ok(())
+}
+
 impl Places {
     /// Close every one that is there. What is returned keeps the start-up
     /// places where they are for as long as it is held: a folder with something
     /// open in it cannot be renamed, so another cannot be put in its place.
-    fn close(&self) -> Result<Vec<Open>> {
-        let share = FILE_SHARE_READ | FILE_SHARE_WRITE;
+    fn close(&self, most: usize) -> Result<Vec<Open>> {
         let said = |p: &Path, e: Error| Error::other(format!("{}: {e}", p.display()));
+        for p in &self.private {
+            close_one(p, EVERYTHING, most).map_err(|e| said(p, e))?;
+        }
         let mut held = Vec::new();
-        for (places, rights, below) in [(&self.private, EVERYTHING, false), (&self.start_up, CHANGES, true)] {
-            for p in places {
-                if let Some(at) = open(p, READ_CONTROL | WRITE_DAC, share | FILE_SHARE_DELETE).map_err(|e| said(p, e))? {
-                    unsafe { refuse(at.0, SE_FILE_OBJECT, rights, if below && p.is_dir() { 3 } else { 0 }) }.map_err(|e| said(p, e))?;
-                }
-                if below {
-                    held.extend(open(p, FILE_LIST_DIRECTORY, share).map_err(|e| said(p, e))?);
-                }
-            }
+        for p in &self.start_up {
+            close_one(p, CHANGES, most).map_err(|e| said(p, e))?;
+            held.extend(open(p, FILE_LIST_DIRECTORY, FILE_SHARE_READ | FILE_SHARE_WRITE).map_err(|e| said(p, e))?);
         }
         for key in &self.start_up_keys {
             let mut at: HKEY = null_mut();
@@ -249,13 +279,6 @@ unsafe fn restricted() -> Result<Open> {
     let mut new: HANDLE = null_mut();
     ok(CreateRestrictedToken(mine.0, DISABLE_MAX_PRIVILEGE | LUA_TOKEN, 1, not.as_ptr(), 0, null(), also.len() as u32, also.as_ptr(), &mut new))?;
     let new = Open(new);
-    // The one right that is left: to pass through a folder it may not open.
-    let mut rights = about(new.0, TokenPrivileges)?;
-    let rights = &mut *(rights.as_mut_ptr() as *mut TOKEN_PRIVILEGES);
-    for r in std::slice::from_raw_parts_mut(rights.Privileges.as_mut_ptr(), rights.PrivilegeCount as usize) {
-        r.Attributes = SE_PRIVILEGE_REMOVED;
-    }
-    ok(AdjustTokenPrivileges(new.0, 0, rights, 0, null_mut(), null_mut()))?;
     let owner = TOKEN_OWNER { Owner: user };
     ok(SetTokenInformation(new.0, TokenOwner, (&owner as *const TOKEN_OWNER).cast(), size_of::<TOKEN_OWNER>() as u32))?;
     // Started by an administrator, it would still be trusted as one.
@@ -291,8 +314,8 @@ fn quoted(arg: &OsStr, line: &mut Vec<u16>) {
 }
 
 /// Close the places, and run `command` with the restricted access until it ends.
-fn stage_one(places: &Places, command: &[OsString]) -> Result<i32> {
-    let _held = places.close()?;
+fn stage_one(places: &Places, most: usize, command: &[OsString]) -> Result<i32> {
+    let _held = places.close(most)?;
     let me = std::env::current_exe()?;
     let mut line = Vec::new();
     for a in [me.as_os_str(), OsStr::new(STAGE_TWO)].into_iter().chain(command.iter().map(|a| a.as_os_str())) {
@@ -324,6 +347,24 @@ fn stage_one(places: &Places, command: &[OsString]) -> Result<i32> {
     }
 }
 
+/// Close every place, all of it, and try the sandbox on two files made for it:
+/// 0 when a command in it reads the one and not the other.
+fn prepare(mut places: Places) -> Result<i32> {
+    let folder = std::env::temp_dir().join(format!("hashcortx-try-{}", std::process::id()));
+    let tried = (|| {
+        std::fs::create_dir_all(folder.join("closed"))?;
+        std::fs::write(folder.join("open.txt"), "open")?;
+        std::fs::write(folder.join("closed").join("in.txt"), "closed")?;
+        std::env::set_current_dir(&folder)?;
+        places.private.push(folder.join("closed"));
+        let line = "type open.txt >nul && (type closed\\in.txt >nul 2>&1 && exit 5 || exit 7) || exit 6";
+        stage_one(&places, usize::MAX, &["cmd", "/d", "/c", line].map(OsString::from))
+    })();
+    let _ = std::env::set_current_dir(std::env::temp_dir());
+    let _ = std::fs::remove_dir_all(&folder);
+    tried.map(|code| if code == 7 { 0 } else { NOT_RUN })
+}
+
 /// Inside: start the command, and end as it ends.
 fn stage_two(command: &[OsString]) -> Result<i32> {
     let program = command.first().ok_or_else(|| Error::other("no command was given"))?;
@@ -336,7 +377,8 @@ pub fn mode(places: impl FnOnce() -> Places) -> Option<i32> {
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     let (first, rest) = args.split_first()?;
     let ended = match first.to_str()? {
-        STAGE_ONE => stage_one(&places(), rest).map_err(|e| format!("The sandbox could not be made, so the command was not run. {e}")),
+        PREPARE => prepare(places()).map_err(|e| e.to_string()),
+        STAGE_ONE => stage_one(&places(), A_LOOK, rest).map_err(|e| format!("The sandbox could not be made, so the command was not run. {e}")),
         STAGE_TWO => stage_two(rest).map_err(|e| e.to_string()),
         _ => return None,
     };

@@ -7,7 +7,7 @@ jobs:
   trial:
     name: The Windows sandbox — ${{ matrix.who }}, ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 14
     strategy:
       fail-fast: false
       matrix:
@@ -28,7 +28,7 @@ jobs:
           Add-LocalGroupMember -Group Users -Member plain
           New-Item -ItemType Directory C:\trial | Out-Null; Copy-Item trial/target/debug/trial.exe C:\trial\
           icacls C:\trial /grant 'plain:(OI)(CI)M' | Out-Null
-          "@echo off`r`nset RUSTUP_HOME=$env:USERPROFILE\.rustup`r`ncmdkey /generic:fence-trial /user:u /pass:p`r`nC:\trial\trial.exe > C:\trial\out.txt 2>&1`r`necho %ERRORLEVEL%> C:\trial\code.txt" | Set-Content -Encoding ascii C:\trial\go.cmd
+          "@echo off`r`nset USERPROFILE=C:\Users\plain`r`nset HOMEPATH=\Users\plain`r`nset USERNAME=plain`r`nset APPDATA=C:\Users\plain\AppData\Roaming`r`nset LOCALAPPDATA=C:\Users\plain\AppData\Local`r`nset TEMP=C:\Users\plain\AppData\Local\Temp`r`nset TMP=C:\Users\plain\AppData\Local\Temp`r`nset CARGO_HOME=C:\Users\plain\.cargo`r`nset npm_config_prefix=C:\Users\plain\npm`r`nset npm_config_cache=C:\Users\plain\npm-cache`r`nif not exist %TEMP% mkdir %TEMP%`r`ncmdkey /generic:fence-trial /user:u /pass:p`r`nC:\trial\trial.exe > C:\trial\out.txt 2>&1`r`necho %ERRORLEVEL%> C:\trial\code.txt" | Set-Content -Encoding ascii C:\trial\go.cmd
           $p = Start-Process C:\Windows\System32\cmd.exe -ArgumentList '/d /c C:\trial\go.cmd' -Credential (New-Object pscredential('plain', $safe)) -LoadUserProfile -WorkingDirectory C:\trial -PassThru
-          for ($i = 0; $i -lt 1080 -and -not (Test-Path C:\trial\code.txt); $i++) { Start-Sleep 1 }
-          Get-Content -Encoding utf8 C:\trial\out.txt; exit [int](Get-Content C:\trial\code.txt)
+          for ($i = 0; $i -lt 660 -and -not (Test-Path C:\trial\code.txt); $i++) { Start-Sleep 1 }
+          Get-Content -Encoding utf8 C:\trial\out.txt; if (Test-Path C:\trial\code.txt) { exit [int](Get-Content C:\trial\code.txt) } else { 'did not finish'; exit 99 }
