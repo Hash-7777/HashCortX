@@ -16,7 +16,7 @@ If HashCortx is useful to you, a [star on GitHub](https://github.com/Hash-7777/H
 <a href="https://github.com/Hash-7777/HashCortX"><img alt="Star on GitHub" src="https://img.shields.io/github/stars/Hash-7777/HashCortX?style=flat-square&label=Star&logo=github&color=8b6d2c&labelColor=373e47&logoColor=e8eaed"></a>
 <a href="https://github.com/Hash-7777/HashCortX/releases/latest"><img alt="Download" src="https://img.shields.io/badge/Download-238636?style=flat-square&logo=apple&logoColor=ffffff"></a>
 <a href="https://hashcortx.com"><img alt="Website" src="https://img.shields.io/badge/Website-373e47?style=flat-square&logo=googlechrome&logoColor=e8eaed"></a>
-<a href="https://youtu.be/p-D_RkB2_3Y"><img alt="Watch the 4.5 film" src="https://img.shields.io/badge/4.5%20film-373e47?style=flat-square&logo=youtube&logoColor=e8eaed"></a>
+<a href="https://youtu.be/tBiU9rXBn6I"><img alt="Watch the 5.0 film" src="https://img.shields.io/badge/5.0%20film-373e47?style=flat-square&logo=youtube&logoColor=e8eaed"></a>
 <a href="https://youtu.be/SikkYufPbD4"><img alt="Watch the HashNotch film" src="https://img.shields.io/badge/HashNotch%20film-373e47?style=flat-square&logo=youtube&logoColor=e8eaed"></a>
 <a href="https://github.com/Hash-7777/HashCortX/wiki"><img alt="Wiki" src="https://img.shields.io/badge/Wiki-373e47?style=flat-square&logo=github&logoColor=e8eaed"></a>
 <a href="https://news.ycombinator.com/item?id=50536100"><img alt="Discuss on Hacker News" src="https://img.shields.io/badge/Hacker%20News-ff6600?style=flat-square&logo=ycombinator&logoColor=ffffff"></a>
@@ -76,6 +76,15 @@ If HashCortx is useful to you, a [star on GitHub](https://github.com/Hash-7777/H
 ## See it run
 
 <table>
+<tr>
+<td colspan="2" valign="top">
+<a href="https://youtu.be/tBiU9rXBn6I"><img src="docs/assets/videos/hashcortx-5.jpg" alt="Play the HashCortx 5 film on YouTube: a robot hand holds a gold coin, half of the picture still a wire drawing, beside the words Looks real?" width="100%"></a>
+<br>
+<b><a href="https://youtu.be/tBiU9rXBn6I">HashCortx 5, keep your eyes on the coin</a></b> &middot; 2:34 &middot; made and rendered with <a href="https://github.com/Hash-7777/Opus-5.6_blender_motion_graphics_skill">the motion graphics skill</a>, now open source
+<br>
+<sub>Earth maps by <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, changed for the film.</sub>
+</td>
+</tr>
 <tr>
 <td width="50%" valign="top">
 <a href="https://youtu.be/p-D_RkB2_3Y"><img src="docs/assets/videos/hashcortx-4.5.jpg" alt="Play the HashCortx 4.5 film on YouTube: the words AI that proves its work" width="100%"></a>
@@ -268,6 +277,7 @@ More in the [Wiki](https://github.com/Hash-7777/HashCortX/wiki/FAQ).
 |---|---|---|
 | **HashCortx** *(you are here)* | The local-first AI workspace | MIT |
 | [**HashGentic for the terminal**](https://github.com/Hash-7777/HashGentic-CLI) | The coding agent for your terminal, proven by your own tests | MIT |
+| [**Motion Graphics Skill**](https://github.com/Hash-7777/Opus-5.6_blender_motion_graphics_skill) | One sentence in, a 3D film out: your agent makes it in Blender, in your own cloned voice | MIT |
 | [**HashCerebrum**](https://github.com/Hash-7777/HashCerebrum) | Medical research workbench with a 3D brain interface | AGPL-3.0 |
 | [**HashMeterAi**](https://github.com/Hash-7777/HashMeterAi) | An honest local meter for your AI usage | Apache-2.0 |
 | [**HashNotch**](https://github.com/Hash-7777/HashNotch) | Turns the MacBook notch into a live activity island | GPL-3.0 |
