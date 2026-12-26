@@ -58,6 +58,36 @@ console.log('\nTavily:');
   ok('an unreachable service is the same', (await W.tavily('x', 5, { key: 'k', fetch: async () => { throw new Error('offline'); } })) === null);
 }
 
+console.log('\nKeenable:');
+{
+  const r = recorder(() => json({ results: [{ title: 'Node', snippet: 'x'.repeat(900), url: 'https://nodejs.org' }] }));
+  const out = await W.keenable('latest node version', 5, { key: 'kn_test', fetch: r.fetch });
+  ok('sends only search words and max_results to keyed endpoint with no referrer', r.asked[0].url === 'https://api.keenable.ai/v1/search' && r.asked[0].init.headers['X-API-Key'] === 'kn_test' && r.asked[0].init.referrerPolicy === 'no-referrer' && Object.keys(r.asked[0].body).sort().join(',') === 'max_results,query' && r.asked[0].body.query === 'latest node version' && r.asked[0].body.max_results === 5);
+  ok('results come back with snippet cut to size', out.length === 1 && out[0].url === 'https://nodejs.org' && out[0].snippet.length === 400);
+  ok('no key, no request', (await W.keenable('x', 5, { fetch: async () => { throw new Error('asked'); } })) === null);
+  ok('a refusal is "no answer", so the next search is tried', (await W.keenable('x', 5, { key: 'kn_test', fetch: async () => json({}, 400) })) === null);
+  const asked = [];
+  const both = await W.search('node', {
+    keys: { tavily: 'tv', keenable: 'kn' },
+    ask: async (url) => { asked.push(url); return true; },
+    fetch: async (url) => url.includes('tavily') ? json({ results: [{ title: 'T', content: 't', url: 'https://t' }] }) : json({ results: [{ title: 'K', snippet: 'k', url: 'https://k' }] }),
+  });
+  ok('Tavily runs before Keenable when both keys are set', both.source === 'tavily' && asked.length === 1 && asked[0].startsWith('https://api.tavily.com/search'));
+  const askedK = [];
+  const onlyK = await W.search('node', {
+    keys: { keenable: 'kn' },
+    ask: async (url) => { askedK.push(url); return true; },
+    fetch: async () => json({ results: [{ title: 'K', snippet: 'k', url: 'https://k' }] }),
+  });
+  ok('Keenable asks first and answers when only its key is set', onlyK.source === 'keenable' && askedK.length === 1 && askedK[0].startsWith('https://api.keenable.ai/v1/search'));
+  const declined = await W.search('node', {
+    keys: { keenable: 'kn' },
+    ask: async () => false,
+    fetch: async () => { throw new Error('must not fetch'); },
+  });
+  ok('a "no" to Keenable sends nothing and stops', declined.declined === true);
+}
+
 console.log('\nGoogle and Wikipedia:');
 {
   const g = recorder(() => json({ items: [{ title: 'T', snippet: 's', link: 'https://a.b' }] }));
@@ -212,7 +242,7 @@ console.log('\nA search with no key, and one after Google has closed:');
 console.log('\nHow the chat uses it:');
 {
   const app = src('js', 'app.js');
-  ok('each key is read at the moment of asking', /HCWebSearch\.tavily\(query, limit, \{ key: \(tavilyKeyEl\.value/.test(app) && /const searchWith = \(\) => \(\{ keys: \{ tavily: \(tavilyKeyEl\.value \|\| ""\)\.trim\(\), google: googleKeyEl\.value\.trim\(\), cx: googleCxEl\.value\.trim\(\) \}/.test(app));
+  ok('each key is read at the moment of asking', /HCWebSearch\.tavily\(query, limit, \{ key: \(tavilyKeyEl\.value/.test(app) && /HCWebSearch\.keenable\(query, limit, \{ key: \(keenableKeyEl\.value/.test(app) && /const searchWith = \(\) => \(\{ keys: \{ tavily: \(tavilyKeyEl\.value \|\| ""\)\.trim\(\), keenable: \(keenableKeyEl\.value \|\| ""\)\.trim\(\), google: googleKeyEl\.value\.trim\(\), cx: googleCxEl\.value\.trim\(\) \}/.test(app));
   ok('the results page is read through the app\'s own checked page reader', /const searchWith = [^\n]*read: \(url\) => fetchUrl\(url, \{ raw: true \}\)/.test(app));
   ok('the order of the services is written once: both kinds of agent go through it', (app.match(/HCWebSearch\.search\(/g) || []).length === 2 && !/HCWebSearch\.google\(/.test(app));
   ok('an agent that searches before it answers asks before DuckDuckGo too', /ask: \(to, why\) => !to\.startsWith\(HCWebSearch\.HOSTS\.duckduckgo\) \|\| searchAsks\.ask\(to, why\)/.test(app));

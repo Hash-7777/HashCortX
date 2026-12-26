@@ -379,6 +379,10 @@ setx OLLAMA_KV_CACHE_TYPE q8_0</code>
         <label for="tavilyKey">Tavily key <span class="field-note">Search built for models, free 1000/mo at <a class="key-link" href="https://app.tavily.com">tavily.com</a> · DuckDuckGo is used without one</span></label>
         <input class="control" id="tavilyKey" type="password" placeholder="tvly-…" spellcheck="false" autocomplete="off" />
       </div>
+      <div class="field">
+        <label for="keenableKey">Keenable key <span class="field-note">Used after Tavily if set · <a class="key-link" href="https://keenable.ai">keenable.ai</a> · searches are billed to your account; Keenable logs queries, results and IP address, and its terms allow use for improving AI models</span></label>
+        <input class="control" id="keenableKey" type="password" placeholder="kn_…" spellcheck="false" autocomplete="off" />
+      </div>
       <!-- Shown only to a person who saved a Google key: core/settings/search-pane.js -->
       <details class="set-fold" id="googleFold" hidden>
         <summary>

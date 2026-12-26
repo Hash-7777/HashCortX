@@ -82,6 +82,28 @@
     } catch { return null; }
   }
 
+  async function keenable(query, limit = 5, { key, signal, fetch: fetchFn } = {}) {
+    if (!key) return null;
+    const words = String(query || "").replace(/\s+/g, " ").trim();
+    if (!words) return null;
+    try {
+      const r = await get(fetchFn)("https://api.keenable.ai/v1/search", {
+        method: "POST",
+        referrerPolicy: "no-referrer",
+        headers: { "Content-Type": "application/json", "X-API-Key": key },
+        body: JSON.stringify({ query: words, max_results: limit }),
+        signal,
+      });
+      if (!r.ok) return null;
+      const data = await r.json();
+      return (data.results || []).map((it) => ({
+        title: it.title || "",
+        snippet: (it.snippet || "").slice(0, SNIPPET),
+        url: it.url || "",
+      }));
+    } catch { return null; }
+  }
+
   async function google(query, limit = 5, { key, cx, signal, fetch: fetchFn } = {}) {
     if (!key || !cx) return null;
     try {
@@ -136,12 +158,13 @@
   // Where each search goes, as the question about it names it.
   const HOSTS = {
     tavily: "https://api.tavily.com/search",
+    keenable: "https://api.keenable.ai/v1/search",
     google: "https://customsearch.googleapis.com/customsearch/v1",
     duckduckgo: "https://html.duckduckgo.com/html/",
     wiki: "https://en.wikipedia.org/w/api.php",
     pubmed: "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
   };
-  const ASKS = { tavily: "Searching the web", google: "Searching the web", duckduckgo: "Searching the web", wiki: "Looking up on Wikipedia", pubmed: "Searching Europe PMC" };
+  const ASKS = { tavily: "Searching the web", keenable: "Searching the web", google: "Searching the web", duckduckgo: "Searching the web", wiki: "Looking up on Wikipedia", pubmed: "Searching Europe PMC" };
   const LIMIT_MS = 12000;
 
   /**
@@ -177,11 +200,16 @@
   async function search(query, { keys = {}, ask, busy, fetch: fetchFn, read, wiki = true, now = Date.now() } = {}) {
     const via = { ask, busy };
     const hasGoogle = !!(keys.google && keys.cx), closed = hasGoogle && googleClosed(now);
-    const told = (found, searched) => (closed && !keys.tavily ? { ...found, searched, googleClosed: true } : found);
+    const told = (found, searched) => (closed && !keys.tavily && !keys.keenable ? { ...found, searched, googleClosed: true } : found);
     if (keys.tavily) {
       const t = await asking("tavily", query, (signal) => tavily(query, 5, { key: keys.tavily, signal, fetch: fetchFn }), via);
       if (t?.declined) return t;
       if (t && (t.results.length || t.answer)) return { source: "tavily", answer: t.answer || null, results: t.results.map(({ title, snippet, url }) => ({ title, snippet, url })) };
+    }
+    if (keys.keenable) {
+      const k = await asking("keenable", query, (signal) => keenable(query, 5, { key: keys.keenable, signal, fetch: fetchFn }), via);
+      if (k?.declined) return k;
+      if (k && k.length) return { source: "keenable", results: k };
     }
     if (hasGoogle && !closed) {
       const g = await asking("google", query, (signal) => google(query, 5, { key: keys.google, cx: keys.cx, signal, fetch: fetchFn }), via);
@@ -199,5 +227,5 @@
     return told({ source: "none", results: [], note: "No results." }, "");
   }
 
-  window.HCWebSearch = { queryOf, tavily, google, duckduckgo, wikipedia, asking, search, googleClosed, HOSTS };
+  window.HCWebSearch = { queryOf, tavily, keenable, google, duckduckgo, wikipedia, asking, search, googleClosed, HOSTS };
 })();

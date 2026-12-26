@@ -1307,6 +1307,13 @@
           try {
             const viaTavily = await window._H?.tavilySearch?.(query, 5);
             if (viaTavily) return JSON.stringify({ query, source: 'tavily', results: viaTavily });
+          } catch { /* fall through */ } finally { job?.done(); }
+        }
+        if (window._H?.keenableReady?.()) {
+          const job = await ask('https://api.keenable.ai/v1/search');
+          try {
+            const viaKeenable = await window._H?.keenableSearch?.(query, 5);
+            if (viaKeenable && viaKeenable.length) return JSON.stringify({ query, source: 'keenable', results: viaKeenable });
           } catch { /* fall through to the free endpoint */ } finally { job?.done(); }
         }
 
