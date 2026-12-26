@@ -23,7 +23,7 @@ If it touches native calls, say whether the permission dialog appeared.
 
 - [ ] I read [CONTRIBUTING.md](../CONTRIBUTING.md).
 - [ ] `cargo fmt` has been run, if I touched Rust.
-- [ ] Mode files in `src/js/` do not import one another; cross-module access goes through `window._H`.
+- [ ] Modes in `src/modes/` do not import one another; cross-module access goes through `window._H`.
 - [ ] Only `src/platform/` touches `window.__TAURI__`.
 - [ ] Any new filesystem or shell call goes through `HC.guard.request()`.
 - [ ] I added no telemetry, analytics, or network calls to anything other than a provider the user configured.

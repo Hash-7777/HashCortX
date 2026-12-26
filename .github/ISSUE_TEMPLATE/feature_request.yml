@@ -15,16 +15,16 @@ body:
       options:
         - Chats
         - Agents
-        - Code (HashGentic)
+        - HashGentic
         - Split
         - 3D Forge
-        - Finance AI
+        - Finance
         - Sandbox
-        - ERP / Systems Builder
+        - ERP
         - Agent Swarm
-        - Agent Maker
+        - Connections
         - Provider / model support
-        - Settings / Keychain / Permissions
+        - Settings / Keys / Permissions
         - Build / distribution (signing, Windows, Linux, Intel Mac)
         - Other
     validations:
@@ -36,7 +36,7 @@ body:
       label: What problem are you trying to solve?
       description: Describe the situation where you hit a wall. The "why" matters more than the "what."
       placeholder: |
-        When I'm using Code mode on a large repo, the file tree takes a long time to load and I can't tell whether it froze or is still working.
+        When I'm using HashGentic on a large repo, the file tree takes a long time to load and I can't tell whether it froze or is still working.
     validations:
       required: true
 

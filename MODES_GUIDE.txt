@@ -14,13 +14,16 @@ model menu, so you can move between them freely.
 Talk to any model you have a key for: Groq, Gemini, OpenAI,
 Anthropic, Moonshot (Kimi), DeepSeek, Mistral, Cerebras,
 SambaNova, OpenRouter, NVIDIA, xAI, Together, Fireworks, Z.ai,
-Qwen, Hugging Face, DeepInfra, Novita, Venice and Cloudflare.
-Or run a model on this computer through Ollama or another local
-model app.
+Qwen, Hugging Face, DeepInfra, Novita, Venice, Cloudflare and
+AI/ML API. Or run a model on this computer through Ollama or
+another local model app.
 
 The model menu is each provider's own list, asked for again
 every six hours while the app is open. Test, beside a key in
 Settings, says whether the key works, at no cost.
+
+Agents search the web with no key, through DuckDuckGo, and ask
+you first. A free Tavily key, in Settings, is used before it.
 
 Chats keep projects, attachments, memory (with its own switch
 in Settings) and a local knowledge base. Type / in the box for
@@ -46,6 +49,10 @@ has to prove before a run may end:
     files and HashCortx does the tool work for it. Larger and
     cloud models get a map of your code and a second look at
     larger changes.
+  • Its commands run in a sandbox: on macOS and Windows with
+    nothing to install, on Linux once bubblewrap is there.
+  • It changes Word and Excel files, and works in your own
+    Chrome on the sites you list.
 
 The menu beside the box sets how much it may do without
 asking: Plan only, Manual (the start), Accept edits, or Auto.
@@ -80,7 +87,8 @@ away. Tell its agent about your business and it builds the
 app: records, stages and books, exported as one HTML file.
 Ask it to change the design, to record what happened, or to
 answer from your records; you see each change before it is
-made, and can undo it. It can also read a connected system.
+made, and can undo it. A shop gets a till, receipts, stock and
+profit reports. It can also read a connected system.
 
 
 ──────────────────────────────────────────────────────────────

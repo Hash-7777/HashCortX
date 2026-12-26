@@ -45,15 +45,15 @@ body:
       options:
         - Chats
         - Agents
-        - Code (HashGentic)
+        - HashGentic
         - Split
         - 3D Forge
-        - Finance AI
+        - Finance
         - Sandbox
-        - ERP / Systems Builder
+        - ERP
         - Agent Swarm
-        - Agent Maker
-        - Settings / Keychain / Permissions
+        - Connections
+        - Settings / Keys / Permissions
         - Not mode-specific
     validations:
       required: true
@@ -70,7 +70,7 @@ body:
       label: What happened?
       description: What did you do, what did you see, and what did you expect to see instead?
       placeholder: |
-        1. Opened Code mode
+        1. Opened HashGentic
         2. Asked the agent to edit src/foo.js
         3. Got an error in the tool-call panel
         4. Expected the file to be edited successfully
@@ -81,7 +81,7 @@ body:
     id: logs
     attributes:
       label: Logs or error messages
-      description: Paste anything from the developer console, audit log, or tool-call inspector. (Cmd+Option+I to open DevTools.)
+      description: Paste the words of the error, or the lines of the audit log about it. Settings has a button to view the log.
       render: shell
 
   - type: checkboxes

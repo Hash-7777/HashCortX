@@ -24,7 +24,7 @@ If HashCortx is useful to you, a [star on GitHub](https://github.com/Hash-7777/H
 
 <a href="https://github.com/Hash-7777/HashCortX/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Hash-7777/HashCortX/actions/workflows/ci.yml/badge.svg"></a>
 <img alt="MIT" src="https://img.shields.io/badge/MIT-2d333b?style=flat-square">
-<img alt="macOS Apple Silicon" src="https://img.shields.io/badge/macOS%20Apple%20Silicon-2d333b?style=flat-square&logo=apple&logoColor=c9d1d9">
+<img alt="macOS, on Apple chips and Intel" src="https://img.shields.io/badge/macOS-2d333b?style=flat-square&logo=apple&logoColor=c9d1d9">
 <img alt="Windows 10" src="https://img.shields.io/badge/Windows%2010-2d333b?style=flat-square&logo=windows&logoColor=c9d1d9">
 <img alt="Built with Tauri v2" src="https://img.shields.io/badge/Tauri%20v2-2d333b?style=flat-square&logo=tauri&logoColor=c9d1d9">
 <img alt="Version 5.0.1" src="https://img.shields.io/badge/v5.0.1-2d333b?style=flat-square">
@@ -246,7 +246,7 @@ Before a pull request, run what CI runs:
 
 ```bash
 npm run check                                     # 14,549 source checks, several at a time
-cargo test --manifest-path src-tauri/Cargo.toml   # 417 Rust tests
+cargo test --manifest-path src-tauri/Cargo.toml   # 419 Rust tests
 ```
 
 [Architecture](docs/ARCHITECTURE.md) · [Security](docs/SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
@@ -260,6 +260,10 @@ cargo test --manifest-path src-tauri/Cargo.toml   # 417 Rust tests
 **Does it work offline?** Yes, with Ollama or another local model app. Web search, cloud models and the Python sandbox's first start need the internet.
 
 **Which systems?** Built and used daily on a Mac with an Apple chip. The automatic checks open the app and use every mode on macOS, Windows and Linux.
+
+**Does web search need a key?** No. An agent searches through DuckDuckGo, and asks you first. A free Tavily key, in Settings, is used before it. Google closes its search service on 1 January 2027, so a Google key works until then.
+
+**How do I update?** Install the new version over the old one: your keys, chats and settings stay. The app never looks for updates, so watch the [releases](https://github.com/Hash-7777/HashCortX/releases).
 
 **Does my code leave my machine?** Only inside a request to the model you chose. There is no HashCortx server.
 

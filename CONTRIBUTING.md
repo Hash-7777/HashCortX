@@ -17,12 +17,18 @@ npm install
 npm run tauri dev
 ```
 
-Requirements: macOS, Node 18+, Rust toolchain (`rustup`), Xcode Command Line Tools.
+Requirements: Node 18+ and Rust through `rustup`, and for your system:
+
+- **macOS:** Xcode Command Line Tools
+- **Windows:** the MSVC build tools and WebView2
+- **Linux:** Ubuntu 24.04 or newer, with the Tauri v2 system libraries
+
+On an Intel Mac, or a processor without AVX2, build without the search model, as the [README](README.md#install) shows.
 
 Build a distributable:
 ```bash
 npm run tauri build
-# → src-tauri/target/release/bundle/dmg/
+# → src-tauri/target/release/bundle/
 ```
 
 ## Code style
@@ -41,8 +47,8 @@ npm run tauri build
 
 ## Architecture rules
 
-- `src/platform/` is the only place allowed to touch `window.__TAURI__`. Mode files reach native code through it, never directly. (There is no `core/` directory — see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).)
-- Mode files in `src/js/` must not import one another. Cross-module access goes through the `window._H` bridge.
+- `src/platform/` is the only place allowed to touch `window.__TAURI__`. Mode files reach native code through it, never directly. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says what every folder holds.
+- Modes, one folder each in `src/modes/`, must not import one another. Cross-module access goes through the `window._H` bridge.
 - Every filesystem or shell call from a tool must go through `HC.guard.request()` — no exceptions — and is independently re-checked against the Rust denylist.
 - API keys currently live in a plain-text JSON bundle in the app's own local store, **not** in the Keychain. That is a deliberate trade tied to the build being unsigned. Read [docs/SECURITY.md](docs/SECURITY.md) before changing anything about key handling.
 - No telemetry. No analytics. No "phone home." Ever.
