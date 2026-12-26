@@ -2,9 +2,15 @@
 // chat/web-search.js — the searches an agent's web_search tool makes
 //
 // Tavily first (built for models: clean snippets and an answer of its own),
-// then Google's Custom Search, then Wikipedia, which needs no key. Each
-// answers with a list of { title, snippet, url }, or null when it has no key
-// or cannot be reached, so the tool can move on to the next.
+// then Google's Custom Search, then DuckDuckGo's plain results page and
+// Wikipedia, which need no key. Each answers with a list of { title, snippet,
+// url }, or with nothing when it has no key or cannot be reached, so the tool
+// can move on to the next.
+//
+// GOOGLE CLOSES its Custom Search on 1 January 2027. From that day it is not
+// asked, its key is sent nowhere, and a person who relied on it is told under
+// the answer which search was used instead (js/chat/view.js). Settings reads
+// the day from here too (core/settings/search-pane.js).
 //
 // A QUERY WRITTEN FOR A SEARCH BOX. Models write "site:nodejs.org" the way a
 // person would. Tavily has a field for the site and refuses a query that is
@@ -17,14 +23,18 @@
 // chose the words, `search` and `asking` put a question to the person before
 // each service is reached.
 //
-// `fetch` and the signal are handed in, so these run in the checks with no
-// network. Published as window.HCWebSearch.
+// `fetch`, `read` (the app's checked page reader) and the signal are handed
+// in, so these run in the checks with no network. Published as
+// window.HCWebSearch.
 // Run the checks with: npm run check:web-search
 // ============================================================
 (function () {
   "use strict";
 
   const SNIPPET = 400;
+  /** The first moment of 1 January 2027 where the person is. */
+  const GOOGLE_CLOSES = new Date(2027, 0, 1).getTime();
+  const googleClosed = (now = Date.now()) => now >= GOOGLE_CLOSES;
   const SITE = /\bsite:(\S+)/gi;
 
   /** A query as a search box would read it: its words, and the sites it names. */
@@ -85,6 +95,23 @@
     } catch { return null; }
   }
 
+  /**
+   * DuckDuckGo's plain results page, which needs no key and reads a site
+   * filter itself. It is read as any web page is, by the reader handed in,
+   * and left when `signal` says the time is up. A page that is not results
+   * (a check that a person is asking, say) holds none, and that is the end of
+   * it: it is not asked again and not got round.
+   */
+  async function duckduckgo(query, limit = 5, { read, signal } = {}) {
+    const words = String(query || "").replace(/\s+/g, " ").trim();
+    if (!read || !words) return [];
+    try {
+      const late = new Promise((done) => { signal?.addEventListener("abort", () => done(null), { once: true }); });
+      const page = await Promise.race([read(`${HOSTS.duckduckgo}?q=${encodeURIComponent(words)}`), late]);
+      return page?.html ? window.HCPageFacts.searchResults(page.html, limit).map((r) => ({ ...r, snippet: r.snippet.slice(0, SNIPPET) })) : [];
+    } catch { return []; }
+  }
+
   async function wikipedia(query, limit = 3, { signal, fetch: fetchFn } = {}) {
     const f = get(fetchFn);
     try {
@@ -110,10 +137,11 @@
   const HOSTS = {
     tavily: "https://api.tavily.com/search",
     google: "https://customsearch.googleapis.com/customsearch/v1",
+    duckduckgo: "https://html.duckduckgo.com/html/",
     wiki: "https://en.wikipedia.org/w/api.php",
     pubmed: "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
   };
-  const ASKS = { tavily: "Searching the web", google: "Searching the web", wiki: "Looking up on Wikipedia", pubmed: "Searching Europe PMC" };
+  const ASKS = { tavily: "Searching the web", google: "Searching the web", duckduckgo: "Searching the web", wiki: "Looking up on Wikipedia", pubmed: "Searching Europe PMC" };
   const LIMIT_MS = 12000;
 
   /**
@@ -136,28 +164,40 @@
   }
 
   /**
-   * The agent's web_search: Tavily, then Google, then Wikipedia, each asked
-   * about before it is reached, Tavily and Google only with their keys. A
+   * The agent's web_search: Tavily, then Google until it closes, then
+   * DuckDuckGo, then Wikipedia, each asked about before it is reached, Tavily
+   * and Google only with their keys, DuckDuckGo only with a page reader. A
    * "no" ends the search there rather than asking about the next service.
-   * Resolves to { source, answer?, results, note? } or { declined: true }.
+   * `wiki: false` leaves Wikipedia to an agent that looks it up by itself.
+   *
+   * Resolves to { source, answer?, results, note? } or { declined: true }. A
+   * person with a Google key and no Tavily one, once Google has closed, also
+   * gets { googleClosed: true, searched }: the search that answered, by name.
    */
-  async function search(query, { keys = {}, ask, busy, fetch: fetchFn } = {}) {
+  async function search(query, { keys = {}, ask, busy, fetch: fetchFn, read, wiki = true, now = Date.now() } = {}) {
     const via = { ask, busy };
+    const hasGoogle = !!(keys.google && keys.cx), closed = hasGoogle && googleClosed(now);
+    const told = (found, searched) => (closed && !keys.tavily ? { ...found, searched, googleClosed: true } : found);
     if (keys.tavily) {
       const t = await asking("tavily", query, (signal) => tavily(query, 5, { key: keys.tavily, signal, fetch: fetchFn }), via);
       if (t?.declined) return t;
       if (t && (t.results.length || t.answer)) return { source: "tavily", answer: t.answer || null, results: t.results.map(({ title, snippet, url }) => ({ title, snippet, url })) };
     }
-    if (keys.google && keys.cx) {
+    if (hasGoogle && !closed) {
       const g = await asking("google", query, (signal) => google(query, 5, { key: keys.google, cx: keys.cx, signal, fetch: fetchFn }), via);
       if (g?.declined) return g;
       if (g && g.length) return { source: "google", results: g };
     }
-    const w = await asking("wiki", query, (signal) => wikipedia(query, 3, { signal, fetch: fetchFn }), via);
+    if (read) {
+      const d = await asking("duckduckgo", query, (signal) => duckduckgo(query, 5, { read, signal }), via);
+      if (d?.declined) return d;
+      if (d.length) return told({ source: "duckduckgo", results: d, note: "Each result is a title and a snippet, not the whole page." }, "DuckDuckGo");
+    }
+    const w = wiki ? await asking("wiki", query, (signal) => wikipedia(query, 3, { signal, fetch: fetchFn }), via) : [];
     if (w?.declined) return w;
-    if (w.length) return { source: "wiki", results: w, note: keys.tavily || keys.google ? "Wikipedia only: the search services gave nothing." : "Wikipedia only: no Tavily or Google key is set." };
-    return { source: "none", results: [], note: "No results." };
+    if (w.length) return told({ source: "wiki", results: w, note: "Wikipedia only: the web search gave nothing." }, "Wikipedia");
+    return told({ source: "none", results: [], note: "No results." }, "");
   }
 
-  window.HCWebSearch = { queryOf, tavily, google, wikipedia, asking, search, HOSTS };
+  window.HCWebSearch = { queryOf, tavily, google, duckduckgo, wikipedia, asking, search, googleClosed, HOSTS };
 })();

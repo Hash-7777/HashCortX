@@ -14,8 +14,9 @@ import vm from 'node:vm';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = (...p) => readFileSync(join(here, '..', '..', 'src', ...p), 'utf8');
-const sandbox = { window: {}, encodeURIComponent, JSON, Set, AbortSignal };
+const sandbox = { window: {}, encodeURIComponent, decodeURIComponent, URL, JSON, Set, AbortSignal };
 vm.createContext(sandbox);
+vm.runInContext(src('js', 'page-facts.js'), sandbox, { filename: 'page-facts.js' });
 vm.runInContext(src('js', 'chat', 'web-search.js'), sandbox, { filename: 'web-search.js' });
 const W = sandbox.window.HCWebSearch;
 
@@ -96,6 +97,7 @@ console.log('\nA search a model chose asks first:');
     };
   };
   const keys = { tavily: 't', google: 'g', cx: 'c' };
+  const now = new Date(2026, 11, 20).getTime();   // while Google still answers
 
   const yes = person(true);
   const s1 = services({ tavily: { answer: 'v26', results: [{ title: 'Node', content: 'c', url: 'https://nodejs.org' }] } });
@@ -108,19 +110,19 @@ console.log('\nA search a model chose asks first:');
 
   const no = person(false);
   const s2 = services({});
-  const refused = await W.search('latest node', { keys, ask: no.ask, busy: no.busy, fetch: s2.fetch });
+  const refused = await W.search('latest node', { keys, now, ask: no.ask, busy: no.busy, fetch: s2.fetch });
   ok('a "no" sends nothing at all', refused.declined === true && s2.asked.length === 0);
   ok('... and is not asked again for the next service', no.questions.length === 1);
 
   const thenNo = person((host) => !host.startsWith(W.HOSTS.google));
   const s3 = services({});
-  const half = await W.search('latest node', { keys, ask: thenNo.ask, busy: thenNo.busy, fetch: s3.fetch });
+  const half = await W.search('latest node', { keys, now, ask: thenNo.ask, busy: thenNo.busy, fetch: s3.fetch });
   ok('a "no" to a later service stops there', half.declined === true && thenNo.questions.length === 2 && s3.asked.every((a) => a.url.startsWith('https://api.tavily.com')));
 
   const plain = person(true);
   const s4 = services({ wiki: true });
   const wiki = await W.search('node', { keys: {}, ask: plain.ask, busy: plain.busy, fetch: s4.fetch });
-  ok('with no key only Wikipedia is asked about, and reached', plain.questions.length === 1 && plain.questions[0].host.startsWith(`${W.HOSTS.wiki}?q=`) && wiki.source === 'wiki' && /no Tavily or Google key/.test(wiki.note));
+  ok('with no key and no way to read a page, only Wikipedia is asked about, and reached', plain.questions.length === 1 && plain.questions[0].host.startsWith(`${W.HOSTS.wiki}?q=`) && wiki.source === 'wiki' && /^Wikipedia only/.test(wiki.note));
   ok('every address a search reaches is the one its question named', s4.asked.every((a) => a.url.startsWith(W.HOSTS.wiki)));
 
   const long = person(true);
@@ -134,15 +136,93 @@ console.log('\nA search a model chose asks first:');
   ok('... and are different questions, so a "no" to one is not a "no" to the next', again.questions[0].host !== again.questions[1].host);
 }
 
+console.log('\nA search with no key, and one after Google has closed:');
+{
+  const row = (n, host = 'example.org') => `<div class="result results_links web-result"><h2><a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=${encodeURIComponent(`https://${host}/${n}`)}&amp;rut=x">Title ${n}</a></h2><a class="result__snippet" href="#">${'words '.repeat(100)}${n}</a></div>`;
+  const PAGE = `<html><body>${[1, 2, 3, 4, 5, 6, 7].map((n) => row(n)).join('')}</body></html>`;
+  // A world in which each service answers or not, and every question, request and page read is kept.
+  const world = ({ page = PAGE, google = null, tavily = null, wiki = true, says = () => true } = {}) => {
+    const w = { questions: [], sent: [], read: [] };
+    w.opts = (keys, now, more = {}) => ({
+      keys, now, ask: async (to) => { w.questions.push(to); return says(to); },
+      read: async (url) => { w.read.push(url); return typeof page === 'function' ? page() : page === null ? null : { html: page, url }; },
+      fetch: async (url) => {
+        w.sent.push(url);
+        if (url.startsWith(W.HOSTS.tavily)) return json({ results: tavily || [] });
+        if (url.startsWith(W.HOSTS.google)) return google ? json({ items: google }) : json({}, 403);
+        return url.includes('list=search') ? json({ query: { search: wiki ? [{ title: 'Node.js' }] : [] } }) : json({ query: { pages: { 1: { title: 'Node.js', extract: 'A runtime.' } } } });
+      },
+      ...more,
+    });
+    return w;
+  };
+  const before = new Date(2026, 11, 31, 23, 59, 59).getTime(), after = new Date(2027, 0, 1).getTime();
+  const G = { google: 'g', cx: 'c' };
+
+  ok('Google is open through 31 December 2026 and closed from the first of January', W.googleClosed(before) === false && W.googleClosed(after) === true);
+
+  const free = world();
+  const got = await W.search('latest  node site:nodejs.org', free.opts({}, before));
+  ok('with no key the web is searched, through DuckDuckGo', got.source === 'duckduckgo' && got.results[0].url === 'https://example.org/1' && got.results[0].title === 'Title 1');
+  ok('... after one question, naming the address that is then read', free.questions.length === 1 && free.questions[0] === `${W.HOSTS.duckduckgo}?q=latest+node+site%3Anodejs.org` && free.read.length === 1 && free.read[0].startsWith(`${W.HOSTS.duckduckgo}?q=`));
+  ok('... the site a query names kept, since this search reads it', /site%3Anodejs\.org/.test(free.read[0]));
+  ok('... and nothing sent to any other service', free.sent.length === 0);
+  ok('five results at most, each snippet cut to size', got.results.length === 5 && got.results.every((r) => r.snippet.length <= 400));
+  ok('the model is told a result is not the page', /not the whole page/.test(got.note));
+  ok('a person who never had a Google key is told nothing about Google', !('googleClosed' in got) && !('searched' in got));
+
+  const no = world({ says: () => false });
+  ok('a "no" reads nothing and ends the search there', (await W.search('node', no.opts({}, before))).declined === true && no.read.length === 0 && no.sent.length === 0 && no.questions.length === 1);
+
+  for (const [name, page] of [['a page with no results', '<html></html>'], ['a page that could not be read', null], ['a page that says it was refused', () => ({ refused: 'no', status: 403 })], ['a reader that throws', () => { throw new Error('offline'); }]]) {
+    const w = world({ page });
+    const r = await W.search('node', w.opts({}, before));
+    ok(`${name} leaves Wikipedia, asked about in its turn`, r.source === 'wiki' && w.questions.length === 2 && w.questions[1].startsWith(W.HOSTS.wiki) && /gave nothing/.test(r.note));
+  }
+
+  const open = world({ google: [{ title: 'T', snippet: 's', link: 'https://a.b' }] });
+  const viaGoogle = await W.search('node', open.opts(G, before));
+  ok('while Google answers it is used, and nothing is said about it', viaGoogle.source === 'google' && open.read.length === 0 && !('googleClosed' in viaGoogle));
+  const down = world();
+  const notClosed = await W.search('node', down.opts(G, before));
+  ok('Google failing before it closes is not called closed', notClosed.source === 'duckduckgo' && !('googleClosed' in notClosed));
+
+  const shut = world({ google: [{ title: 'T', snippet: 's', link: 'https://a.b' }] });
+  const viaDuck = await W.search('node', shut.opts(G, after));
+  ok('once closed, Google is not asked about, and its key is sent nowhere', shut.questions.length === 1 && !shut.questions.some((q) => q.startsWith(W.HOSTS.google)) && shut.sent.length === 0);
+  ok('... DuckDuckGo answers, and the reply can say why', viaDuck.source === 'duckduckgo' && viaDuck.googleClosed === true && viaDuck.searched === 'DuckDuckGo');
+  const wikiOnly = await W.search('node', world({ page: null }).opts(G, after));
+  ok('... or Wikipedia, said the same way', wikiOnly.source === 'wiki' && wikiOnly.googleClosed === true && wikiOnly.searched === 'Wikipedia');
+  const nothing = await W.search('node', world({ page: null, wiki: false }).opts(G, after));
+  ok('... or nothing at all', nothing.source === 'none' && nothing.results.length === 0 && nothing.googleClosed === true && nothing.searched === '');
+  const both = await W.search('node', world().opts({ ...G, tavily: 't' }, after));
+  ok('a person with a Tavily key is not told to add one', both.source === 'duckduckgo' && !('googleClosed' in both));
+  ok('no figure or date goes to the model with it, so none can pass for something it read', !/\d/.test(viaDuck.note + viaDuck.searched + wikiOnly.note));
+
+  const noWiki = world({ page: null });
+  const left = await W.search('node', noWiki.opts({}, before, { wiki: false }));
+  ok('an agent that looks Wikipedia up by itself is not sent there twice', left.source === 'none' && noWiki.sent.length === 0 && noWiki.questions.length === 1);
+
+  const timer = new AbortController();
+  setTimeout(() => timer.abort(), 20);
+  const slow = W.duckduckgo('node', 5, { read: () => new Promise(() => {}), signal: timer.signal });
+  ok('a page that never comes is left when the time is up', (await slow).length === 0);
+}
+
 console.log('\nHow the chat uses it:');
 {
   const app = src('js', 'app.js');
-  ok('each key is read at the moment of asking and handed only to its own service', /HCWebSearch\.tavily\(query, limit, \{ key: \(tavilyKeyEl\.value/.test(app) && /HCWebSearch\.google\(query, limit, \{ key: googleKeyEl\.value\.trim\(\), cx: googleCxEl/.test(app));
-  ok('the agent\'s web search, Wikipedia and PubMed tools each ask first', /HCWebSearch\.search\(query, \{ keys:[^\n]*\.\.\.searchAsks \}\)/.test(app)
+  ok('each key is read at the moment of asking', /HCWebSearch\.tavily\(query, limit, \{ key: \(tavilyKeyEl\.value/.test(app) && /const searchWith = \(\) => \(\{ keys: \{ tavily: \(tavilyKeyEl\.value \|\| ""\)\.trim\(\), google: googleKeyEl\.value\.trim\(\), cx: googleCxEl\.value\.trim\(\) \}/.test(app));
+  ok('the results page is read through the app\'s own checked page reader', /const searchWith = [^\n]*read: \(url\) => fetchUrl\(url, \{ raw: true \}\)/.test(app));
+  ok('the order of the services is written once: both kinds of agent go through it', (app.match(/HCWebSearch\.search\(/g) || []).length === 2 && !/HCWebSearch\.google\(/.test(app));
+  ok('an agent that searches before it answers asks before DuckDuckGo too', /ask: \(to, why\) => !to\.startsWith\(HCWebSearch\.HOSTS\.duckduckgo\) \|\| searchAsks\.ask\(to, why\)/.test(app));
+  ok('the agent\'s web search, Wikipedia and PubMed tools each ask first', /HCWebSearch\.search\(query, \{ \.\.\.searchWith\(\), \.\.\.searchAsks \}\)/.test(app)
     && /HCWebSearch\.asking\("wiki", query,[^\n]*searchAsks\)/.test(app) && /HCWebSearch\.asking\("pubmed", query,[^\n]*searchAsks\)/.test(app));
   ok('... through the permission bar, as a web page does', /const searchAsks = \{ ask: \(host, why\) => \(window\.HC\?\.guard \? HC\.guard\.request\("fetch", host, why\)/.test(app));
   ok('... and wait on the answer rather than racing it', ['web_search', 'wikipedia', 'pubmed_search'].every((t) => /^\s*ownLimit: true/m.test(app.slice(app.indexOf(`    ${t}: {`), app.indexOf('async execute', app.indexOf(`    ${t}: {`))))));
   ok('a "no" reaches the model as the person\'s choice', (app.match(/if \((found|wiki|papers)\.declined\) return \{ error: "The user declined this search\." \};/g) || []).length === 3);
+  ok('... and says under its answer which search was used once Google has closed', /if \(view && googleClosed\) window\.HCChatViewModel\.toolResult\(view, "web_search", \{ results: \[\], searched, googleClosed \}\)/.test(app) && /runAgentTools\(agent, userText, assistant\.view\)/.test(app));
+  ok('the agent editor says what a search uses, not one service alone', (() => { const t = src('core', 'agents', 'panel.html'); return /DuckDuckGo/.test(t) && /Tavily/.test(t) && !/via Google Custom Search/.test(t); })());
   ok('it loads before the chat', src('boot.js').indexOf("'/js/chat/web-search.js'") > 0 && src('boot.js').indexOf("'/js/chat/web-search.js'") < src('boot.js').indexOf("'/js/app.js'"));
 }
 

@@ -266,7 +266,9 @@ const LINE_BUDGET = {
   // box, its row in the key test, its menu group; the table that names every
   // provider's key carries the rest.
   // 6310, down 5: names nothing used are gone.
-  'js/app.js': 6310,
+  // 6292, down 18: an agent that searches before it answers goes
+  // through js/chat/web-search.js too, in place of its own copy of the order.
+  'js/app.js': 6292,
   // 4246, up from 4220. The repair pass can now fail over to another model
   // instead of the run abandoning a parsed spec and generating a fresh one from
   // nothing, and it states which validation issues it is repairing. Both are in

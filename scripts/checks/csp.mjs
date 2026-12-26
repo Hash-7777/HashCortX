@@ -164,7 +164,7 @@ const NOT_A_REQUEST = new Map([
  * policy must not be widened for them.
  */
 const READ_BY_THE_PAGE_READER = new Map([
-  ['html.duckduckgo.com', 'HashGentic\'s web search without a key reads the results page through the page reader (platform/tauri/hashgentic.js)'],
+  ['html.duckduckgo.com', 'a web search without a key reads the results page through the page reader (js/chat/web-search.js, platform/tauri/hashgentic.js)'],
 ]);
 
 /**
@@ -221,7 +221,10 @@ console.log('\nA page the page reader reads is not one the page may fetch:');
 for (const host of READ_BY_THE_PAGE_READER.keys()) {
   ok(`${host} is not in connect-src`, !connectHosts.has(host), 'it is read through net_fetch_text, which checks where it goes; the page has no reason to call it directly');
   const naming = sourceFiles(join(root, 'src')).filter((f) => f.endsWith('.js') && readFileSync(f, 'utf8').includes(host)).map(rel);
-  ok(`${host} is requested only through the page reader`, naming.join() === 'src/platform/tauri/hashgentic.js' && /window\._H\.fetchPage\(`https:\/\/html\.duckduckgo\.com\/html\/\?q=/.test(readFileSync(join(root, 'src', 'platform', 'tauri', 'hashgentic.js'), 'utf8')), `named in ${naming.join(', ') || 'no file'}`);
+  const text = (...f) => readFileSync(join(root, 'src', ...f), 'utf8'), search = text('js', 'chat', 'web-search.js');
+  ok(`${host} is named only by the two searches that read it`, naming.join() === 'src/js/chat/web-search.js,src/platform/tauri/hashgentic.js', `named in ${naming.join(', ')}`);
+  ok('... HashGentic through the page reader', /window\._H\.fetchPage\(`https:\/\/html\.duckduckgo\.com\/html\/\?q=/.test(text('platform', 'tauri', 'hashgentic.js')));
+  ok('... and a chat agent through the one the chat hands in, which is the same', /read\(`\$\{HOSTS\.duckduckgo\}\?q=/.test(search) && (search.match(/HOSTS\.duckduckgo/g) || []).length === 1 && /const searchWith = [^\n]*read: \(url\) => fetchUrl\(url, \{ raw: true \}\)/.test(text('js', 'app.js')));
 }
 
 console.log('\nA connected system is reached by the native side, never by the page:');

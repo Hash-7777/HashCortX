@@ -376,17 +376,25 @@ setx OLLAMA_KV_CACHE_TYPE q8_0</code>
       <div class="set-sec" data-api-group>Web search</div>
 
       <div class="field">
-        <label for="tavilyKey">Tavily key <span class="field-note">Search built for models, free 1000/mo at <a class="key-link" href="https://app.tavily.com">tavily.com</a></span></label>
+        <label for="tavilyKey">Tavily key <span class="field-note">Search built for models, free 1000/mo at <a class="key-link" href="https://app.tavily.com">tavily.com</a> · DuckDuckGo is used without one</span></label>
         <input class="control" id="tavilyKey" type="password" placeholder="tvly-…" spellcheck="false" autocomplete="off" />
       </div>
-      <div class="field">
-        <label for="googleKey">Google Search key <span class="field-note">Optional</span></label>
-        <input class="control" id="googleKey" type="password" placeholder="AIzaSy…" spellcheck="false" autocomplete="off" />
-      </div>
-      <div class="field">
-        <label for="googleCx">Google search engine ID <span class="field-note">The <b>cx</b> value that goes with the key above</span></label>
-        <input class="control" id="googleCx" placeholder="0123abc:xyz…" spellcheck="false" autocomplete="off" />
-      </div>
+      <!-- Shown only to a person who saved a Google key: core/settings/search-pane.js -->
+      <details class="set-fold" id="googleFold" hidden>
+        <summary>
+          <svg class="set-fold-mark" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3.5 4.5 4.5L6 12.5"/></svg>
+          Google Search
+          <span class="set-fold-when"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.4" y="3.2" width="11.2" height="10.4" rx="2"/><path d="M2.4 6.6h11.2M5.4 1.8v2.6M10.6 1.8v2.6M6.4 8.9l3.2 3M9.6 8.9l-3.2 3"/></svg><span id="googleFoldWhen"></span></span>
+        </summary>
+        <div class="field">
+          <label for="googleKey">Google Search key <span class="field-note" id="googleFoldNote"></span></label>
+          <input class="control" id="googleKey" type="password" placeholder="AIzaSy…" spellcheck="false" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="googleCx">Google search engine ID <span class="field-note">The <b>cx</b> value that goes with the key above</span></label>
+          <input class="control" id="googleCx" placeholder="0123abc:xyz…" spellcheck="false" autocomplete="off" />
+        </div>
+      </details>
 
       <p class="lm-note" id="apiNoMatch" hidden>Nothing matches that.</p>
 

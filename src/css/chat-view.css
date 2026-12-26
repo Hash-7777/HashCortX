@@ -104,11 +104,19 @@
 .cv-caution { display: flex; align-items: flex-start; gap: 10px; padding: 10px 13px; border-radius: var(--radius-md); background: var(--warn-soft); font-size: 13px; line-height: 1.5; color: var(--text-dim); }
 .cv-caution .cv-i { color: var(--warn); margin-top: 2px; }
 .cv-caution b { color: var(--warn); font-weight: 500; }
-.cv-actions { display: flex; align-items: center; gap: 8px; }
+/* Which search was used now that Google's has closed, and the way to a key of one's own. */
+.cv-closed { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.5; color: var(--text-dim); }
+.cv-closed .cv-i { color: var(--accent); margin-top: 2px; }
+.cv-closed b { color: var(--text); font-weight: 600; }
+.cv-actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
 .cv-how { display: inline-flex; align-items: center; gap: 6px; font: 12.5px var(--sans); color: var(--text-dim); background: none; border: 1px solid var(--line-strong); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
 .cv-how .cv-i { width: 12px; height: 12px; transition: transform .25s; }
 .cv-how[aria-expanded="true"] .cv-i { transform: rotate(180deg); }
 .cv-how:hover, .cv-how:focus-visible { color: var(--text); border-color: var(--accent-line); outline: none; }
+.cv-key { color: var(--text); border-color: var(--accent-line); }
+.cv-key .cv-i { color: var(--accent); }
+.cv-key:hover, .cv-key:focus-visible { background: var(--accent-soft); }
+.msg:has(.cv-closed.cv-once) ~ .msg .cv-once { display: none; }
 
 @media (max-width: 640px) { .cv-cols { grid-template-columns: 1fr; row-gap: 6px; } .cv-links { display: none; } }
 @media (prefers-reduced-motion: reduce) {

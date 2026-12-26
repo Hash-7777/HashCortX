@@ -2152,17 +2152,18 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
   apiSearch?.addEventListener("input", () => {
     const needle = apiSearch.value.trim().toLowerCase();
     let shown = 0;
-    apisPane?.querySelectorAll(".field").forEach((row) => {
+    apisPane?.querySelectorAll(".field:not(.set-fold *)").forEach((row) => {
       const hit = !needle || (row.textContent || "").toLowerCase().includes(needle);
       row.hidden = !hit;
       if (hit) shown++;
     });
+    if (window.HCSearchPane?.filter(needle)) shown++;   // Google's row, folded (core/settings/search-pane.js)
     // A group heading with nothing under it is noise, so it goes too.
     apisPane?.querySelectorAll("[data-api-group]").forEach((head) => {
       let visible = false;
       for (let el = head.nextElementSibling; el; el = el.nextElementSibling) {
         if (el.hasAttribute("data-api-group")) break;
-        if (el.classList.contains("field") && !el.hidden) { visible = true; break; }
+        if (el.matches(".field, .set-fold") && !el.hidden) { visible = true; break; }
       }
       head.hidden = !visible;
     });
@@ -2404,7 +2405,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
   });
 
   function renderApisPane() {
-    window.HCSettingsModelLists?.render();
+    window.HCSettingsModelLists?.render(); window.HCSearchPane?.refresh();
     for (const p of API_PROVIDERS) {
       const input = $(p.keyId);
       if (!input) continue;
@@ -5001,8 +5002,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
   const wikipediaSearch = (query, limit = 3) => HCWebSearch.wikipedia(query, limit);
   const tavilySearch = (query, limit = 5) =>
     HCWebSearch.tavily(query, limit, { key: (tavilyKeyEl.value || "").trim(), signal: makeSignal(12000) });
-  const googleSearch = (query, limit = 5) =>
-    HCWebSearch.google(query, limit, { key: googleKeyEl.value.trim(), cx: googleCxEl.value.trim() });
+  const searchWith = () => ({ keys: { tavily: (tavilyKeyEl.value || "").trim(), google: googleKeyEl.value.trim(), cx: googleCxEl.value.trim() }, read: (url) => fetchUrl(url, { raw: true }) });
   // A search whose words a model chose asks first, as a web page does.
   const searchAsks = { ask: (host, why) => (window.HC?.guard ? HC.guard.request("fetch", host, why) : true), busy: (host) => window.HC?.guard?.busy?.(host) };
 
@@ -5088,37 +5088,19 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     return { sources, notes };
   }
 
-  async function runAgentTools(agent, userText, searchQuery = null) {
+  async function runAgentTools(agent, userText, view = null) {
     if (!agent || !agent.tools?.length) return null;
-    // The query used for API lookups: rewritten if available, else raw.
-    // URL extraction always uses the raw userText so pasted links aren't lost.
-    const q = (searchQuery && searchQuery.trim()) || userText;
+    const q = userText;
     const pieces = [];
-    // Web search — prefer Tavily (cleaner snippets, built for LLMs), then Google CSE, then Wikipedia.
+    // Web search: the same services in the same order as the web_search tool (js/chat/web-search.js). The words are
+    // the person's own, so only DuckDuckGo, whose page the app reads for them, asks first.
     if (agent.tools.includes("web_search")) {
-      const tav = await tavilySearch(q);
-      if (tav && (tav.results.length || tav.answer)) {
-        const tavParts = [];
-        if (tav.answer) tavParts.push(tav.answer);
-        if (tav.results.length) {
-          tavParts.push(tav.results.map((r,i)=>`${i+1}. ${r.title}: ${r.snippet}`).join("\n"));
-          tav.results.forEach(r => addToRAG(r.title, r.snippet, `tavily:${r.url}`));
-          if (tav.answer) addToRAG("Tavily synthesized answer", tav.answer, `tavily:answer:${q.slice(0,60)}`);
-        }
-        pieces.push(tavParts.join("\n\n"));
-      } else {
-        const results = await googleSearch(q);
-        if (results && results.length) {
-          results.forEach(r => addToRAG(r.title, r.snippet, `google:${r.url}`));
-          pieces.push(results.map((r,i)=>`${i+1}. ${r.title}: ${r.snippet}`).join("\n"));
-        } else if (!agent.tools.includes("wikipedia")) {
-          const wiki = await wikipediaSearch(q);
-          if (wiki.length) {
-            wiki.forEach(r => addToRAG(r.title, r.snippet, `wiki:${r.url}`));
-            pieces.push(wiki.map((r,i)=>`${i+1}. ${r.title}: ${r.snippet}`).join("\n"));
-          }
-        }
-      }
+      const { source, answer, results = [], searched, googleClosed } = await HCWebSearch.search(q, { ...searchWith(), wiki: !agent.tools.includes("wikipedia"), ask: (to, why) => !to.startsWith(HCWebSearch.HOSTS.duckduckgo) || searchAsks.ask(to, why) });
+      results.forEach(r => addToRAG(r.title, r.snippet, `${source}:${r.url}`));
+      if (answer && results.length) addToRAG("Tavily synthesized answer", answer, `tavily:answer:${q.slice(0,60)}`);
+      const found = [answer, results.map((r,i)=>`${i+1}. ${r.title}: ${r.snippet}`).join("\n")].filter(Boolean).join("\n\n");
+      if (found) pieces.push(found);
+      if (view && googleClosed) window.HCChatViewModel.toolResult(view, "web_search", { results: [], searched, googleClosed });   // said under the answer here too
     }
     if (agent.tools.includes("wikipedia")) {
       const wiki = await wikipediaSearch(q);
@@ -5187,7 +5169,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
       ownLimit: true,   // each search asks first, then keeps its own time: js/chat/web-search.js
       async execute({ query }) {
         if (!query) return { error: "query is required" };
-        const found = await HCWebSearch.search(query, { keys: { tavily: (tavilyKeyEl.value || "").trim(), google: googleKeyEl.value.trim(), cx: googleCxEl.value.trim() }, ...searchAsks });
+        const found = await HCWebSearch.search(query, { ...searchWith(), ...searchAsks });
         if (found.declined) return { error: "The user declined this search." };
         found.results.forEach(r => addToRAG(r.title, r.snippet, `${found.source}:${r.url}`));
         const { source, ...answer } = found;
@@ -5985,7 +5967,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     try { memAutoExtract(userText); } catch {}
     let toolContext = null;
     try {
-      toolContext = await runAgentTools(agent, userText);
+      toolContext = await runAgentTools(agent, userText, assistant.view);
       if (toolContext && window.HC?.code?.TOOL_TEXT_RULE) toolContext = `${window.HC.code.TOOL_TEXT_RULE}\n\n${toolContext}`;
     } catch {}
     // Inject memories into context for non-tool-calling models too

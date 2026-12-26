@@ -317,6 +317,7 @@
     '/core/settings/local-model.js',
     '/core/settings/memory-pane.js',
     '/core/settings/model-lists.js',
+    '/core/settings/search-pane.js',
     '/core/settings/cloud-keys.js',
     '/core/settings/private-project.js',
     '/js/skill-pane.js',

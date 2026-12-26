@@ -19,7 +19,8 @@
 //     nothing read gives marked instead; a sentence is credited to the
 //     page, or the one result of a search, that gives most of its words; each part at a glance with the
 //     sentence that answers it; how many sentences came from what was
-//     read; what is not confirmed. What the sources were matched on is
+//     read; what is not confirmed; and, for a person whose Google key no
+//     longer works, which search was used instead. What the sources were matched on is
 //     dropped then, so the reply keeps only what it shows.
 //
 // Pure. Published as window.HCChatViewModel. Checked by
@@ -30,6 +31,8 @@
 
   const SEARCHES = { web_search: 'Web search', wikipedia: 'Wikipedia', pubmed_search: 'PubMed' };
   const STATION = { web_search: 'search', wikipedia: 'search', pubmed_search: 'search', fetch_url: 'read', execute_python: 'work', calculate: 'work', current_datetime: 'work', remember_fact: 'memory', recall_facts: 'memory' };
+  /** The searches that take Google's place once it has closed (js/chat/web-search.js), by the names a reader is shown. */
+  const INSTEAD = ['DuckDuckGo', 'Wikipedia'];
   const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
   /** A question of this many asks or more is shown in its parts (the finishing check lists from three, js/code/asks.js). */
   const PARTS = 2;
@@ -83,6 +86,8 @@
     const p = m.pending && m.pending.name === name ? m.pending : { name, query: '', url: '' };
     m.pending = null;
     if (!data || typeof data !== 'object' || typeof data.error === 'string') return m;
+    // A search made for a person whose Google key no longer works: which searches answered, each once. Absent on every other reply.
+    if (name === 'web_search' && data.googleClosed === true) m.closed = INSTEAD.filter((s) => s === data.searched || (m.closed || []).includes(s));
     let source = null;
     if (SEARCHES[name]) {
       const list = Array.isArray(data.results) ? data.results : Array.isArray(data.papers) ? data.papers : [];

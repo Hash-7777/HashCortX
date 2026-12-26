@@ -10,7 +10,8 @@
 //     a tick when the answer covers it), and a preview of each source;
 //   · the foot, below it, once it is done: the parts at a glance, how much
 //     came from what it read, the sources numbered, what is not confirmed,
-//     and "Show how", which opens the head again;
+//     which search was used now that Google's has closed (only for a person
+//     with a Google key), and "Show how", which opens the head again;
 //   · numbered chips placed in the answer after the sentences a source backs.
 //
 // A live head is updated step by step: what is new is added and fades in,
@@ -18,7 +19,7 @@
 // clock counts only while the run goes on. Every mark is drawn here, on a
 // 16-unit grid, on currentColor.
 //
-// sayText, linksOf and footRows are pure; the rest draws.
+// sayText, linksOf, footRows and closedText are pure; the rest draws.
 // Published as window.HCChatView. Checked by scripts/checks/chat-view.mjs.
 // ==============================================================
 (function () {
@@ -38,6 +39,7 @@
     unsure: '<circle cx="8" cy="8" r="5.8"/><path d="M6.4 6.4a1.7 1.7 0 1 1 2.3 1.6c-.5.2-.7.6-.7 1.1v.3M8 11.2v.2"/>',
     glance: '<path d="M2.4 4.4h2.2M2.4 8h2.2M2.4 11.6h2.2"/><path d="M6.8 4.4h6.8M6.8 8h6.8M6.8 11.6h4.4"/>',
     ground: '<path d="M8 1.9 13 3.8v3.6c0 3-2.1 5.4-5 6.6-2.9-1.2-5-3.6-5-6.6V3.8z"/><path d="M5.4 8h5.2"/>',
+    key: '<circle cx="5.2" cy="10.8" r="2.8"/><path d="m7.3 8.7 5.9-5.9M11 5l1.9 1.9M9.2 6.8l1.4 1.4"/>',
     down: '<path d="m3.5 6 4.5 4.5L12.5 6"/>',
     ring: '<circle cx="8" cy="8" r="5.6"/><path class="cv-tick" d="m5.6 8.2 1.7 1.7 3.2-3.4"/>',
   };
@@ -61,9 +63,17 @@
     if (m.grounding && m.grounding.total) rows.push('grounding');
     if (Array.isArray(m.sources) && m.sources.some((s) => s.n)) rows.push('sources');
     if (Array.isArray(m.caution) && m.caution.length) rows.push('caution');
+    if (Array.isArray(m.closed)) rows.push('closed');
     if (m.stations && m.stations.length > 1) rows.push('how');
     return rows;
   }
+
+  /** The line for a search made after Google closed its service: what was searched instead. */
+  const closedText = (m) => {
+    const by = m && Array.isArray(m.closed) ? m.closed : [];
+    const did = !by.length ? 'The web search found nothing' : by.length === 1 && by[0] === 'Wikipedia' ? 'Searched Wikipedia only' : `Searched ${by.map(esc).join(' and ')}`;
+    return `<b>${did}.</b> Google closed its search on 1 January 2027.`;
+  };
 
   /** The most of one tool's result kept to look in. */
   const READ_MOST = 200000;
@@ -180,7 +190,12 @@
       parts.push(`<div class="cv-sources">${m.sources.filter((s) => s.n).sort((a, b) => a.n - b.n).map((s) => `<div class="cv-source" data-n="${s.n}" tabindex="0"${s.url ? ` data-url="${esc(s.url)}" role="link" title="Open ${esc(s.url)} in the browser"` : ''}><span class="cv-num">${s.n}</span><svg class="cv-thumb cv-thumb-s" viewBox="0 0 34 42" aria-hidden="true"><rect x="1" y="1" width="32" height="40" rx="4"/><rect class="cv-thumb-bar" x="1.5" y="1.5" width="31" height="7" rx="3.5"/><path d="M6 15h20M6 20h22M6 25h14M6 30h18"/></svg><span class="cv-source-t"><span class="cv-site">${icon('globe')}<span>${esc(s.site || s.label)}</span></span><span class="cv-title">${esc(s.title || s.label)}</span></span></div>`).join('')}</div>`);
     }
     if (rows.includes('caution')) parts.push(`<div class="cv-caution">${icon('unsure')}<span><b>Check before relying on it</b> · not in anything it read: ${m.caution.map(esc).join(', ')}.</span></div>`);
-    if (rows.includes('how')) parts.push(`<div class="cv-actions"><button type="button" class="cv-how" aria-expanded="false">${icon('down')}<span>Show how</span></button></div>`);
+    // Said once in a conversation while the web is still searched, and each time Wikipedia was all there was (css .cv-once).
+    const closed = rows.includes('closed'), once = closed && m.closed.includes('DuckDuckGo') ? ' cv-once' : '';
+    if (closed) parts.push(`<div class="cv-closed${once}">${icon('globe')}<span>${closedText(m)}</span></div>`);
+    const key = closed && !(window._H && window._H.tavilyReady && window._H.tavilyReady()) ? `<button type="button" class="cv-how cv-key${once}">${icon('key')}<span>Add a free Tavily key</span></button>` : '';
+    const how = rows.includes('how') ? `<button type="button" class="cv-how" aria-expanded="false">${icon('down')}<span>Show how</span></button>` : '';
+    if (key || how) parts.push(`<div class="cv-actions">${key}${how}</div>`);
     el.innerHTML = parts.join('');
     return el;
   }
@@ -343,6 +358,7 @@
       if (openSource(e)) return;
       const b = e.target.closest && e.target.closest('.cv-how');
       if (!b) return;
+      if (b.classList.contains('cv-key')) { window.HCSearchPane?.open(); return; }
       const h = b.closest('.msg') && b.closest('.msg').querySelector('.cv-head');
       if (!h) return;
       const open = h.classList.toggle('open');
@@ -351,5 +367,5 @@
     });
   }
 
-  window.HCChatView = { ICONS, sayText, linksOf, footRows, head, update, foot, chips, apply, note, writing, finish, mount };
+  window.HCChatView = { ICONS, sayText, linksOf, footRows, closedText, head, update, foot, chips, apply, note, writing, finish, mount };
 })();

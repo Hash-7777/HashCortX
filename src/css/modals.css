@@ -242,6 +242,21 @@
   .set-more > summary { cursor: pointer; color: var(--text-dim); width: max-content; }
   .set-more > summary:hover { color: var(--text); }
   .set-more > ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; line-height: 1.5; max-width: 68ch; }
+  /* A setting on its way out, folded into one row that says so (core/settings/search-pane.js). */
+  .set-fold { border: 1px solid var(--line); border-radius: var(--radius-sm); }
+  .set-fold[hidden] { display: none; }
+  .set-fold > summary {
+    display: flex; align-items: center; gap: 10px;
+    min-height: 44px; padding: 0 14px;
+    border-radius: inherit; list-style: none; cursor: pointer;
+    font: 500 13px var(--sans); color: var(--text);
+  }
+  .set-fold > summary::-webkit-details-marker { display: none; }
+  .set-fold > summary:hover { background: var(--surface-raised); }
+  .set-fold > summary svg { flex: none; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
+  .set-fold[open] > summary .set-fold-mark { transform: rotate(90deg); }
+  .set-fold-when { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; font-weight: 400; color: var(--text-dim); }
+  .set-fold > .field { padding: 4px 14px 14px; }
   .range-ends {
     display: flex; justify-content: space-between; align-items: center;
     color: var(--muted); margin-top: var(--set-2);

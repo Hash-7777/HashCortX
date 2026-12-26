@@ -243,7 +243,7 @@ cargo test --manifest-path src-tauri/Cargo.toml --no-default-features     # and 
 Before a pull request, run what CI runs:
 
 ```bash
-npm run check                                     # 14,332 source checks, several at a time
+npm run check                                     # 14,398 source checks, several at a time
 cargo test --manifest-path src-tauri/Cargo.toml   # 417 Rust tests
 ```
 

@@ -67,6 +67,35 @@ console.log('\nThe foot of a finished reply:');
   ok('an answer from what it knows, with no steps, has no foot at all', json(V.footRows?.({ done: true, stations: ['understand'], glance: [], grounding: null, sources: [], caution: [] })) === '[]');
 }
 
+console.log('\nA search made after Google closed its service:');
+{
+  const VM = sandbox.HCChatViewModel;
+  const reply = (...results) => {
+    const a = { view: VM.start('When is the fair?', 0) };
+    for (const [name, data] of results) { V.note?.(a, 'tool_call', name, { query: 'fair' }); V.note?.(a, 'tool_result', name, data); }
+    a.content = 'It is held each spring.';
+    V.finish?.(a, []);
+    return a.view;
+  };
+  const found = (searched, more = {}) => ['web_search', { results: [{ title: 'Fair', snippet: 'It is held each spring.', url: 'https://example.org/fair' }], searched, googleClosed: true, ...more }];
+  const one = reply(found('DuckDuckGo'));
+  ok('the reply keeps which search answered', json(one.closed) === json(['DuckDuckGo']), json(one.closed));
+  ok('...named once, however many searches it made', json(reply(found('DuckDuckGo'), found('DuckDuckGo')).closed) === json(['DuckDuckGo']));
+  ok('its foot says so, before the way back to how it got there', V.footRows?.(one).slice(-2).join() === 'closed,how', json(V.footRows?.(one)));
+  ok('...in words that name the search and the day', V.closedText?.(one) === '<b>Searched DuckDuckGo.</b> Google closed its search on 1 January 2027.', V.closedText?.(one));
+  ok('Wikipedia alone is said to be alone', /^<b>Searched Wikipedia only\.<\/b>/.test(V.closedText?.(reply(found('Wikipedia'))) || ''));
+  ok('...and two are both named', /^<b>Searched DuckDuckGo and Wikipedia\.<\/b>/.test(V.closedText?.(reply(found('DuckDuckGo'), found('Wikipedia'))) || ''));
+  const none = reply(['web_search', { results: [], searched: '', googleClosed: true }]);
+  ok('a search that found nothing is said too', json(none.closed) === '[]' && V.footRows?.(none).includes('closed') && /^<b>The web search found nothing\.<\/b>/.test(V.closedText?.(none) || ''), json(none.closed));
+  const plain = reply(['web_search', { results: [{ title: 'Fair', snippet: 'It is held each spring.', url: 'https://example.org/fair' }] }]);
+  ok('a search with nothing to say about Google says nothing', !('closed' in plain) && !V.footRows?.(plain).includes('closed'));
+  ok('another tool cannot make it say so', !('closed' in reply(['wikipedia', { results: [], searched: 'x', googleClosed: true }])));
+  ok('a name it does not know is not shown', json(reply(found('<img src=x>')).closed) === '[]');
+  const view = src('js', 'chat', 'view.js'), css = src('css', 'chat-view.css');
+  ok('the button opens Settings at the Tavily box, and is not offered once a key is there', /HCSearchPane\?\.open\(\)/.test(view) && /tavilyReady/.test(view));
+  ok('it is said once in a conversation, and each time when Wikipedia was all there was', /\.msg:has\(\.cv-closed\.cv-once\) ~ \.msg/.test(css));
+}
+
 console.log('\nA reply\'s steps, as the chat records them:');
 {
   const VM = sandbox.HCChatViewModel;

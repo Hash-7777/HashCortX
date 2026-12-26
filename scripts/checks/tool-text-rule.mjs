@@ -56,7 +56,7 @@ const loop = bodyOf(app, 'runAgentLoop');
 ok('chat\'s tool loop, in the system message', /const rule = window\.HC\?\.code\?\.TOOL_TEXT_RULE;/.test(loop)
   && /if \(rule\) baseMessages\[baseMessages\.findIndex\(m => m\.role === "system"\)\]\.content \+= `\\n\\n\$\{rule\}`;/.test(loop));
 ok('... after the system message is certain to exist', loop.indexOf('const rule = window.HC?.code?.TOOL_TEXT_RULE') > loop.indexOf('else baseMessages.unshift({ role: "system", content: memNote });'));
-ok('chat\'s pre-fetch fallback, ahead of what its tools fetched', /toolContext = await runAgentTools\(agent, userText\);\s*\n\s*if \(toolContext && window\.HC\?\.code\?\.TOOL_TEXT_RULE\) toolContext = `\$\{window\.HC\.code\.TOOL_TEXT_RULE\}\\n\\n\$\{toolContext\}`;/.test(bodyOf(app, 'runAgentFallback')));
+ok('chat\'s pre-fetch fallback, ahead of what its tools fetched', /toolContext = await runAgentTools\(agent, userText, assistant\.view\);\s*\n\s*if \(toolContext && window\.HC\?\.code\?\.TOOL_TEXT_RULE\) toolContext = `\$\{window\.HC\.code\.TOOL_TEXT_RULE\}\\n\\n\$\{toolContext\}`;/.test(bodyOf(app, 'runAgentFallback')));
 const swarm = src('modes', 'agent-maker', 'mode.js');
 // The rule has to be the LAST thing in the system message, so that nothing
 // added after it can be read as qualifying it. Which notes come before it is

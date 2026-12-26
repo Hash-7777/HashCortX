@@ -8,6 +8,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- **Web search with no key.** An agent in Chats, and one in an Agent Swarm, now
+  searches the web through DuckDuckGo when no search key is saved, as HashGentic
+  already did, and Wikipedia is asked only if that finds nothing. You are asked
+  before each one. A Tavily key still goes first.
+
+### Changed
+
+- **Google's search closes on 1 January 2027.** Google is ending the service
+  the app's Google Search key is for. If you saved one, Settings now shows it
+  folded into one row with the date, and from that day your searches go to
+  DuckDuckGo instead. The first such answer in a chat says so, with a
+  button to add a free Tavily key. Without a Google key you no longer see its
+  boxes. A saved key is left where it is, and sent nowhere once Google closes.
+
+### Fixed
+
+- The agent editor said web search ran on Google alone. It names what is used.
+
 ---
 
 ## [5.0.0] — 2026-12-23
