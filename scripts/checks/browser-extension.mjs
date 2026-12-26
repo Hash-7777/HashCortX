@@ -134,7 +134,8 @@ console.log('\nA listed site can send a tab on to one that is not listed, and th
         return [{ result: { ok: true, text: `words of ${t.url}` } }];
       } },
     };
-    const box = { console, URL, chrome, setTimeout: (f, ms) => setTimeout(f, Math.min(ms, 5)), clearTimeout, Date: { now: () => 1e12 } };
+    // Its pauses are made short. Its wait for the app's answer is not: on a busy computer the stand-in's answer came after 5 ms, and was dropped.
+    const box = { console, URL, chrome, setTimeout: (f, ms) => setTimeout(f, /did not answer/.test(String(f)) ? ms : Math.min(ms, 5)), clearTimeout, Date: { now: () => 1e12 } };
     box.globalThis = box; vm.createContext(box); vm.runInContext(code['sites.js'], box);
     vm.runInContext(code['background.js'].replace(/^import .*$/m, ''), box);
     const want = steps.length; for (let i = 0; i < 400 && got.length < want; i++) await new Promise((r) => setTimeout(r, 5));
