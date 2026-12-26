@@ -40,6 +40,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   of time at once and its form did not open. A temperature of 0 is kept, where
   it became 0.7, and Retries is now how often a busy model is tried again.
 - **An agent can be removed from a team.** The button was there and never shown.
+- The numbers of a list in a team's result no longer sit on the card's border.
 - The agent editor said web search ran on Google alone. It names what is used.
 
 ---

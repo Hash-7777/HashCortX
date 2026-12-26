@@ -465,6 +465,8 @@ console.log('\nA long line keeps the file bar on screen, and Delete is not under
   ok('a Delete click in the moment after the panel opened is not taken as one', /state\.openedAt = Date\.now\(\);/.test(ws) && /if \(Date\.now\(\) - \(state\.openedAt \|\| 0\) < OPEN_GRACE_MS\) return;/.test(ws));
 }
 
+ok('a list in a result has room for its numbers inside the card', /\.amk-ws-turn-body ul, \.amk-ws-turn-body ol \{[^}]*padding-left: (?:1[89]|2\d)px/.test(src('modes', 'agent-maker', 'mode.css')));
+
 console.log('\nGod Agent takes the task in the bar, and the open blueprint keeps its own:');
 {
   const swarm = src('modes', 'agent-maker', 'mode.js');
