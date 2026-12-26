@@ -184,6 +184,7 @@ console.log('\nA build that is not a website:');
   ok('what is not an agent is left out, and each has an id of its own', names(odd) === 'One, Two, Three, Four' && new Set(odd.map((a) => a.id)).size === 4 && odd[0].id === 'a1' && odd[3].id === 'a2' && odd[3].timeout === 60 && !('timeout' in odd[0]), JSON.stringify(odd.map((a) => a.id)));
   ok('a designed team goes through it before anything reads it', /parsed\.agents = window\.HCSwarmTeamShape\.agentsOf\(parsed\.agents\);/.test(mode));
   ok('asking one agent about its work keeps to them too', /timeoutMs: window\.HCSwarmTeamShape\.settingsOf\(agent\)\.timeout \* 1000/.test(readFileSync(join(root, 'src/js/swarm/workspace.js'), 'utf8')) && !/, agent\.temperature\)/.test(mode));
+  ok('an agent taken out of a team is no longer the one who delivers for it', /if \(bp\.finalOutputAgentId === agentId\) bp\.finalOutputAgentId = "";/.test(mode));
   ok('the form draws nothing a model wrote but through them', !/\$\{agent\.(?:temperature|timeout|retries)/.test(mode) && !/escHtml\(a\.name\):e\.(?:from|to)/.test(mode));
   ok('a busy model is asked again as many times as the agent\'s Retries says', /\(providerRetries\[failedProv\] \|\| 0\) < retries/.test(mode) && /const \{ timeout, retries, temperature \} = window\.HCSwarmTeamShape\.settingsOf\(agent\)/.test(mode));
 }

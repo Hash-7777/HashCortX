@@ -85,6 +85,18 @@ for (const id of boxes) {
 }
 
 // The list must not outlive the problem it describes.
+// A button wired to its work and switched off in its own markup is as dead as
+// one with no handler: an agent could be added to a team and never removed.
+console.log('\nNo button is switched off for good:');
+{
+  const lines = js.split('\n'), turns = /\.hidden\s*=|style\.display|classList|removeAttribute|toggleAttribute|\.attach\(/;
+  for (const [tag, id] of [...html.matchAll(/<button\b[^>]*\bid="([\w-]+)"[^>]*>/g)].filter((m) => /display:\s*none|\shidden(?=[\s>=])/.test(m[0]))) {
+    const kept = [...js.matchAll(new RegExp(`(\\w+)\\s*=\\s*[^=;,\\n]*["'\`#]${id}["'\`]`, 'g'))].map((m) => m[1]);
+    const on = lines.some((l) => l.includes(id) && turns.test(l)) || kept.some((n) => new RegExp(`\\b${n}\\??\\.(?:hidden\\s*=|style\\.display|classList|removeAttribute|toggleAttribute)`).test(js));
+    check(`#${id} is shown by something`, on, `${tag.slice(0, 90)} and no code ever shows it`);
+  }
+}
+
 console.log('\nThe exceptions are still exceptions:');
 for (const [id, reason] of ALLOWED_UNREFERENCED) {
   if (!buttonIds.includes(id)) {

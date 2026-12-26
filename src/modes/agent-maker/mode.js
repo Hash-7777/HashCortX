@@ -211,6 +211,7 @@ const SwarmMaker = (() => {
     bp.agents = bp.agents.filter(a => a.id !== agentId);
     bp.dag.nodes = bp.dag.nodes.filter(n => n !== agentId);
     bp.dag.edges = bp.dag.edges.filter(e => e.from !== agentId && e.to !== agentId);
+    if (bp.finalOutputAgentId === agentId) bp.finalOutputAgentId = "";   // a run picks who delivers from those left
     saveBlueprints();
   }
 
@@ -2290,13 +2291,6 @@ function _polishToast(text, isError) {
     // Stop swarm
     document.getElementById("amkStopBtn")?.addEventListener("click", () => {
       if (swarmAbortCtrl) swarmAbortCtrl.abort();
-    });
-
-    // Save agent from inspector
-    document.getElementById("amkSaveAgentBtn")?.addEventListener("click", () => {
-      saveAgentFromInspector();
-      renderBlueprintList();
-      renderInspector();
     });
 
     // Delete agent from inspector
