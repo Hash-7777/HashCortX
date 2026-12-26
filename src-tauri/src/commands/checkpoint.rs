@@ -191,7 +191,11 @@ fn capture(path: &str) -> (Option<String>, bool, Option<String>) {
 }
 
 #[tauri::command]
-pub fn checkpoint_save(path: String) -> Result<Checkpoint, String> {
+pub async fn checkpoint_save(path: String) -> Result<Checkpoint, String> {
+    super::reading(move || checkpoint_save_blocking(path)).await
+}
+
+fn checkpoint_save_blocking(path: String) -> Result<Checkpoint, String> {
     // The same gate `fs_read_file` applies, boundary included. Without it this
     // command would read any file into a record that `checkpoint_read` hands
     // straight back — which is the denylist undone, and now the folder
@@ -263,7 +267,11 @@ pub struct CheckpointSummary {
 /// one call that already reads every file in the directory, and a cleanup that
 /// only runs when someone is looking is a cleanup that cannot be forgotten.
 #[tauri::command]
-pub fn checkpoint_list() -> Result<Vec<CheckpointSummary>, String> {
+pub async fn checkpoint_list() -> Result<Vec<CheckpointSummary>, String> {
+    super::changing(checkpoint_list_blocking).await
+}
+
+fn checkpoint_list_blocking() -> Result<Vec<CheckpointSummary>, String> {
     let dir = checkpoint_dir();
     let entries = match fs::read_dir(&dir) {
         Ok(e) => e,
@@ -357,7 +365,11 @@ fn read_record(id: &str) -> Result<Checkpoint, String> {
 
 /// Remember what the file looks like now, just after the change.
 #[tauri::command]
-pub fn checkpoint_seal(id: String) -> Result<(), String> {
+pub async fn checkpoint_seal(id: String) -> Result<(), String> {
+    super::changing(move || checkpoint_seal_blocking(id)).await
+}
+
+fn checkpoint_seal_blocking(id: String) -> Result<(), String> {
     let mut record = read_record(&id)?;
     crate::commands::fs::guard_path(&record.path)?;
     record.after = Some(fingerprint(&record.path));
@@ -368,7 +380,11 @@ pub fn checkpoint_seal(id: String) -> Result<(), String> {
 /// Whether the file has changed since the change was made: `None` when the
 /// record carries nothing to compare with.
 #[tauri::command]
-pub fn checkpoint_changed(id: String) -> Result<Option<bool>, String> {
+pub async fn checkpoint_changed(id: String) -> Result<Option<bool>, String> {
+    super::reading(move || checkpoint_changed_blocking(id)).await
+}
+
+fn checkpoint_changed_blocking(id: String) -> Result<Option<bool>, String> {
     let record = read_record(&id)?;
     crate::commands::fs::guard_path(&record.path)?;
     Ok(record.after.map(|after| {
@@ -382,7 +398,11 @@ pub fn checkpoint_changed(id: String) -> Result<Option<bool>, String> {
 }
 
 #[tauri::command]
-pub fn checkpoint_read(id: String) -> Result<Checkpoint, String> {
+pub async fn checkpoint_read(id: String) -> Result<Checkpoint, String> {
+    super::reading(move || checkpoint_read_blocking(id)).await
+}
+
+fn checkpoint_read_blocking(id: String) -> Result<Checkpoint, String> {
     read_record(&id).map(Checkpoint::told)
 }
 
@@ -391,7 +411,11 @@ pub fn checkpoint_read(id: String) -> Result<Checkpoint, String> {
 /// where are both what was saved here; the path passes the same gate as any
 /// write the agent makes.
 #[tauri::command]
-pub fn checkpoint_put_back(id: String) -> Result<(), String> {
+pub async fn checkpoint_put_back(id: String) -> Result<(), String> {
+    super::changing(move || checkpoint_put_back_blocking(id)).await
+}
+
+fn checkpoint_put_back_blocking(id: String) -> Result<(), String> {
     use base64::Engine;
     let record = read_record(&id)?;
     crate::commands::fs::guard_agent_path(&record.path)?;
@@ -406,7 +430,11 @@ pub fn checkpoint_put_back(id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn checkpoint_drop(id: String) -> Result<(), String> {
+pub async fn checkpoint_drop(id: String) -> Result<(), String> {
+    super::changing(move || checkpoint_drop_blocking(id)).await
+}
+
+fn checkpoint_drop_blocking(id: String) -> Result<(), String> {
     let file = record_path(&id)?;
     // Already gone is the state the caller wanted.
     let _ = fs::remove_file(file);
@@ -520,14 +548,14 @@ mod tests {
         assert!(existed);
         assert!(why.is_none(), "{why:?}");
         assert_eq!(content.as_deref(), Some("\u{FEFF}Grüße\r\n"));
-        let record = checkpoint_save(file.to_string_lossy().into_owned()).unwrap();
+        let record = checkpoint_save_blocking(file.to_string_lossy().into_owned()).unwrap();
         assert_eq!(record.encoding.as_deref(), Some("utf-16le"));
-        let _ = checkpoint_drop(record.id);
+        let _ = checkpoint_drop_blocking(record.id);
         // A plain text file names none.
         fs::write(&file, "plain\n").unwrap();
-        let plain = checkpoint_save(file.to_string_lossy().into_owned()).unwrap();
+        let plain = checkpoint_save_blocking(file.to_string_lossy().into_owned()).unwrap();
         assert!(plain.encoding.is_none());
-        let _ = checkpoint_drop(plain.id);
+        let _ = checkpoint_drop_blocking(plain.id);
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -552,24 +580,24 @@ mod tests {
         // Not a whole document, as one locked with a password is not to this app: kept all the same.
         let bytes = [0xD0, 0xCF, 0x11, 0xE0, 0x00, 0xFF, 0x80, 0x01];
         fs::write(&file, bytes).unwrap();
-        let saved = checkpoint_save(file.to_string_lossy().into_owned()).unwrap();
+        let saved = checkpoint_save_blocking(file.to_string_lossy().into_owned()).unwrap();
         assert!(saved.office && saved.unrestorable.is_none() && saved.packed.is_none());
         assert!(saved.content.as_deref().is_some_and(|c| c.contains("password")));
-        assert!(checkpoint_read(saved.id.clone()).unwrap().packed.is_none());
+        assert!(checkpoint_read_blocking(saved.id.clone()).unwrap().packed.is_none());
         fs::write(&file, b"changed").unwrap();
-        checkpoint_put_back(saved.id.clone()).unwrap();
+        checkpoint_put_back_blocking(saved.id.clone()).unwrap();
         assert_eq!(fs::read(&file).unwrap(), bytes);
         // Taken away altogether, it comes back too.
         fs::remove_file(&file).unwrap();
-        checkpoint_put_back(saved.id.clone()).unwrap();
+        checkpoint_put_back_blocking(saved.id.clone()).unwrap();
         assert_eq!(fs::read(&file).unwrap(), bytes);
-        let _ = checkpoint_drop(saved.id);
+        let _ = checkpoint_drop_blocking(saved.id);
         // A text file has no bytes kept this way, and is not put back by this.
         let text = dir.join("a.txt");
         fs::write(&text, "plain\n").unwrap();
-        let plain = checkpoint_save(text.to_string_lossy().into_owned()).unwrap();
-        assert!(!plain.office && checkpoint_put_back(plain.id.clone()).is_err());
-        let _ = checkpoint_drop(plain.id);
+        let plain = checkpoint_save_blocking(text.to_string_lossy().into_owned()).unwrap();
+        assert!(!plain.office && checkpoint_put_back_blocking(plain.id.clone()).is_err());
+        let _ = checkpoint_drop_blocking(plain.id);
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -583,20 +611,20 @@ mod tests {
         let original = "fn main() {\n    println!(\"before\");\n}\n";
         fs::write(&file, original).unwrap();
 
-        let saved = checkpoint_save(file.to_string_lossy().into_owned()).unwrap();
+        let saved = checkpoint_save_blocking(file.to_string_lossy().into_owned()).unwrap();
         assert!(saved.existed);
         assert!(saved.unrestorable.is_none());
 
         // The agent's change lands.
         fs::write(&file, "fn main() {}\n").unwrap();
 
-        let read_back = checkpoint_read(saved.id.clone()).unwrap();
+        let read_back = checkpoint_read_blocking(saved.id.clone()).unwrap();
         assert_eq!(read_back.content.as_deref(), Some(original));
         assert_eq!(read_back.path, file.to_string_lossy());
 
-        checkpoint_drop(saved.id.clone()).unwrap();
+        checkpoint_drop_blocking(saved.id.clone()).unwrap();
         assert!(
-            checkpoint_read(saved.id).is_err(),
+            checkpoint_read_blocking(saved.id).is_err(),
             "a dropped checkpoint must not still be readable"
         );
         let _ = fs::remove_dir_all(&dir);
@@ -606,7 +634,7 @@ mod tests {
     fn dropping_a_checkpoint_that_is_already_gone_is_not_an_error() {
         // Keeping and undoing both drop the record, and the panel may do either
         // twice on a double click. Being asked to remove nothing is success.
-        assert!(checkpoint_drop("deadbeef-0".to_string()).is_ok());
+        assert!(checkpoint_drop_blocking("deadbeef-0".to_string()).is_ok());
     }
 
     // ── Listing, and clearing away what nobody answered ──────────────────────
@@ -623,8 +651,8 @@ mod tests {
         let file = dir.join("main.rs");
         fs::write(&file, "fn main() {}\n").unwrap();
 
-        let saved = checkpoint_save(file.to_string_lossy().into_owned()).unwrap();
-        let listed = checkpoint_list().unwrap();
+        let saved = checkpoint_save_blocking(file.to_string_lossy().into_owned()).unwrap();
+        let listed = checkpoint_list_blocking().unwrap();
         let mine = listed
             .iter()
             .find(|c| c.id == saved.id)
@@ -635,9 +663,9 @@ mod tests {
         assert!(mine.unrestorable.is_none());
         assert_eq!(mine.bytes, "fn main() {}\n".len() as u64);
 
-        checkpoint_drop(saved.id.clone()).unwrap();
+        checkpoint_drop_blocking(saved.id.clone()).unwrap();
         assert!(
-            !checkpoint_list().unwrap().iter().any(|c| c.id == saved.id),
+            !checkpoint_list_blocking().unwrap().iter().any(|c| c.id == saved.id),
             "a dropped record must leave the list"
         );
         let _ = fs::remove_dir_all(&dir);
@@ -651,9 +679,9 @@ mod tests {
         let (dir, _turn) = scratch("no-content");
         let file = dir.join("secret.txt");
         fs::write(&file, "SENTINEL-not-in-the-list").unwrap();
-        let saved = checkpoint_save(file.to_string_lossy().into_owned()).unwrap();
+        let saved = checkpoint_save_blocking(file.to_string_lossy().into_owned()).unwrap();
 
-        let listed = checkpoint_list().unwrap();
+        let listed = checkpoint_list_blocking().unwrap();
         let json = serde_json::to_string(&listed).unwrap();
         assert!(
             !json.contains("SENTINEL-not-in-the-list"),
@@ -661,14 +689,14 @@ mod tests {
         );
         // …and reading it back by id still does.
         assert_eq!(
-            checkpoint_read(saved.id.clone())
+            checkpoint_read_blocking(saved.id.clone())
                 .unwrap()
                 .content
                 .as_deref(),
             Some("SENTINEL-not-in-the-list")
         );
 
-        checkpoint_drop(saved.id).unwrap();
+        checkpoint_drop_blocking(saved.id).unwrap();
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -680,7 +708,7 @@ mod tests {
         let (dir, _turn) = scratch("expiry");
         let file = dir.join("old.txt");
         fs::write(&file, "contents").unwrap();
-        let saved = checkpoint_save(file.to_string_lossy().into_owned()).unwrap();
+        let saved = checkpoint_save_blocking(file.to_string_lossy().into_owned()).unwrap();
 
         // Age the record past the limit by rewriting its own timestamp — the
         // same thing the passage of time would do.
@@ -692,7 +720,7 @@ mod tests {
         .to_rfc3339();
         fs::write(&record_file, serde_json::to_string(&aged).unwrap()).unwrap();
 
-        let listed = checkpoint_list().unwrap();
+        let listed = checkpoint_list_blocking().unwrap();
         assert!(
             !listed.iter().any(|c| c.id == saved.id),
             "an expired record must not be offered as something to undo"
@@ -711,15 +739,15 @@ mod tests {
         let (dir, _turn) = scratch("kept");
         let file = dir.join("fresh.txt");
         fs::write(&file, "contents").unwrap();
-        let saved = checkpoint_save(file.to_string_lossy().into_owned()).unwrap();
+        let saved = checkpoint_save_blocking(file.to_string_lossy().into_owned()).unwrap();
 
         assert!(
-            checkpoint_list().unwrap().iter().any(|c| c.id == saved.id),
+            checkpoint_list_blocking().unwrap().iter().any(|c| c.id == saved.id),
             "a change made moments ago must still be undoable"
         );
         assert!(record_path(&saved.id).unwrap().exists());
 
-        checkpoint_drop(saved.id).unwrap();
+        checkpoint_drop_blocking(saved.id).unwrap();
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -727,8 +755,8 @@ mod tests {
     fn a_protected_path_cannot_be_copied_into_a_checkpoint() {
         // Otherwise saving a checkpoint and reading it back would be a way
         // around the filesystem denylist.
-        assert!(checkpoint_save("~/.ssh/id_ed25519".to_string()).is_err());
-        assert!(checkpoint_save("/etc/passwd".to_string()).is_err());
+        assert!(checkpoint_save_blocking("~/.ssh/id_ed25519".to_string()).is_err());
+        assert!(checkpoint_save_blocking("/etc/passwd".to_string()).is_err());
     }
 
     #[test]
@@ -736,11 +764,11 @@ mod tests {
         let (dir, _turn) = scratch("seal-same");
         let file = dir.join("a.txt");
         fs::write(&file, "before\n").unwrap();
-        let saved = checkpoint_save(file.to_string_lossy().into_owned()).unwrap();
+        let saved = checkpoint_save_blocking(file.to_string_lossy().into_owned()).unwrap();
         fs::write(&file, "the agent's version\n").unwrap();
-        checkpoint_seal(saved.id.clone()).unwrap();
-        assert_eq!(checkpoint_changed(saved.id.clone()).unwrap(), Some(false));
-        checkpoint_drop(saved.id).unwrap();
+        checkpoint_seal_blocking(saved.id.clone()).unwrap();
+        assert_eq!(checkpoint_changed_blocking(saved.id.clone()).unwrap(), Some(false));
+        checkpoint_drop_blocking(saved.id).unwrap();
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -749,14 +777,14 @@ mod tests {
         let (dir, _turn) = scratch("seal-edited");
         let file = dir.join("a.txt");
         fs::write(&file, "before\n").unwrap();
-        let saved = checkpoint_save(file.to_string_lossy().into_owned()).unwrap();
+        let saved = checkpoint_save_blocking(file.to_string_lossy().into_owned()).unwrap();
         fs::write(&file, "agent\n").unwrap();
-        checkpoint_seal(saved.id.clone()).unwrap();
+        checkpoint_seal_blocking(saved.id.clone()).unwrap();
         fs::write(&file, "yours\n").unwrap();
-        assert_eq!(checkpoint_changed(saved.id.clone()).unwrap(), Some(true));
+        assert_eq!(checkpoint_changed_blocking(saved.id.clone()).unwrap(), Some(true));
         fs::write(&file, "agent, and then some of yours\n").unwrap();
-        assert_eq!(checkpoint_changed(saved.id.clone()).unwrap(), Some(true));
-        checkpoint_drop(saved.id).unwrap();
+        assert_eq!(checkpoint_changed_blocking(saved.id.clone()).unwrap(), Some(true));
+        checkpoint_drop_blocking(saved.id).unwrap();
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -765,13 +793,13 @@ mod tests {
         let (dir, _turn) = scratch("seal-deleted");
         let file = dir.join("a.txt");
         fs::write(&file, "before\n").unwrap();
-        let saved = checkpoint_save(file.to_string_lossy().into_owned()).unwrap();
+        let saved = checkpoint_save_blocking(file.to_string_lossy().into_owned()).unwrap();
         fs::remove_file(&file).unwrap();
-        checkpoint_seal(saved.id.clone()).unwrap();
-        assert_eq!(checkpoint_changed(saved.id.clone()).unwrap(), Some(false));
+        checkpoint_seal_blocking(saved.id.clone()).unwrap();
+        assert_eq!(checkpoint_changed_blocking(saved.id.clone()).unwrap(), Some(false));
         fs::write(&file, "a new file of yours\n").unwrap();
-        assert_eq!(checkpoint_changed(saved.id.clone()).unwrap(), Some(true));
-        checkpoint_drop(saved.id).unwrap();
+        assert_eq!(checkpoint_changed_blocking(saved.id.clone()).unwrap(), Some(true));
+        checkpoint_drop_blocking(saved.id).unwrap();
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -780,12 +808,12 @@ mod tests {
         let (dir, _turn) = scratch("seal-none");
         let file = dir.join("a.txt");
         fs::write(&file, "before\n").unwrap();
-        let saved = checkpoint_save(file.to_string_lossy().into_owned()).unwrap();
-        assert_eq!(checkpoint_changed(saved.id.clone()).unwrap(), None);
+        let saved = checkpoint_save_blocking(file.to_string_lossy().into_owned()).unwrap();
+        assert_eq!(checkpoint_changed_blocking(saved.id.clone()).unwrap(), None);
         // A record written before `after` existed reads back the same way.
         let old = r#"{"id":"x","path":"/p","content":"a","existed":true,"savedAt":"2026-08-03T00:00:00+00:00"}"#;
         assert!(serde_json::from_str::<Checkpoint>(old).unwrap().after.is_none());
-        checkpoint_drop(saved.id).unwrap();
+        checkpoint_drop_blocking(saved.id).unwrap();
         let _ = fs::remove_dir_all(&dir);
     }
 }

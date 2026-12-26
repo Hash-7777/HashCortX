@@ -684,12 +684,13 @@ console.log('\nA change Undo cannot take back is asked about:');
     /fn guard_agent_path[\s\S]{0,200}guard_path\(path\)\?;[\s\S]{0,120}root_jail::check\(path\)/.test(rust));
   const agentCommands = ['fs_read_file', 'fs_write_file', 'fs_list_dir', 'fs_delete_file',
     'fs_read_base64', 'fs_move_file', 'fs_search_files', 'fs_fuzzy_find', 'fs_grep'];
-  for (const name of agentCommands) {
-    const body = rust.slice(rust.indexOf(`pub fn ${name}(`) >= 0 ? rust.indexOf(`pub fn ${name}(`) : rust.indexOf(`pub async fn ${name}(`));
-    assert(`${name} is behind it`, /guard_agent_path\(&/.test(body.slice(0, 400)));
-  }
-  assert('and so is the copy taken before a write',
-    /fn checkpoint_save[\s\S]{0,400}guard_agent_path\(&path\)/.test(checkpoint),
+  // Each command does nothing itself but hand its work to a worker thread, so
+  // what holds is that the function it hands to asks the gate before anything.
+  const bodyOf = (file, head) => { const at = file.indexOf(head); return at < 0 ? '' : file.slice(file.indexOf('{\n', at) + 2, file.indexOf('\n}\n', at)); };
+  const worker = (file, name) => (bodyOf(file, `pub async fn ${name}(`).match(/^\s*(?:guard_agent_path\(&\w+\)\?;[^\n]*\n\s*)?super::(?:reading|changing|off_main)\(move \|\| (\w+)\([^\n]*\)\)\.await\s*$/) || [])[1] || '';
+  const asksFirst = (file, name) => { const w = worker(file, name); return !!w && /^\s*(?:#\[cfg\(windows\)\]\s*if let Some\(why\) = windows_name_problem\(&\w+\) \{\s*return Err\(why\);\s*\}\s*)?(?:\/\/[^\n]*\n\s*)*(?:crate::commands::fs::)?guard_agent_path\(&\w+\)\?;/.test(bodyOf(file, `fn ${w}(`)); };
+  for (const name of agentCommands) assert(`${name} is behind it, before anything else it does`, asksFirst(rust, name), worker(rust, name) || 'it does more than hand its work over');
+  assert('and so is the copy taken before a write', asksFirst(checkpoint, 'checkpoint_save'),
     'it reads a file into a record that checkpoint_read hands back, so it is a way around the boundary');
   const shell = readFileSync(join(repo, 'src-tauri', 'src', 'commands', 'shell.rs'), 'utf8');
   const prepared = shell.slice(shell.indexOf('fn prepare('), shell.indexOf('\n}\n', shell.indexOf('fn prepare(')));

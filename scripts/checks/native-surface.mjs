@@ -398,5 +398,25 @@ console.log('\nEvery question is asked in the app\'s own dialog:');
     ['themedAlert', 'themedConfirm', 'themedPrompt'].every((n) => new RegExp(`\\n\\s+${n},`).test(bridge)));
 }
 
+console.log('\nThe window does not wait for a file:');
+{
+  // A command written without `async` runs on the window's own thread. These
+  // are the ones that may: each is over in an instant however slow the disk or
+  // large the file, or has to be there. Any other has to hand its work over
+  // (off_main, reading and changing in src-tauri/src/commands/mod.rs).
+  const QUICK = {
+    'audit.rs': 'audit_log_append audit_log_read', 'usage_log.rs': 'usage_log_append', 'notch.rs': 'notch_activity_post',   // a line added, in the order they come, and a capped read
+    'browser/mod.rs': 'browser_connect browser_disconnect browser_end browser_extension_show browser_site_check browser_sites_save browser_status browser_stop',
+    'embed.rs': 'embed_available', 'env_names.rs': 'env_names', 'provider.rs': 'provider_request_cancel', 'shell.rs': 'shell_cancel shell_platform',
+    'fs.rs': 'fs_clear_root fs_grant_path fs_path_inside_root fs_set_root',   // which folder is open, settled before the next command is judged
+    'forge_projects.rs': 'forge_projects_read forge_projects_write', 'erp_backup.rs': 'erp_backup_write erp_backups_reveal', 'receipt.rs': 'receipt_open', 'swarm_site.rs': 'swarm_site_open',   // one small file of the app's own
+    'keychain.rs': 'keychain_delete keychain_retrieve_bundle',   // the system may ask the person first
+  };
+  const dir = join(root, 'src-tauri', 'src', 'commands'), found = {};
+  const files = (d, under = '') => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f), `${under}${f}/`) : f.endsWith('.rs') ? [`${under}${f}`] : []));
+  for (const f of files(dir)) { const names = [...readFileSync(join(dir, f), 'utf8').matchAll(/#\[tauri::command\]\s*(?:#\[[^\]]*\]\s*|\/\/[^\n]*\n\s*)*pub fn (\w+)/g)].map((m) => m[1]).sort(); if (names.length) found[f] = names.join(' '); }
+  for (const f of new Set([...Object.keys(QUICK), ...Object.keys(found)])) check(`${f}: only its quick commands run on the window's thread`, found[f] === QUICK[f], `there: ${found[f] || 'none'}; allowed: ${QUICK[f] || 'none'}`);
+}
+
 console.log(`\n${pass} passed, ${fail} failed  (native surface)`);
 process.exit(fail ? 1 : 0);

@@ -488,7 +488,7 @@ HashCortX/
 │   │   │   │                        out of the way, from Settings alone
 │   │   │   ├── office.rs       95   a Word or Excel file read, or changed, inside
 │   │   │   │                        the project's rules
-│   │   │   ├── checkpoint.rs  791   what a file held before the agent changed it,
+│   │   │   ├── checkpoint.rs  819   what a file held before the agent changed it,
 │   │   │   │                        and whether it has changed since
 │   │   │   ├── net.rs         872   resolves a hostname and refuses private ones
 │   │   │   ├── provider.rs    694   SambaNova, NVIDIA and Kimi Code, at six
@@ -500,7 +500,7 @@ HashCortX/
 │   │   │   ├── mcp/oauth.rs 1,456   signing in to one through the browser: where
 │   │   │   │                        to sign in, PKCE, the answer on a one-time
 │   │   │   │                        address, the tokens kept here and renewed
-│   │   │   ├── fs.rs        1,956   filesystem bridge, applies the denylist;
+│   │   │   ├── fs.rs        1,980   filesystem bridge, applies the denylist;
 │   │   │   │                        a write replaces a file whole or not at all;
 │   │   │   │                        UTF-16 text stays UTF-16; a file another
 │   │   │   │                        program holds open is said so in words
@@ -722,7 +722,7 @@ src/js/*.js  ──▶  window.HC.*        ──▶  Tauri IPC  ──▶  src-
 (renderer)        (platform/tauri/)                        (Rust, applies denylist)
 ```
 
-A command written without `async` runs on the main thread, and the window waits for it. Every command that can take more than a moment — the shell, a page read, a search over a project, an export, loading the embedding model, a provider request — is `async` and does its work on a worker thread; `off_main` in `commands/mod.rs` is the shared way to do that.
+A command written without `async` runs on the main thread, and the window waits for it. Every command that can take more than a moment — the shell, a page read, a search over a project, reading, writing and moving a project's files and their safety copies, an export, loading the embedding model, a provider request — is `async` and does its work on a worker thread; `off_main` in `commands/mod.rs` is the shared way to do that. Work on the agent's files goes through `reading` and `changing` beside it, so a change is still made alone, as it was on one thread. `scripts/checks/native-surface.mjs` lists the commands that may stay on the main thread.
 
 **Two things worth knowing, because they surprise people:**
 
@@ -772,7 +772,7 @@ This is the seam to respect when adding a mode: **never import across mode files
 - `app.js` is still a 6,298-line monolith, down from 8,682. Out so far: the prompt library, the fallback model catalogue, two settings panes, the provider endpoints and model lists, the agent's context and request shapes, the reading of a streamed answer, and of a PubMed search's papers. What is left is mostly the send pipeline, message rendering and the agent loop, which are tied to the app's shared state rather than being separable pieces, and `scripts/checks/app-size.mjs` holds the ceiling so it cannot drift back.
 - The HashGentic mode is one closure of shared state holding most of its screen code; its separable pieces — terminal colour, export and file names — are out, and what is left needs restructuring rather than moving.
 - The header rework only touched normal chat, and six modes restyle the topbar without having been checked against it.
-- The frontend's automated coverage is `scripts/checks/` — 14,469 checks over retrieval, the Permission Guard, the agent loop, exports, layout, idle power, the native surface, the usage log, element lookups, diffs, undo, knowledge-base chunking, fetch addresses, cloud providers, module imports, markdown safety, agent request shapes, model identifiers, memory, the vector map, names that are called, functions used as values, and each mode's extracted pieces — the Forge plan gate, the generated ERP books, agent scheduling, the Finance charts, HashGentic's terminal, export and patching, and stream reading. They load the real source.
+- The frontend's automated coverage is `scripts/checks/` — 14,483 checks over retrieval, the Permission Guard, the agent loop, exports, layout, idle power, the native surface, the usage log, element lookups, diffs, undo, knowledge-base chunking, fetch addresses, cloud providers, module imports, markdown safety, agent request shapes, model identifiers, memory, the vector map, names that are called, functions used as values, and each mode's extracted pieces — the Forge plan gate, the generated ERP books, agent scheduling, the Finance charts, HashGentic's terminal, export and patching, and stream reading. They load the real source.
 - **`npm run models` asks each provider what still exists.** The fallback
   catalogue in `src/data/cloud-models.js` is what the picker shows before any
   provider has been asked, and it is a table of other people's decisions.

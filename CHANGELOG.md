@@ -21,6 +21,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   pinning one or changing its version draws only the messages that changed; the
   whole conversation used to be drawn again each time. A long one opens at its
   end at once, and its earlier messages are put in above straight after.
+- **The window no longer waits for a file.** HashGentic reading, saving or moving
+  a project's files, and their safety copies, ran on the window's own thread, so
+  a large file or a slow disk held it still. Changes are still made one at a time.
 - **Google's search closes on 1 January 2027.** Google is ending the service
   the app's Google Search key is for. If you saved one, Settings now shows it
   folded into one row with the date, and from that day your searches go to
