@@ -68,10 +68,14 @@
    * With `endFirst`, a long one drawn fresh gets its last messages now and the
    * rest in steps, each run by `later`. `follow` keeps a reader who is at the
    * end there and says whether they are; `whole` is told when all are in.
+   *
+   * A message that cannot be drawn as it was saved is drawn as its words
+   * alone: one of those hid every message after it.
    */
   function sync(list, messages, use) {
-    const { draw, about, fresh = false, endFirst = false } = use;
-    const make = (m, index, around) => { const el = draw(m, index); drawnFrom.set(el, { data: around && take(m), around: around && take(around) }); return el; };
+    const { draw, fresh = false, endFirst = false } = use, about = (m, index) => (m ? use.about(m, index) : []);
+    const drawn = (m, index) => { try { return draw(m, index); } catch (err) { console.warn('[chat] a message could not be drawn as it was saved:', err); return draw({ role: m && m.role === 'user' ? 'user' : 'assistant', content: String((m && m.content) || '') }, index); } };
+    const make = (m, index, around) => { const el = drawn(m, index); drawnFrom.set(el, { data: around && take(m), around: around && take(around) }); return el; };
     const past = (el) => { const next = el.nextSibling; el.remove(); return next; };
     let at = list.firstChild, from = 0;
     if (fresh) { while (at) at = past(at); if (endFirst && messages.length > LAST * 1.5) from = messages.length - LAST; }

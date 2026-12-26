@@ -54,6 +54,19 @@ function chat(...messages) {
 }
 const say = (content, more = {}) => ({ role: 'user', content, ...more });
 
+console.log('One message that cannot be drawn as it was saved:');
+{
+  const broken = (m, i) => { if (!m || m.view) throw new Error('nothing to read'); return new Item(`${i}:${m.role}:${m.content}`); };
+  const quiet = (f) => { const was = sandbox.console; sandbox.console = { warn() { sandbox.warned = (sandbox.warned || 0) + 1; } }; try { return f(); } catch (e) { return e.message; } finally { sandbox.console = was; } };
+  const c = chat(say('a'), { role: 'assistant', content: 'the answer', view: {} }, null, say('d'));
+  c.about = (m) => [m.pinned];
+  quiet(() => c.draw({ draw: broken }));
+  ok('is shown as its words, and the rest of the conversation with it', c.names() === '0:user:a|1:assistant:the answer|2:assistant:|3:user:d', c.names());
+  ok('...and it is said in the console', sandbox.warned === 2);
+  const drew = []; quiet(() => c.draw({ draw: (m, i) => { drew.push(i); return broken(m, i); } }));
+  ok('...once: it is not tried again until it changes', drew.length === 0, json(drew));
+}
+
 console.log('What is drawn, and what stays:');
 {
   const c = chat(say('a'), say('b'), say('c'));
