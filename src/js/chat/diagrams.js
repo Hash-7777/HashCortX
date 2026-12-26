@@ -20,7 +20,14 @@
   'use strict';
 
   const SRC = '/js/vendor/mermaid.min.js';
-  const SETTINGS = { startOnLoad: false, securityLevel: 'strict', theme: 'dark', suppressErrorRendering: true };
+  /** What a label may not hold: a conversation shows no picture from an address either (markdown-safe.js). */
+  const NOT_IN_A_LABEL = ['style', 'img', 'image', 'picture', 'source', 'video', 'audio', 'iframe', 'object', 'embed', 'link', 'form', 'input', 'svg', 'math'];
+  const SETTINGS = {
+    startOnLoad: false, securityLevel: 'strict', theme: 'dark', suppressErrorRendering: true,
+    dompurifyConfig: { FORBID_TAGS: NOT_IN_A_LABEL, FORBID_ATTR: ['style', 'src', 'srcset', 'poster', 'background'] },
+    // What a diagram's own settings line may not change: Mermaid's list, and the ones that bring rules or styles.
+    secure: ['secure', 'securityLevel', 'startOnLoad', 'maxTextSize', 'suppressErrorRendering', 'maxEdges', 'dompurifyConfig', 'themeCSS', 'fontFamily', 'altFontFamily'],
+  };
   const UNDRAWN = ".mermaid:not([data-processed='true'])";
 
   let loading = null;
@@ -45,6 +52,13 @@
     loading.catch(() => { loading = null; });
     return loading;
   }
+
+  const PICTURE = new RegExp(`<\\s*/?\\s*(?:${NOT_IN_A_LABEL.join('|')})\\b[^>\\]]*>?`, 'gi');
+  /** A diagram's text with nothing in it that asks an address for a picture or a style. Mermaid measures a label before it is cleaned, and asks then. */
+  const tame = (text) => String(text)
+    .replace(PICTURE, '')
+    .replace(/@\{[^}]*\}/g, (shape) => shape.replace(/\bimg\s*:\s*(?:"[^"]*"|'[^']*'|[^,}\n]*)/gi, 'img: ""'))
+    .replace(/^\s*(?:style|classDef|linkStyle)\b.*$/gim, (line) => line.replace(/url\s*\((?!\s*["']?#)[^)]*\)?/gi, 'none'));
 
   /** Whether Mermaid can read a diagram's text, asked once for each text. */
   async function readable(mermaid, text) {
@@ -81,7 +95,8 @@
       const texts = nodes.map((n) => n.textContent);
       const good = [];
       for (let i = 0; i < nodes.length; i++) {
-        if (await readable(mermaid, texts[i])) good.push(nodes[i]); else leaveAsText(nodes[i], texts[i]);
+        const text = tame(texts[i]);
+        if (await readable(mermaid, text)) { if (text !== texts[i]) nodes[i].textContent = text; good.push(nodes[i]); } else leaveAsText(nodes[i], texts[i]);
       }
       if (!good.length) return 0;
       try {
@@ -97,5 +112,5 @@
     }
   }
 
-  window.HCDiagrams = { draw, load, SRC, SETTINGS };
+  window.HCDiagrams = { draw, load, tame, SRC, SETTINGS };
 })();

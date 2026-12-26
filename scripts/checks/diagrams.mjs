@@ -118,11 +118,28 @@ console.log('\nThe first diagram loads Mermaid, once:');
   ok('and not drawing on its own at load', s.startOnLoad === false);
   ok('in the dark theme', s.theme === 'dark');
   ok('and drawing no error picture of its own', s.suppressErrorRendering === true);
+  ok('with no picture, frame or box let into a label', ['img', 'image', 'iframe', 'object', 'input', 'svg', 'style'].every((t) => (s.dompurifyConfig?.FORBID_TAGS || []).includes(t)) && (s.dompurifyConfig?.FORBID_ATTR || []).includes('src'));
+  ok('and a diagram cannot change that, nor bring styles of its own', ['secure', 'securityLevel', 'dompurifyConfig', 'themeCSS', 'fontFamily'].every((k) => (s.secure || []).includes(k)));
 
   const later = conversation(1);
   ok('a later diagram is drawn', (await p.D.draw(later)) === 1);
   ok('without loading again', p.added.length === 1 && p.calls.initialize.length === 1);
   ok('and one already drawn is left alone', (await p.D.draw(chat)) === 0 && p.calls.run.length === 2);
+}
+
+console.log('\nA diagram asks no address for anything:');
+{
+  const p = page();
+  const T = p.D.tame || ((t) => t);
+  const asks = /x\.example/;
+  ok('a picture in a label is left out, however it is written', ['A["<img src=https://x.example/a.png>hi"]', 'A["< IMG\nsrc=\'https://x.example/a.png\' onerror=x>hi"]', 'A["<image href=https://x.example/a.png />hi"]', 'A["<img src=https://x.example/a.png"]'].every((t) => !asks.test(T(t))));
+  ok('so is a shape that is a picture', !asks.test(T('A@{ img: "https://x.example/b.png", label: "pic" }')) && !asks.test(T("A@{ label: 'p', img : 'https://x.example/b.png' }")));
+  ok('and a style that points somewhere', !asks.test(T('graph TD\nA-->B\n  style A fill:url(https://x.example/f.png)\nclassDef c fill:url("https://x.example/f.png"),stroke:#f00')));
+  const plain = ['graph TD; A["Two<br/>lines <b>bold</b>"]-->B["see https://a.example/x"]', 'style A fill:url(#hatch),stroke:#333', 'A["call url(x) first"]', 'sequenceDiagram\nA->>B: image: ready'];
+  ok('everything else is as it was written', plain.every((t) => T(t) === t), JSON.stringify(plain.filter((t) => T(t) !== t)));
+  const chat = conversation(1, ['graph TD; A["<img src=https://x.example/a.png>hi"]-->B']);
+  const drawing = p.D.draw(chat); await p.tick(); await p.arrive(); await drawing;
+  ok('and it is that text Mermaid is given', !asks.test(chat.nodes[0].textContent), chat.nodes[0].textContent);
 }
 
 console.log('\nA library that failed to load is tried again:');
