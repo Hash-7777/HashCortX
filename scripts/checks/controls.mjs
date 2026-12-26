@@ -17,6 +17,10 @@
 //   • "View Audit Log" in the About dialog, offering to show a security record
 //     and doing nothing.
 //
+// A search box is held to more: the app reading what is typed in it is not
+// enough, since a box that is only read when something else redraws its list
+// looks like one that finds nothing. It has to listen to the typing.
+//
 // Run with: npm run check:controls
 // ==============================================================
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -70,6 +74,15 @@ for (const id of unreferenced) {
     'no JavaScript names this id — wire it, or record why it is inert');
 }
 if (!unreferenced.length) check('none are unreferenced', true);
+
+console.log('\nEvery search box listens to what is typed:');
+const boxes = [...html.matchAll(/<input\b[^>]*>/g)].map((m) => m[0]).filter((t) => /placeholder="(?:Search|Filter|Find)\b/i.test(t)).map((t) => (t.match(/\bid="([^"]+)"/) || [])[1] || t);
+check(`${boxes.length} search boxes`, boxes.length > 0);
+for (const id of boxes) {
+  const got = `(?:\\$|getElementById|querySelector)\\(\\s*["'\`]#?${id}["'\`]\\s*\\)`, hears = `\\s*\\??\\.(?:addEventListener\\(\\s*["']input["']|oninput\\s*=)`;
+  const names = [...js.matchAll(new RegExp(`(\\w+)\\s*=\\s*${got}`, 'g'))].map((m) => m[1]);
+  check(`#${id}`, new RegExp(got + hears).test(js) || names.some((n) => new RegExp(`\\b${n}${hears}`).test(js)), 'nothing listens to it: typing in it does nothing until its list is drawn for another reason');
+}
 
 // The list must not outlive the problem it describes.
 console.log('\nThe exceptions are still exceptions:');

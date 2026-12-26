@@ -26,6 +26,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **Search chats finds them as you type.** The box above the conversations did
+  nothing until the list was drawn for some other reason.
 - The agent editor said web search ran on Google alone. It names what is used.
 
 ---

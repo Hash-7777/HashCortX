@@ -1137,6 +1137,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     else renderChatList();
   }
 
+  searchInput.addEventListener("input", () => renderChatList());
   function renderChatList() {
     const chatList = activeChatList().filter(chatBelongsToCurrentProject);
     const q = (searchInput.value || "").trim().toLowerCase();
