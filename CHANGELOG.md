@@ -35,6 +35,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - **Search chats finds them as you type.** The box above the conversations did
   nothing until the list was drawn for some other reason.
+- **An agent's settings are read as numbers, however a model wrote them.** In a
+  team designed by a model that wrote "120 seconds" or "0.7", the agent ran out
+  of time at once and its form did not open. A temperature of 0 is kept, where
+  it became 0.7, and Retries is now how often a busy model is tried again.
 - The agent editor said web search ran on Google alone. It names what is used.
 
 ---

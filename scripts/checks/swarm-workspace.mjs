@@ -298,7 +298,7 @@ console.log('\nThe message box:');
   ok('the Workspace asks through what the mode hands it', /const messages = T\.messagesFor\(/.test(ws) && /deps\.askAgent\(agent, messages, signal, model\)/.test(ws));
   ok('... and moves on to another model when one cannot answer', /window\.HCModelRoutes\.askWithFailover\(\{/.test(ws) && /options: deps\.models/.test(ws));
   ok('... starting from the model chosen, or the agent\'s own', /start: \$\('amkWsModel'\)\.value \|\| agent\.model/.test(ws));
-  ok('the mode asks the agent with no tools, on the model it is given', /askAgent: async \(agent, messages, signal, model\) => \(await callAgentLLM\(model \|\| agent\.model, messages, signal, agent\.temperature\)\)/.test(mode));
+  ok('the mode asks the agent with no tools, on the model it is given', /askAgent: async \(agent, messages, signal, model\) => \(await callAgentLLM\(model \|\| agent\.model, messages, signal, window\.HCSwarmTeamShape\.settingsOf\(agent\)\.temperature\)\)/.test(mode));
   ok('the mode hands over its model list and how to name a model', /models: menuModels, label: \(v\) => menuModels\(\)\.find\(/.test(mode));
   ok('the change is made to the version on screen', /const base = currentFiles\(\);[\s\S]*?T\.withReply\(run, \{[^}]*base \}\)/.test(ws));
   ok('the message leaves the box while it is asked, shown as the person\'s turn, and a failure or a stop puts it back before anything typed since', (() => {

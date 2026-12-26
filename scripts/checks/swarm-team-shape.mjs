@@ -164,5 +164,29 @@ console.log('\nA build that is not a website:');
   ok('the team used when none is designed for a build is written for any code, not a shop', /name: "Lead Developer"/.test(mode) && /name: "Integration Engineer"/.test(mode) && !/cart\/interaction requirements|non-persistent cart state|Implement complete cart|working cart, applied animations/.test(mode));
 }
 
+// ── A team as a model writes it ───────────────────────────────────────────
+{
+  const mode = readFileSync(join(root, 'src/modes/agent-maker/mode.js'), 'utf8');
+  const S = T.settingsOf || (() => ({}));
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const usual = { temperature: 0.7, timeout: 120, retries: 1 };
+  ok('settings written as numbers are kept', same(S({ temperature: 0.3, timeout: 90, retries: 2 }), { temperature: 0.3, timeout: 90, retries: 2 }));
+  ok('...and as text, with or without a unit', same(S({ temperature: '0.3', timeout: '90 seconds', retries: '2' }), { temperature: 0.3, timeout: 90, retries: 2 }) && S({ timeout: '2 minutes' }).timeout === 120 && S({ timeout: '90000 ms' }).timeout === 600);
+  ok('none given, or none that is a number, is the usual one', [{}, null, { temperature: null, timeout: 'long', retries: {} }, { temperature: NaN, timeout: '', retries: [] }].every((a) => same(S(a), usual)));
+  ok('nought is a choice: the steadiest answer, and no retry', same(S({ temperature: 0, timeout: 60, retries: 0 }), { temperature: 0, timeout: 60, retries: 0 }));
+  ok('each is held to the range its form offers', same(S({ temperature: 9, timeout: 5, retries: 99 }), { temperature: 1, timeout: 10, retries: 5 }) && same(S({ temperature: -1, timeout: 120000, retries: -2 }), { temperature: 0, timeout: 600, retries: 0 }));
+  ok('what is given is always a number, whatever was written', ['"><img src=x>', '0.5"><b>', true, ['1'], { a: 1 }].every((v) => Object.values(S({ temperature: v, timeout: v, retries: v })).every((n) => typeof n === 'number' && Number.isFinite(n))));
+  const min = (id) => Number((mode.match(new RegExp(`id="${id}"[^>]*?min="([\\d.]+)"`)) || [])[1]), max = (id) => Number((mode.match(new RegExp(`id="${id}"[^>]*?max="([\\d.]+)"`)) || [])[1]);
+  ok('the ranges are the form\'s own', [['amkFTemp', 'temperature'], ['amkFTimeout', 'timeout'], ['amkFRetries', 'retries']].every(([id, k]) => S({ [k]: k === 'timeout' ? 0.001 : -1e9 })[k] === min(id) && S({ [k]: 1e9 })[k] === max(id)));
+  ok('a team is given its settings as it is designed, as it is read back and as its form is kept', (mode.match(/HCSwarmTeamShape\.settingsOf\(/g) || []).length >= 4 && !/parseFloat\(g\("amkFTemp"\)/.test(mode));
+  const A = T.agentsOf || (() => []);
+  const odd = A([null, 'a planner', { id: 'a1', name: 'One' }, { name: 'Two' }, { id: 'a1', name: 'Three' }, [], { id: 'a2', name: 'Four', timeout: '60' }]);
+  ok('what is not an agent is left out, and each has an id of its own', names(odd) === 'One, Two, Three, Four' && new Set(odd.map((a) => a.id)).size === 4 && odd[0].id === 'a1' && odd[3].id === 'a2' && odd[3].timeout === 60 && !('timeout' in odd[0]), JSON.stringify(odd.map((a) => a.id)));
+  ok('a designed team goes through it before anything reads it', /parsed\.agents = window\.HCSwarmTeamShape\.agentsOf\(parsed\.agents\);/.test(mode));
+  ok('asking one agent about its work keeps to them too', /timeoutMs: window\.HCSwarmTeamShape\.settingsOf\(agent\)\.timeout \* 1000/.test(readFileSync(join(root, 'src/js/swarm/workspace.js'), 'utf8')) && !/, agent\.temperature\)/.test(mode));
+  ok('the form draws nothing a model wrote but through them', !/\$\{agent\.(?:temperature|timeout|retries)/.test(mode) && !/escHtml\(a\.name\):e\.(?:from|to)/.test(mode));
+  ok('a busy model is asked again as many times as the agent\'s Retries says', /\(providerRetries\[failedProv\] \|\| 0\) < retries/.test(mode) && /const \{ timeout, retries, temperature \} = window\.HCSwarmTeamShape\.settingsOf\(agent\)/.test(mode));
+}
+
 console.log(`\n${pass} passed, ${fail} failed  (src/js/swarm/team-shape.js)`);
 process.exit(fail ? 1 : 0);
