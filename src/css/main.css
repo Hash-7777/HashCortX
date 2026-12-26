@@ -671,6 +671,7 @@
     animation: slideIn .25s cubic-bezier(.2,.8,.2,1);
   }
 
+  .msg.earlier { animation: none; }   /* put in above the ones on screen as a long chat opens (js/chat/drawn.js) */
   .msg.assistant { align-self: flex-start; }
   .msg.user {
     align-self: flex-start;

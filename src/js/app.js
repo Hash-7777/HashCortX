@@ -3737,9 +3737,13 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     });
   }
 
+  /** What a message's element depends on besides its own data (js/chat/drawn.js); null: one that changes on screen by itself, drawn each time. */
+  function aroundMessage(m, idx) {
+    if (m.compare || (state.streaming && idx === state.messages.length - 1)) return null;
+    return [idx, state.replyTo?.idx === idx, state.editing?.idx === idx, !!m.view && !!(tavilyKeyEl.value || "").trim()];   // the last: tavilyReady, for the reply's own button
+  }
   function render() {
     const readingAt = msgs.scrollTop;   // where the reader is, kept when the same chat is drawn again
-    msgs.innerHTML = "";
     // Toggle the .has-chat class so the composer chips row only appears once
     // the conversation has actually started — keeps the empty splash clean.
     document.getElementById("app").classList.toggle("has-chat", state.messages.length > 0);
@@ -3767,7 +3771,8 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
       updateContextIndicator();
       return;
     }
-    state.messages.forEach((m, idx) => msgs.appendChild(renderMessage(m, idx)));
+    HCDrawn.sync(msgs, state.messages, { draw: renderMessage, about: aroundMessage, fresh: shownChatId !== state.currentChatId, endFirst: true,
+      later: (step) => setTimeout(step, 8), follow: () => { HCFollow.keep(msgs); return HCFollow.following(msgs); }, whole: () => window.HCDiagrams?.draw(msgs) });
     // Another chat opens at its end; the same chat drawn again stays where the reader is.
     if (shownChatId !== state.currentChatId) { shownChatId = state.currentChatId; HCFollow.toEnd(msgs); }
     else { HCFollow.keep(msgs); if (!HCFollow.following(msgs)) msgs.scrollTop = readingAt; }
