@@ -134,6 +134,14 @@
     });
   }
 
+  /** The teams in what was saved. A damaged one is opened with what is left of it, and stops no other. */
+  function savedTeams(text) {
+    let saved = null;
+    try { saved = JSON.parse(text || '[]'); } catch { /* cut short: none can be read */ }
+    const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
+    return list(saved).map((bp) => ({ ...bp, agents: list(bp.agents), dag: { ...bp.dag, nodes: (Array.isArray(bp.dag && bp.dag.nodes) ? bp.dag.nodes : []).filter((n) => n != null), edges: list(bp.dag && bp.dag.edges) } }));
+  }
+
   /**
    * A team cut to at most `max` agents, or null when it is within it. The
    * deliverer always stays; then the agents who make the work, then those who
@@ -230,5 +238,5 @@
     return common;
   }
 
-  window.HCSwarmTeamShape = { agentsOf, settingsOf, codeContractFor, isWebBuild, toolsFor, oneWriter, trimTo, kindOf, layersOf, edgesOf, delivererOf };
+  window.HCSwarmTeamShape = { savedTeams, agentsOf, settingsOf, codeContractFor, isWebBuild, toolsFor, oneWriter, trimTo, kindOf, layersOf, edgesOf, delivererOf };
 })();

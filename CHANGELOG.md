@@ -41,6 +41,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   it became 0.7, and Retries is now how often a busy model is tried again.
 - **An agent can be removed from a team.** The button was there and never shown.
 - The numbers of a list in a team's result no longer sit on the card's border.
+- **A damaged saved list no longer stops the app.** One bad entry among the saved
+  hosts kept the app from starting, and one among the shops, the agent's chat,
+  the teams or the finance reports kept that part from opening. It costs that
+  entry now and nothing more.
 - The agent editor said web search ran on Google alone. It names what is used.
 
 ---

@@ -132,8 +132,7 @@ const SwarmMaker = (() => {
   // ── Storage ────────────────────────────────────────────────────────
   function loadBlueprints() {
     try {
-      const raw = localStorage.getItem(STORE_KEY);
-      blueprints = raw ? JSON.parse(raw) : [];
+      blueprints = window.HCSwarmTeamShape.savedTeams(localStorage.getItem(STORE_KEY));
     } catch { blueprints = []; }
     // Enforce 2-word limit on all loaded names and persist if anything changed
     let dirty = false;
@@ -1670,7 +1669,7 @@ ${modelListStr}`;
   // ── DAG rendering ──────────────────────────────────────────────────
   function updateNodeStatus(agentId, status) {
     nodeStatuses[agentId] = status;
-    const g = document.querySelector(`#amkDagNodes [data-id="${agentId}"]`);
+    const g = document.querySelector(`#amkDagNodes [data-id="${CSS.escape(agentId)}"]`);
     if (!g) return;
     g.className.baseVal = `amk-node ${status}`;
     const dot = g.querySelector(".ns-dot");
@@ -1993,7 +1992,7 @@ ${modelListStr}`;
         <div class="amk-tools-grid">
           ${ALL_TOOLS.map(t => `
             <label class="amk-tool-check">
-              <input type="checkbox" class="amkToolCheck" value="${t.id}" ${(agent.tools||[]).includes(t.id)?"checked":""}>
+              <input type="checkbox" class="amkToolCheck" value="${escHtml(t.id)}" ${(agent.tools||[]).includes(t.id)?"checked":""}>
               <span class="tool-icon">${t.icon}</span> ${t.label}
             </label>`).join("")}
         </div>
@@ -2028,7 +2027,7 @@ ${modelListStr}`;
     if (blueprints.length) {
       html += `<div class="amk-section-label">MY BLUEPRINTS</div>`;
       html += blueprints.map(bp => `
-        <div class="amk-blueprint-card${bp.id===activeBlueprintId?" active":""}" data-id="${bp.id}" data-bp-id="${bp.id}">
+        <div class="amk-blueprint-card${bp.id===activeBlueprintId?" active":""}" data-id="${escHtml(bp.id)}" data-bp-id="${escHtml(bp.id)}">
           <div class="bp-name">${escHtml(bp.name)}</div>
           <div class="bp-meta">
             <span class="bp-topology">${escHtml(bp.topology||"custom")}</span>
@@ -2036,10 +2035,10 @@ ${modelListStr}`;
           </div>
           ${bp.task ? `<div class="bp-task">${escHtml(bp.task.length > 55 ? bp.task.slice(0,55)+"…" : bp.task)}</div>` : ""}
           <div class="bp-actions">
-            <button class="bp-action-btn" data-bp-rename="${bp.id}" title="Rename">
+            <button class="bp-action-btn" data-bp-rename="${escHtml(bp.id)}" title="Rename">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="11" height="11"><path d="M11 2.5a1.5 1.5 0 0 1 2.12 2.12L5 13H3v-2L11 2.5z"/></svg>
             </button>
-            <button class="bp-action-btn bp-delete" data-bp-delete="${bp.id}" title="Delete" aria-label="Delete"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            <button class="bp-action-btn bp-delete" data-bp-delete="${escHtml(bp.id)}" title="Delete" aria-label="Delete"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
           </div>
         </div>`).join("");
     }

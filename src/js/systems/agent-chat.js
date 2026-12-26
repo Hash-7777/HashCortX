@@ -226,7 +226,8 @@
     deps = d;
     if (!$('sysAgent') || $('sysAgent').dataset.wired) return;
     $('sysAgent').dataset.wired = '1';
-    turns = (read(STORE_KEY, []) || []).filter((t) => t && (t.role === 'user' || t.role === 'agent'))
+    const saved = read(STORE_KEY, []);
+    turns = (Array.isArray(saved) ? saved : []).filter((t) => t && (t.role === 'user' || t.role === 'agent'))
       // `from` is kept: it is what keeps an answer read from a connected system away from models that system excludes.
       .map((t) => ({ role: t.role, text: String(t.text || ''), at: t.at || 0, steps: Array.isArray(t.steps) ? t.steps : [], ...(t.from ? { from: String(t.from) } : {}) }));
     render();

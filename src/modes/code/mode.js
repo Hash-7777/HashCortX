@@ -1155,9 +1155,9 @@
       }
       list.innerHTML = cdrTraceEntries.map(e => `<div class="cdr-trace-entry">
   <span class="cdr-trace-time">[${window.HCTraceTime.format(e.elapsed)}]</span>
-  <span class="cdr-trace-stage ${e.status}">${esc(e.stage)}</span>
-  <span class="cdr-trace-icon ${e.status}">${icon(e.status)}</span>
-  <span class="cdr-trace-msg ${e.status}">${esc(e.message)}</span>
+  <span class="cdr-trace-stage ${esc(e.status)}">${esc(e.stage)}</span>
+  <span class="cdr-trace-icon ${esc(e.status)}">${icon(e.status)}</span>
+  <span class="cdr-trace-msg ${esc(e.status)}">${esc(e.message)}</span>
 </div>`).join('');
       window.HCFollow.keep(list);
     }

@@ -732,7 +732,7 @@ const LINE_BUDGET = {
   // place of a page-wide listener for each agent at each redraw, and the
   // canvas reads its wheel through js/wheel.js.
   // 2461, down 2: names nothing used are gone.
-  'modes/agent-maker/mode.js': 2453,
+  'modes/agent-maker/mode.js': 2452,
   // 2582, down from 2705. Reading money and adding it up moved to
   // src/js/finance/amounts.js. Asking it what it made of a figure found that a
   // debit written the way every ledger writes one — in brackets — was being

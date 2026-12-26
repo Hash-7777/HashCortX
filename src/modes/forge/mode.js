@@ -398,7 +398,7 @@
   }
 
   function setAgentState(id, state) {
-    const el = document.querySelector(`[data-frg-agent="${id}"] .frg-agent-state`);
+    const el = document.querySelector(`[data-frg-agent="${CSS.escape(id)}"] .frg-agent-state`);
     if (el) el.textContent = state;
   }
 
@@ -432,14 +432,14 @@
     if (!host) return;
     const options = modelOptionsHtml();
     host.innerHTML = AGENTS.map((agent) => `
-      <div class="frg-agent" data-frg-agent="${agent.id}">
+      <div class="frg-agent" data-frg-agent="${escapeHtml(agent.id)}">
         <span class="frg-agent-dot" style="color:${agent.color};background:${agent.color}"></span>
         <span>
           <span class="frg-agent-name">${escapeHtml(agent.name)}</span>
           <span class="frg-agent-role">${escapeHtml(agent.role)}</span>
         </span>
         <span class="frg-agent-state">idle</span>
-        <select class="frg-agent-model" id="frgModel_${agent.id}" title="${escapeHtml(agent.name)} model">
+        <select class="frg-agent-model" id="frgModel_${escapeHtml(agent.id)}" title="${escapeHtml(agent.name)} model">
           ${options}
         </select>
       </div>

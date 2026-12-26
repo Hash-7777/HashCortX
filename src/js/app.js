@@ -1173,10 +1173,10 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
           <span class="model-tag">${escapeHtml(modelLabel)}</span>
         </span>
         ${dateStr ? `<span class="chat-date">${escapeHtml(dateStr)}</span>` : ""}
-        <span class="ren" data-id="${chat.id}" title="Rename" tabindex="0">
+        <span class="ren" data-id="${escapeHtml(chat.id)}" title="Rename" tabindex="0">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4Z"/></svg>
         </span>
-        <span class="del" data-id="${chat.id}" title="Delete" tabindex="0">
+        <span class="del" data-id="${escapeHtml(chat.id)}" title="Delete" tabindex="0">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
         </span>`;
       row.addEventListener("click", (e) => {
@@ -1966,7 +1966,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     { label: "Local (alt: localhost)",     url: "http://localhost:11434",  builtin: true },
   ];
   function loadHostPresets() {
-    try { return JSON.parse(localStorage.getItem(HOST_PRESETS_KEY) || "[]"); } catch { return []; }
+    try { const saved = JSON.parse(localStorage.getItem(HOST_PRESETS_KEY) || "[]"); return Array.isArray(saved) ? saved.filter((p) => p && typeof p.url === "string") : []; } catch { return []; }
   }
   function saveHostPresets(arr) {
     try { localStorage.setItem(HOST_PRESETS_KEY, JSON.stringify(arr.slice(0, 30))); } catch {}
