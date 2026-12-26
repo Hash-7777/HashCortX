@@ -27,7 +27,7 @@ If HashCortx is useful to you, a [star on GitHub](https://github.com/Hash-7777/H
 <img alt="macOS Apple Silicon" src="https://img.shields.io/badge/macOS%20Apple%20Silicon-2d333b?style=flat-square&logo=apple&logoColor=c9d1d9">
 <img alt="Windows 10" src="https://img.shields.io/badge/Windows%2010-2d333b?style=flat-square&logo=windows&logoColor=c9d1d9">
 <img alt="Built with Tauri v2" src="https://img.shields.io/badge/Tauri%20v2-2d333b?style=flat-square&logo=tauri&logoColor=c9d1d9">
-<img alt="Version 5.0.0" src="https://img.shields.io/badge/v5.0.0-2d333b?style=flat-square">
+<img alt="Version 5.0.1" src="https://img.shields.io/badge/v5.0.1-2d333b?style=flat-square">
 <a href="https://github.com/Hash-7777/HashCortX/releases"><img alt="Total downloads" src="https://img.shields.io/github/downloads/Hash-7777/HashCortX/total?style=flat-square&label=downloads&color=2d333b&labelColor=2d333b&logo=github&logoColor=c9d1d9"></a>
 
 <a href="https://repo.tinix.ai/en/project/hash-7777-hashcortx-b056258c-4a54-4c98-8544-3a9e996777b8#:~:text=Featured%20achievements"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Hash-7777/HashCortX/main/docs/assets/awards/desktop-apps-dark.svg"><img src="docs/assets/awards/desktop-apps-light.svg" width="138" height="172" alt="Number 1, Desktop apps: repository of the month, TiniX, Aug 2026"></picture></a>
@@ -71,7 +71,9 @@ If HashCortx is useful to you, a [star on GitHub](https://github.com/Hash-7777/H
 <tr><td width="28%" valign="top"><b>Readable to the last line</b></td><td valign="top">MIT. Vanilla JavaScript and Rust, no bundler, no minified app code.</td></tr>
 </table>
 
-> **Version 5.0.0, put to work.** It runs a shop's till, changes your Word and Excel files, makes short films, works in your own Chrome, and follows skills you write. The agent's commands now run **in a sandbox on Windows and Linux** too, and there is a download for Intel Macs. [Every change](https://github.com/Hash-7777/HashCortX/releases/tag/v5.0.0).
+> **Version 5.0.1, faster where it counts.** Long conversations open and send without the wait, agents search the web with no key, and Google's search has a replacement before it closes on 1 January 2027. [What changed](https://github.com/Hash-7777/HashCortX/releases/tag/v5.0.1).
+>
+> **New in version 5.** It runs a shop's till, changes your Word and Excel files, makes short films, works in your own Chrome, and follows skills you write. The agent's commands now run **in a sandbox on Windows and Linux** too, and there is a download for Intel Macs. [Every change](https://github.com/Hash-7777/HashCortX/releases/tag/v5.0.0).
 
 ## See it run
 

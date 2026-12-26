@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+---
+
+## [5.0.1] — 2026-12-26
+
+Faster where it counts. A long conversation opens, sends and finishes without
+the wait, agents search the web with no key, and Google's search has a
+replacement before Google closes it on 1 January 2027.
+
 ### Added
 
 - **Web search with no key.** An agent in Chats, and one in an Agent Swarm, now
