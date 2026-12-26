@@ -108,12 +108,12 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: mkdir old && gh release download v4.5.0 --repo "$GITHUB_REPOSITORY" --pattern '*setup.exe' --dir old
+        run: mkdir old && gh release download v5.0.0 --repo "$GITHUB_REPOSITORY" --pattern 'HashCortx_5.0.0_${{ matrix.file }}' --dir old
       - name: On a processor that is too old it says so and installs nothing
         if: matrix.file == 'Windows-setup.exe'
         shell: pwsh
         run: ./scripts/app-test/refused.ps1 -Setup (Get-Item refuses/refuses.exe).FullName -Shots shots
-      - name: Install it, open it, take it off, and put it over 4.5.0
+      - name: Install it, open it, take it off, and put it over 5.0.0
         shell: pwsh
         run: ./scripts/app-test/installed.ps1 -New (Get-Item new/*.exe).FullName -Old (Get-Item old/*.exe).FullName -Shots shots
       - uses: actions/upload-artifact@v4
