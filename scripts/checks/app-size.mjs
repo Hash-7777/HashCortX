@@ -268,7 +268,10 @@ const LINE_BUDGET = {
   // 6310, down 5: names nothing used are gone.
   // 6292, down 18: an agent that searches before it answers goes
   // through js/chat/web-search.js too, in place of its own copy of the order.
-  'js/app.js': 6292,
+  // 6293, up one: the box above the chats searches them as it is typed in.
+  // 6298, up five: what a message's element depends on besides its data, for
+  // js/chat/drawn.js, which draws only the messages that changed.
+  'js/app.js': 6298,
   // 4246, up from 4220. The repair pass can now fail over to another model
   // instead of the run abandoning a parsed spec and generating a fresh one from
   // nothing, and it states which validation issues it is repairing. Both are in
@@ -729,7 +732,7 @@ const LINE_BUDGET = {
   // place of a page-wide listener for each agent at each redraw, and the
   // canvas reads its wheel through js/wheel.js.
   // 2461, down 2: names nothing used are gone.
-  'modes/agent-maker/mode.js': 2461,
+  'modes/agent-maker/mode.js': 2452,
   // 2582, down from 2705. Reading money and adding it up moved to
   // src/js/finance/amounts.js. Asking it what it made of a figure found that a
   // debit written the way every ledger writes one — in brackets — was being

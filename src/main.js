@@ -322,18 +322,6 @@
     }
   })();
 
-  // ── Boot counter ────────────────────────────────────────────
-  (function bootCount() {
-    const el = document.getElementById('intro-boot-pct');
-    if (!el) return;
-    let v = 0;
-    const timer = setInterval(() => {
-      v += Math.random() * 4 + 1;
-      if (v >= 100) { v = 100; clearInterval(timer); }
-      el.textContent = String(Math.floor(v)).padStart(3, '0') + '%';
-    }, 30);
-  })();
-
   // ── Live timestamp ──────────────────────────────────────────
   (function ts() {
     const el = document.getElementById('intro-timestamp');

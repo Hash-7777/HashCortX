@@ -298,7 +298,7 @@ console.log('\nThe message box:');
   ok('the Workspace asks through what the mode hands it', /const messages = T\.messagesFor\(/.test(ws) && /deps\.askAgent\(agent, messages, signal, model\)/.test(ws));
   ok('... and moves on to another model when one cannot answer', /window\.HCModelRoutes\.askWithFailover\(\{/.test(ws) && /options: deps\.models/.test(ws));
   ok('... starting from the model chosen, or the agent\'s own', /start: \$\('amkWsModel'\)\.value \|\| agent\.model/.test(ws));
-  ok('the mode asks the agent with no tools, on the model it is given', /askAgent: async \(agent, messages, signal, model\) => \(await callAgentLLM\(model \|\| agent\.model, messages, signal, agent\.temperature\)\)/.test(mode));
+  ok('the mode asks the agent with no tools, on the model it is given', /askAgent: async \(agent, messages, signal, model\) => \(await callAgentLLM\(model \|\| agent\.model, messages, signal, window\.HCSwarmTeamShape\.settingsOf\(agent\)\.temperature\)\)/.test(mode));
   ok('the mode hands over its model list and how to name a model', /models: menuModels, label: \(v\) => menuModels\(\)\.find\(/.test(mode));
   ok('the change is made to the version on screen', /const base = currentFiles\(\);[\s\S]*?T\.withReply\(run, \{[^}]*base \}\)/.test(ws));
   ok('the message leaves the box while it is asked, shown as the person\'s turn, and a failure or a stop puts it back before anything typed since', (() => {
@@ -464,6 +464,8 @@ console.log('\nA long line keeps the file bar on screen, and Delete is not under
   ok('Delete run is not pushed to the far right, where the Result button is', !/\.amk-ws-delete \{[^}]*margin-left: auto/.test(css) && actions.indexOf('id="amkWsDelete"') < actions.indexOf('id="amkWsStatus"') && /\.amk-ws-status \{ margin-left: auto;/.test(css));
   ok('a Delete click in the moment after the panel opened is not taken as one', /state\.openedAt = Date\.now\(\);/.test(ws) && /if \(Date\.now\(\) - \(state\.openedAt \|\| 0\) < OPEN_GRACE_MS\) return;/.test(ws));
 }
+
+ok('a list in a result has room for its numbers inside the card', /\.amk-ws-turn-body ul, \.amk-ws-turn-body ol \{[^}]*padding-left: (?:1[89]|2\d)px/.test(src('modes', 'agent-maker', 'mode.css')));
 
 console.log('\nGod Agent takes the task in the bar, and the open blueprint keeps its own:');
 {

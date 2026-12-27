@@ -132,8 +132,7 @@ const SwarmMaker = (() => {
   // ── Storage ────────────────────────────────────────────────────────
   function loadBlueprints() {
     try {
-      const raw = localStorage.getItem(STORE_KEY);
-      blueprints = raw ? JSON.parse(raw) : [];
+      blueprints = window.HCSwarmTeamShape.savedTeams(localStorage.getItem(STORE_KEY));
     } catch { blueprints = []; }
     // Enforce 2-word limit on all loaded names and persist if anything changed
     let dirty = false;
@@ -211,6 +210,7 @@ const SwarmMaker = (() => {
     bp.agents = bp.agents.filter(a => a.id !== agentId);
     bp.dag.nodes = bp.dag.nodes.filter(n => n !== agentId);
     bp.dag.edges = bp.dag.edges.filter(e => e.from !== agentId && e.to !== agentId);
+    if (bp.finalOutputAgentId === agentId) bp.finalOutputAgentId = "";   // a run picks who delivers from those left
     saveBlueprints();
   }
 
@@ -331,7 +331,8 @@ const SwarmMaker = (() => {
       { role: "user",   content: `Task: ${task}${context}\n\nProvide your output directly.` }
     ];
     // A local model shares one computer with the rest of the team and answers slower; it is given longer.
-    const timeoutMs = Math.max((agent.timeout || 120) * 1000, window.HCModelRoutes.providerOf(agent.model || "") === "local" ? 300000 : 0);
+    const { timeout, retries, temperature } = window.HCSwarmTeamShape.settingsOf(agent);
+    const timeoutMs = Math.max(timeout * 1000, window.HCModelRoutes.providerOf(agent.model || "") === "local" ? 300000 : 0);
     const maxToolRounds = execOptions.maxToolRounds || 8;
     traceAdd(agent.name, `Prepared prompt · role ${agent.role || "custom"} · deps ${Object.values(depResults || {}).filter(Boolean).length}${needsWhole ? " (as the project)" : ""} · tools ${(agent.tools || []).length}`, "wait");
     traceAdd(agent.name, `Timeout ${timeoutMs / 1000}s · max tool rounds ${maxToolRounds} · model ${modelTraceLabel(agent.model)}`, "wait");
@@ -341,7 +342,7 @@ const SwarmMaker = (() => {
     let   failoverLog    = [];   // [{from, to, reason}] — passed to aggregator
     const RETRY_WAIT_MS  = 2000; // wait before same-provider retry (2 s)
     const providerRetries = {};   // provider → number of retries already done
-    const MAX_ATTEMPTS = 6;
+    const MAX_ATTEMPTS = 5 + Math.max(1, retries);   // room for the other models after the retries
     let attemptNo = 0, askedForWork = false;
     // Where to go when a model fails, skipping any that cannot hold this job — js/model-routes.js, model-limits.js.
     const need = execOptions.codeBuild ? 6000 : 1500;
@@ -362,7 +363,7 @@ const SwarmMaker = (() => {
             { deadlineMs: timeoutMs, queued: window.HCTraceLive?.queued(activeModel) });
           // Cancelled, not abandoned, when time runs out — js/model-routes.js.
           const result = await window.HCModelRoutes.callWithin(timeoutMs, signal, `Agent timeout after ${timeoutMs / 1000}s`, (attemptSignal) =>
-            callAgentLLM(activeModel, messages, attemptSignal, agent.temperature, { ...agent, tools: window.HCSwarmTeamShape.toolsFor(agent, isFinalOwner), model: activeModel, need, connectedTools: runConnected?.tools }))
+            callAgentLLM(activeModel, messages, attemptSignal, temperature, { ...agent, tools: window.HCSwarmTeamShape.toolsFor(agent, isFinalOwner), model: activeModel, need, connectedTools: runConnected?.tools }))
             .finally(() => waiting.done());
           if (result.tool_calls && result.tool_calls.length) {
             traceAdd(agent.name, `LLM requested ${result.tool_calls.length} tool call(s)`, "wait");
@@ -442,11 +443,11 @@ const SwarmMaker = (() => {
         const kind = ROUTES.failureKind(err);
         const failedProv = ROUTES.providerOf(activeModel);
         // A short burst limit or an overloaded server can clear in seconds, so
-        // the same model gets one more try first. A spent quota does not clear.
+        // the same model is tried again first, as often as the agent's Retries says. A spent quota does not clear.
         const burst = kind === "busy" || (kind === "limit" && !/quota|free.?tier|credits|billing|exceeded|per day/i.test(err.message || ""));
-        if (burst && !providerRetries[failedProv]) {
-          providerRetries[failedProv] = 1;
-          traceAdd(agent.name, `${failedProv} is busy — waiting 2 s before one retry…`, "wait");
+        if (burst && (providerRetries[failedProv] || 0) < retries) {
+          providerRetries[failedProv] = (providerRetries[failedProv] || 0) + 1;
+          traceAdd(agent.name, `${failedProv} is busy — waiting 2 s before retry ${providerRetries[failedProv]} of ${retries}…`, "wait");
           await new Promise(r => setTimeout(r, RETRY_WAIT_MS));
           if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
           continue;
@@ -1251,6 +1252,7 @@ const SwarmMaker = (() => {
 
   function hardenGodBlueprint(parsed, desc, providerModels, web = window.HCSwarmTeamShape.isWebBuild(desc)) {   // web: a website's rules, or a program's (js/swarm/team-shape.js)
     if (!parsed || !Array.isArray(parsed.agents)) return parsed;
+    parsed.agents = window.HCSwarmTeamShape.agentsOf(parsed.agents);
     const codeTask = isCodeBuildTask(desc);
     const bigTask = isBigAssignment(desc);
     if (!parsed.dag) parsed.dag = { nodes: parsed.agents.map(a => a.id), edges: [] };
@@ -1491,9 +1493,7 @@ ${modelListStr}`;
         tools: Array.isArray(a.tools) ? a.tools : (codeTask || agentBounds.effort === "small" ? [] : [...ALL_TOOL_IDS]),
         model: a.model ? fit(a.model) : "",
         memory: a.memory || "project",
-        timeout: a.timeout || 120,
-        retries: a.retries || 1,
-        temperature: a.temperature ?? 0.7,
+        ...window.HCSwarmTeamShape.settingsOf(a),
       }));
 
       // Enforce unique providers — if two agents share a provider, reassign from the unused pool
@@ -1572,9 +1572,7 @@ ${modelListStr}`;
     agent.systemPrompt= g("amkFSystem")?.value.trim() ? window.HCPromptPrivacy.joinSwarm(g("amkFSystem").value.trim(), agent.systemPrompt) : agent.systemPrompt;   // the app's sections stay behind what was typed (js/prompt-privacy.js)
     agent.model       = g("amkFModel")?.value          || "";
     agent.memory      = g("amkFMemory")?.value         || "project";
-    agent.temperature = parseFloat(g("amkFTemp")?.value) || 0.7;
-    agent.timeout     = parseInt(g("amkFTimeout")?.value, 10) || 120;
-    agent.retries     = parseInt(g("amkFRetries")?.value, 10) || 1;
+    Object.assign(agent, window.HCSwarmTeamShape.settingsOf({ temperature: g("amkFTemp")?.value, timeout: g("amkFTimeout")?.value, retries: g("amkFRetries")?.value }));
 
     const checks = document.querySelectorAll(".amkToolCheck:checked");
     agent.tools = Array.from(checks).map(c => c.value);
@@ -1671,7 +1669,7 @@ ${modelListStr}`;
   // ── DAG rendering ──────────────────────────────────────────────────
   function updateNodeStatus(agentId, status) {
     nodeStatuses[agentId] = status;
-    const g = document.querySelector(`#amkDagNodes [data-id="${agentId}"]`);
+    const g = document.querySelector(`#amkDagNodes [data-id="${CSS.escape(agentId)}"]`);
     if (!g) return;
     g.className.baseVal = `amk-node ${status}`;
     const dot = g.querySelector(".ns-dot");
@@ -1940,7 +1938,7 @@ ${modelListStr}`;
       return defaultOpt + rest;
     })();
 
-    const agentRoleIcon = agent.role || "custom";
+    const agentRoleIcon = agent.role || "custom", set = window.HCSwarmTeamShape.settingsOf(agent);
     body.innerHTML = `
       <div class="amk-form-group">
         <label>Role Icon</label>
@@ -1976,25 +1974,25 @@ ${modelListStr}`;
         </select>
       </div>
       <div class="amk-form-group">
-        <label>Temperature <span id="amkTempVal" style="color:var(--amk-bright)">${(agent.temperature||0.7).toFixed(1)}</span></label>
+        <label>Temperature <span id="amkTempVal" style="color:var(--amk-bright)">${set.temperature.toFixed(1)}</span></label>
         <div class="amk-slider-row">
-          <input type="range" id="amkFTemp" min="0" max="1" step="0.1" value="${agent.temperature||0.7}">
+          <input type="range" id="amkFTemp" min="0" max="1" step="0.1" value="${set.temperature}">
         </div>
       </div>
       <div class="amk-form-group">
         <label>Timeout (seconds)</label>
-        <input type="number" id="amkFTimeout" value="${agent.timeout||120}" min="10" max="600">
+        <input type="number" id="amkFTimeout" value="${set.timeout}" min="10" max="600">
       </div>
       <div class="amk-form-group">
         <label>Retries</label>
-        <input type="number" id="amkFRetries" value="${agent.retries??1}" min="0" max="5">
+        <input type="number" id="amkFRetries" value="${set.retries}" min="0" max="5">
       </div>
       <div class="amk-form-group">
         <label>Tools</label>
         <div class="amk-tools-grid">
           ${ALL_TOOLS.map(t => `
             <label class="amk-tool-check">
-              <input type="checkbox" class="amkToolCheck" value="${t.id}" ${(agent.tools||[]).includes(t.id)?"checked":""}>
+              <input type="checkbox" class="amkToolCheck" value="${escHtml(t.id)}" ${(agent.tools||[]).includes(t.id)?"checked":""}>
               <span class="tool-icon">${t.icon}</span> ${t.label}
             </label>`).join("")}
         </div>
@@ -2002,8 +2000,8 @@ ${modelListStr}`;
       <div class="amk-form-group" style="padding-bottom:4px">
         <label>Connections</label>
         <div style="font-size:11px;color:var(--muted);line-height:1.6">
-          <b style="color:var(--text-dim)">Receives from:</b> ${(bp.dag.edges||[]).filter(e=>e.to===agent.id).map(e=>{const a=bp.agents.find(x=>x.id===e.from);return a?escHtml(a.name):e.from;}).join(", ")||"none"}<br>
-          <b style="color:var(--text-dim)">Sends to:</b> ${(bp.dag.edges||[]).filter(e=>e.from===agent.id).map(e=>{const a=bp.agents.find(x=>x.id===e.to);return a?escHtml(a.name):e.to;}).join(", ")||"none"}<br>
+          <b style="color:var(--text-dim)">Receives from:</b> ${(bp.dag.edges||[]).filter(e=>e.to===agent.id).map(e=>{const a=bp.agents.find(x=>x.id===e.from);return escHtml(a?a.name:e.from);}).join(", ")||"none"}<br>
+          <b style="color:var(--text-dim)">Sends to:</b> ${(bp.dag.edges||[]).filter(e=>e.from===agent.id).map(e=>{const a=bp.agents.find(x=>x.id===e.to);return escHtml(a?a.name:e.to);}).join(", ")||"none"}<br>
           <span style="color:rgba(124,106,245,0.6);font-size:10px">Shift-click two nodes to connect them · dbl-click edge to remove</span>
         </div>
       </div>`;
@@ -2029,7 +2027,7 @@ ${modelListStr}`;
     if (blueprints.length) {
       html += `<div class="amk-section-label">MY BLUEPRINTS</div>`;
       html += blueprints.map(bp => `
-        <div class="amk-blueprint-card${bp.id===activeBlueprintId?" active":""}" data-id="${bp.id}" data-bp-id="${bp.id}">
+        <div class="amk-blueprint-card${bp.id===activeBlueprintId?" active":""}" data-id="${escHtml(bp.id)}" data-bp-id="${escHtml(bp.id)}">
           <div class="bp-name">${escHtml(bp.name)}</div>
           <div class="bp-meta">
             <span class="bp-topology">${escHtml(bp.topology||"custom")}</span>
@@ -2037,10 +2035,10 @@ ${modelListStr}`;
           </div>
           ${bp.task ? `<div class="bp-task">${escHtml(bp.task.length > 55 ? bp.task.slice(0,55)+"…" : bp.task)}</div>` : ""}
           <div class="bp-actions">
-            <button class="bp-action-btn" data-bp-rename="${bp.id}" title="Rename">
+            <button class="bp-action-btn" data-bp-rename="${escHtml(bp.id)}" title="Rename">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="11" height="11"><path d="M11 2.5a1.5 1.5 0 0 1 2.12 2.12L5 13H3v-2L11 2.5z"/></svg>
             </button>
-            <button class="bp-action-btn bp-delete" data-bp-delete="${bp.id}" title="Delete" aria-label="Delete"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            <button class="bp-action-btn bp-delete" data-bp-delete="${escHtml(bp.id)}" title="Delete" aria-label="Delete"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
           </div>
         </div>`).join("");
     }
@@ -2294,13 +2292,6 @@ function _polishToast(text, isError) {
       if (swarmAbortCtrl) swarmAbortCtrl.abort();
     });
 
-    // Save agent from inspector
-    document.getElementById("amkSaveAgentBtn")?.addEventListener("click", () => {
-      saveAgentFromInspector();
-      renderBlueprintList();
-      renderInspector();
-    });
-
     // Delete agent from inspector
     document.getElementById("amkDeleteAgentBtn")?.addEventListener("click", async () => {
       const bp    = getActive();
@@ -2363,7 +2354,7 @@ function _polishToast(text, isError) {
       saveBlueprints, buildSite: _buildPreviewHTML, saveFile: swarmSave,
       openInBrowser: (html) => window.HC.swarmSite.open(html),
       // A reply to a change request is the agent's answer alone, no tools, on the model the Workspace picks.
-      askAgent: async (agent, messages, signal, model) => (await callAgentLLM(model || agent.model, messages, signal, agent.temperature))?.content || "", models: menuModels, label: (v) => menuModels().find(m => m.value === v)?.label.trim() || modelTraceLabel(v),
+      askAgent: async (agent, messages, signal, model) => (await callAgentLLM(model || agent.model, messages, signal, window.HCSwarmTeamShape.settingsOf(agent).temperature))?.content || "", models: menuModels, label: (v) => menuModels().find(m => m.value === v)?.label.trim() || modelTraceLabel(v),
       runTeam: (again) => runSwarm(again), teamBusy: () => !!swarmAbortCtrl, stopTeam: () => swarmAbortCtrl?.abort(),
       heldFor: (run, model) => { const h = window.HCMcp?.heldForModels(run?.connectedFrom, [model]) || []; return h.length ? window.HCMcp.runHeldText(h) : ""; },
     });

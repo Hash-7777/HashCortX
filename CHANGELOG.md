@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+---
+
+## [5.0.1] — 2026-12-26
+
+Faster where it counts. A long conversation opens, sends and finishes without
+the wait, agents search the web with no key, and Google's search has a
+replacement before Google closes it on 1 January 2027.
+
 ### Added
 
 - **Web search with no key.** An agent in Chats, and one in an Agent Swarm, now
@@ -17,6 +25,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- **Long conversations are quicker.** Sending a message, a reply finishing,
+  pinning one or changing its version draws only the messages that changed; the
+  whole conversation used to be drawn again each time. A long one opens at its
+  end at once, and its earlier messages are put in above straight after.
+- **The window no longer waits for a file.** HashGentic reading, saving or moving
+  a project's files, and their safety copies, ran on the window's own thread, so
+  a large file or a slow disk held it still. Changes are still made one at a time.
 - **Google's search closes on 1 January 2027.** Google is ending the service
   the app's Google Search key is for. If you saved one, Settings now shows it
   folded into one row with the date, and from that day your searches go to
@@ -26,6 +41,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- **Search chats finds them as you type.** The box above the conversations did
+  nothing until the list was drawn for some other reason.
+- **An agent's settings are read as numbers, however a model wrote them.** In a
+  team designed by a model that wrote "120 seconds" or "0.7", the agent ran out
+  of time at once and its form did not open. A temperature of 0 is kept, where
+  it became 0.7, and Retries is now how often a busy model is tried again.
+- **An agent can be removed from a team.** The button was there and never shown.
+- The numbers of a list in a team's result no longer sit on the card's border.
+- **A damaged saved list no longer stops the app.** One bad entry among the saved
+  hosts kept the app from starting, and one among the shops, the agent's chat,
+  the teams or the finance reports kept that part from opening. It costs that
+  entry now and nothing more. A message in a chat that cannot be drawn as it was
+  saved is shown as its words, where it hid every message after it.
+- **A diagram in a reply asks no address for a picture or a style,** the same as
+  the rest of the reply.
 - The agent editor said web search ran on Google alone. It names what is used.
 
 ---

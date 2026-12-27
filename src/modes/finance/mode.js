@@ -104,7 +104,7 @@ const FinanceMode = (() => {
   const hasFigures = (r) => Array.isArray(r?.figures) && r.figures.length > 0;
 
   function loadSessions() {
-    try { sessions = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch { sessions = []; }
+    try { const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); sessions = Array.isArray(saved) ? saved.filter(s => s && typeof s === "object") : []; } catch { sessions = []; }
   }
   function saveSessions() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions)); } catch {}
@@ -245,9 +245,9 @@ const FinanceMode = (() => {
     list.innerHTML = traceEntries.map(e => `
       <div class="fin-trace-entry">
         <span class="fin-trace-time">[${window.HCTraceTime.format(e.elapsed)}]</span>
-        <span class="fin-trace-stage ${e.status}">${escHtml(e.stage)}</span>
-        <span class="fin-trace-icon ${e.status}">${traceIcon(e.status)}</span>
-        <span class="fin-trace-msg ${e.status}">${escHtml(e.message)}</span>
+        <span class="fin-trace-stage ${escHtml(e.status)}">${escHtml(e.stage)}</span>
+        <span class="fin-trace-icon ${escHtml(e.status)}">${traceIcon(e.status)}</span>
+        <span class="fin-trace-msg ${escHtml(e.status)}">${escHtml(e.message)}</span>
         ${e.detail ? `<span class="fin-trace-detail">${escHtml(e.detail)}</span>` : ""}
       </div>`).join("");
     window.HCFollow.keep(list);
@@ -443,14 +443,14 @@ const FinanceMode = (() => {
       return;
     }
     menu.innerHTML = sessions.map(s => `
-      <div class="fin-history-item${s.id === activeSessionId ? " active" : ""}" data-sid="${s.id}">
+      <div class="fin-history-item${s.id === activeSessionId ? " active" : ""}" data-sid="${escHtml(s.id)}">
         <span class="fin-history-item-title" title="${escHtml(s.title)}">${escHtml(limitTitleWords(s.title))}</span>
         <span class="fin-history-item-date">${relTime(s.ts)}</span>
         <span class="fin-history-actions">
-          <button class="fin-history-action" type="button" data-edit-sid="${s.id}" title="Rename session" aria-label="Rename ${escHtml(s.title)}">
+          <button class="fin-history-action" type="button" data-edit-sid="${escHtml(s.id)}" title="Rename session" aria-label="Rename ${escHtml(s.title)}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="12" height="12"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
           </button>
-          <button class="fin-history-action danger" type="button" data-delete-sid="${s.id}" title="Delete session" aria-label="Delete ${escHtml(s.title)}">
+          <button class="fin-history-action danger" type="button" data-delete-sid="${escHtml(s.id)}" title="Delete session" aria-label="Delete ${escHtml(s.title)}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" width="12" height="12"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5"/><path d="M14 11v5"/></svg>
           </button>
         </span>
@@ -475,7 +475,7 @@ const FinanceMode = (() => {
 
     /* Find the title span inside the matching history row */
     const menu      = document.getElementById("finHistoryMenu");
-    const item      = menu?.querySelector(`.fin-history-item[data-sid="${sid}"]`);
+    const item      = menu?.querySelector(`.fin-history-item[data-sid="${CSS.escape(sid)}"]`);
     const titleSpan = item?.querySelector(".fin-history-item-title");
     if (!titleSpan) return;
 

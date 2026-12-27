@@ -168,6 +168,7 @@
     '/js/chat/versions.js',
     '/js/chat/failover.js',
     '/js/chat/web-search.js',
+    '/js/chat/drawn.js',
     '/js/chat/ran-code.js',
     '/js/chat/thought.js',
     '/js/chat/live-text.js',

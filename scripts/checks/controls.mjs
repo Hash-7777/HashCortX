@@ -17,6 +17,10 @@
 //   • "View Audit Log" in the About dialog, offering to show a security record
 //     and doing nothing.
 //
+// A search box is held to more: the app reading what is typed in it is not
+// enough, since a box that is only read when something else redraws its list
+// looks like one that finds nothing. It has to listen to the typing.
+//
 // Run with: npm run check:controls
 // ==============================================================
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -71,7 +75,28 @@ for (const id of unreferenced) {
 }
 if (!unreferenced.length) check('none are unreferenced', true);
 
+console.log('\nEvery search box listens to what is typed:');
+const boxes = [...html.matchAll(/<input\b[^>]*>/g)].map((m) => m[0]).filter((t) => /placeholder="(?:Search|Filter|Find)\b/i.test(t)).map((t) => (t.match(/\bid="([^"]+)"/) || [])[1] || t);
+check(`${boxes.length} search boxes`, boxes.length > 0);
+for (const id of boxes) {
+  const got = `(?:\\$|getElementById|querySelector)\\(\\s*["'\`]#?${id}["'\`]\\s*\\)`, hears = `\\s*\\??\\.(?:addEventListener\\(\\s*["']input["']|oninput\\s*=)`;
+  const names = [...js.matchAll(new RegExp(`(\\w+)\\s*=\\s*${got}`, 'g'))].map((m) => m[1]);
+  check(`#${id}`, new RegExp(got + hears).test(js) || names.some((n) => new RegExp(`\\b${n}${hears}`).test(js)), 'nothing listens to it: typing in it does nothing until its list is drawn for another reason');
+}
+
 // The list must not outlive the problem it describes.
+// A button wired to its work and switched off in its own markup is as dead as
+// one with no handler: an agent could be added to a team and never removed.
+console.log('\nNo button is switched off for good:');
+{
+  const lines = js.split('\n'), turns = /\.hidden\s*=|style\.display|classList|removeAttribute|toggleAttribute|\.attach\(/;
+  for (const [tag, id] of [...html.matchAll(/<button\b[^>]*\bid="([\w-]+)"[^>]*>/g)].filter((m) => /display:\s*none|\shidden(?=[\s>=])/.test(m[0]))) {
+    const kept = [...js.matchAll(new RegExp(`(\\w+)\\s*=\\s*[^=;,\\n]*["'\`#]${id}["'\`]`, 'g'))].map((m) => m[1]);
+    const on = lines.some((l) => l.includes(id) && turns.test(l)) || kept.some((n) => new RegExp(`\\b${n}\\??\\.(?:hidden\\s*=|style\\.display|classList|removeAttribute|toggleAttribute)`).test(js));
+    check(`#${id} is shown by something`, on, `${tag.slice(0, 90)} and no code ever shows it`);
+  }
+}
+
 console.log('\nThe exceptions are still exceptions:');
 for (const [id, reason] of ALLOWED_UNREFERENCED) {
   if (!buttonIds.includes(id)) {

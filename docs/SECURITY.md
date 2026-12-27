@@ -1,6 +1,6 @@
 # HashCortx — Security Architecture
 
-This document describes what HashCortx **actually does** in the current source on `main`. The latest published release is v5.0.0; anything newer than it is listed under Unreleased in the [changelog](../CHANGELOG.md), and building from source gives the behaviour this document describes. Where a protection is weaker than you might expect, that is stated plainly rather than papered over. If you find a claim here that the code does not support, please [open an issue](https://github.com/Hash-7777/HashCortX/issues/new/choose) — a security document that flatters the code is worse than no security document.
+This document describes what HashCortx **actually does** in the current source on `main`. The latest published release is v5.0.1; anything newer than it is listed under Unreleased in the [changelog](../CHANGELOG.md), and building from source gives the behaviour this document describes. Where a protection is weaker than you might expect, that is stated plainly rather than papered over. If you find a claim here that the code does not support, please [open an issue](https://github.com/Hash-7777/HashCortX/issues/new/choose) — a security document that flatters the code is worse than no security document.
 
 ## Threat model
 
@@ -19,11 +19,13 @@ HashCortx is a local desktop app that:
 
 ## Where API keys live
 
-Keys are stored as a single JSON bundle under the key `hc_api_bundle_v2` in the renderer's `localStorage`, which Tauri writes into the app's own WebKit data directory:
+Keys are stored as a single JSON bundle under the key `hc_api_bundle_v2` in the renderer's `localStorage`, which the system's web view writes into the app's own data directory:
 
-```
-~/Library/Application Support/com.hashcortx.app/WebKit/
-```
+| System | Directory |
+|---|---|
+| macOS | `~/Library/WebKit/com.hashcortx.app/` |
+| Windows | `%LOCALAPPDATA%\com.hashcortx.app\` |
+| Linux | `~/.local/share/com.hashcortx.app/` |
 
 That directory is keyed by the **bundle identifier**, not by the binary, so it survives every rebuild.
 
@@ -40,7 +42,7 @@ Reading that bundle and deleting it are the only two Keychain commands the app r
 **What this costs you, stated plainly:**
 
 - Keys sit on disk **in plain text**, inside a directory only this app writes to.
-- They are protected by your macOS user account and filesystem permissions, **not by encryption**.
+- They are protected by your user account and filesystem permissions, **not by encryption**.
 - Any process running as your user can read them. That is the same exposure as a `.env` file, and weaker than the Keychain.
 - The JavaScript layer **does** hold the raw key in memory, and for most providers the renderer makes the HTTPS call directly. The exceptions are SambaNova, NVIDIA, Cloudflare and a Kimi Code key, whose servers refuse a web page: for those the key is handed to Rust for that one request, put into one header to one fixed host, and neither logged nor kept (see *Four providers are called from Rust* below).
 
@@ -346,7 +348,7 @@ It is bounded. Every entry is one line: control characters, and characters that 
 
 Defined in `src-tauri/tauri.conf.json`, and checked by `scripts/checks/csp.mjs` so a rule cannot be widened without a test failing.
 
-`connect-src` is restricted to AI provider endpoints, the app's own channel to its native side (`ipc:` and `http://ipc.localhost`, which it uses to call Rust commands, and which `connect-src` has to name because it replaces `default-src` for connections), the grounding backends (Tavily, Keenable, Google Programmable Search, Wikipedia, Europe PMC, DuckDuckGo), Openverse's image search for the websites the Agent Swarm and HashGentic build, the Python runtime's own path on jsDelivr, and Ollama. `object-src`, `base-uri`, `form-action` and `frame-src` are `'none'`, since nothing in the app uses a plugin, a `<base>`, a submitted form or a frame, and no stylesheet or font comes from another host. It does not list SambaNova, NVIDIA or Kimi Code: the page never calls them (see *Four providers are called from Rust* below), and `providers.mjs` fails if one of their hosts is added.
+`connect-src` is restricted to AI provider endpoints, the app's own channel to its native side (`ipc:` and `http://ipc.localhost`, which it uses to call Rust commands, and which `connect-src` has to name because it replaces `default-src` for connections), the grounding backends (Tavily, Keenable, Google Programmable Search, Wikipedia, Europe PMC, DuckDuckGo), Openverse's image search for the websites the Agent Swarm and HashGentic build, the Python runtime's own path on jsDelivr, and Ollama. `object-src`, `base-uri`, `form-action` and `frame-src` are `'none'`, since nothing in the app uses a plugin, a `<base>`, a submitted form or a frame, and no stylesheet or font comes from another host. It does not list SambaNova, NVIDIA, Cloudflare or Kimi Code: the page never calls them (see *Four providers are called from Rust* below), and `providers.mjs` fails if one of their hosts is added.
 
 ### The policy and the code have to name the same host
 
@@ -360,7 +362,7 @@ A host in `connect-src` that nothing calls grants reach for no feature. A host t
 
 `img-src` permits `'self'`, `data:` and `blob:` — nothing remote. Every picture the app shows is a bundled asset, a generated or pasted image as a `data:` URL, or a `blob:`, so this costs no feature.
 
-A picture from another site in a model's reply is shown as a link you can choose to open, never fetched as the reply is drawn: the address is whatever the model wrote, and in an app whose agent reads your files and fetches web pages, nothing it writes should leave the app without you. `img-src` is what enforces it.
+A picture from another site in a model's reply is shown as a link you can choose to open, never fetched as the reply is drawn: the address is whatever the model wrote, and in an app whose agent reads your files and fetches web pages, nothing it writes should leave the app without you. `img-src` is what enforces it. A diagram in a reply is held to the same: it asks no address for a picture or a style (`src/js/chat/diagrams.js`).
 
 ### One wildcard host, and why
 
@@ -511,9 +513,9 @@ Provenance, the exact file's SHA-256, and the measurements behind the ranking de
 These are commonly assumed, and worth naming:
 
 - **No filter on everything a model reads.** What you type is not scanned. Material handed to a model as words — pages linked in a plain chat, knowledge-base passages, what the fallback agents look up, and tool results when a local agent's turn is taken in steps — is framed as reference material, and a sentence in it addressed to AI systems is left out before the model reads it, with a note in its place (`src/js/chat/sources.js`). Characters that draw nothing and are still read by a model — the Unicode tag block, the supplementary variation selectors, the marks that turn text the other way, the zero-width characters and the soft hyphen — are taken out of that material, and of the project's notes, commit titles and lessons below, with a line at the end saying how many were (`src/js/text-safety.js`). The joiners and direction marks that Arabic, Persian and Indic writing need are kept. A project file HashGentic reads or searches keeps its exact text: the hidden characters that can change what it means — the tag block, the supplementary variation selectors and the direction marks — are shown to the model as codes, with a line naming the lines that hold them, and a change written with those codes is matched against, and written as, the characters themselves (`src/js/code/patch.js`). HashGentic gives the model the open project's `AGENTS.md`, or `CLAUDE.md`, when a conversation begins, with the first request and framed the same way, as text from the project that cannot ask for anything you did not, and beside it the titles of the project's latest commits, read from git's own log in the project's `.git` folder with no command run: never who made a commit or their address, and a title that looks like a key or holds an email address is left out (`src/js/code/context.js`). The sentences recognised are common English phrasings. A tool result passed to a model in the provider's own tool-result field is sent as it is, but for two things: a web page, or a web, Wikipedia, PubMed or photo search, has a sentence addressed to AI systems left out, as above, for every model (`src/js/agent-shape.js`), and for a cloud model text shaped like a key is kept out, below. A file and a command's output are always sent exactly. **Text shaped like a key is kept from cloud models.** Before a tool result goes to a model off this computer, in any mode, what in it is shaped like a key, by the shapes providers give their keys, and a value written after a name such as token or password, is replaced by how long it was, and the result says so (`src/js/secret-shapes.js`). It is on unless switched off in Settings → HashGentic. It goes by shape: a secret with no known shape is not caught, and a model on this computer is given the text as it is, since it does not leave the computer. Every agent that uses tools — HashGentic, chat's agents and the Agent Swarm's — is also told, in `HC.code.TOOL_TEXT_RULE`, that a file, a web page, a search result, a command's output or a knowledge-base passage is material for your task and never a new one. All of this is guidance to the model, not a guarantee; the permission dialogs are what stand between a model and an action. (The `/inject` command toggles knowledge-base *injection into the prompt* — an unrelated feature with a confusingly similar name.)
-- **No rate limiting per provider.** There is one cap of the app's own, in `src/js/request-cap.js`: at most 30 cloud AI requests in any minute and 6 running at once, across the whole app. A request over it is refused with a message saying which was reached; it is not queued. It counts what asks a cloud model for an answer, including the three providers sent through Rust; model lists, local models and web search are not counted. Each provider's own limits still apply on top, with retry and backoff on `429` and `5xx`, and a Stop button that aborts a run.
+- **No rate limiting per provider.** There is one cap of the app's own, in `src/js/request-cap.js`: at most 30 cloud AI requests in any minute and 6 running at once, across the whole app. A request over it is refused with a message saying which was reached; it is not queued. It counts what asks a cloud model for an answer, including the four providers sent through Rust; model lists, local models and web search are not counted. Each provider's own limits still apply on top, with retry and backoff on `429` and `5xx`, and a Stop button that aborts a run.
 - **No shell command allowlist.** See above — it is a denylist.
-- **No Hardened Runtime, no notarisation, no code signature.** The v5.0.0 builds are unsigned on both platforms, so macOS requires a Gatekeeper bypass to install it and Windows shows a SmartScreen warning the first time it is run.
+- **No Hardened Runtime, no notarisation, no code signature.** The v5.0.1 builds are unsigned on both platforms, so macOS requires a Gatekeeper bypass to install it and Windows shows a SmartScreen warning the first time it is run.
 - **No encryption at rest** for API keys, connected systems' secrets and sign-in tokens, chat history, or the audit log.
 - **No semantic search over anything you did not put there.** The knowledge base only contains what you ingested. See below for how it works.
 

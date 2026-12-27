@@ -605,7 +605,7 @@
       const messages = T.messagesFor(run, agentId, who.text, base);
       const answer = await window.HCModelRoutes.askWithFailover({
         start: $('amkWsModel').value || agent.model, options: deps.models, signal: state.asking.controller.signal,
-        timeoutMs: (agent.timeout || 120) * 1000, call: (model, signal) => deps.askAgent(agent, messages, signal, model),
+        timeoutMs: window.HCSwarmTeamShape.settingsOf(agent).timeout * 1000, call: (model, signal) => deps.askAgent(agent, messages, signal, model),
         onSwitch: (from, to, why) => note(`${deps.label(from)}: ${why}. Asking ${deps.label(to)}…`),
       });
       const reply = answer.text.trim();

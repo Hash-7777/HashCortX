@@ -223,7 +223,7 @@ const SystemMaker = (() => {
       systems = [];
     }
     // A shop made by an earlier version gains the tables and screens a later one has (js/systems/commerce.js).
-    systems = systems.map(s => normalizeSpec(s, s.description || "")).filter(Boolean).map(s => window.HCSystemsCommerce?.fit(s, { drop: financeIds(), icon: moduleIcon }) || s);
+    systems = systems.filter(s => s && typeof s === "object").map(s => normalizeSpec(s, s.description || "")).filter(Boolean).map(s => window.HCSystemsCommerce?.fit(s, { drop: financeIds(), icon: moduleIcon }) || s);
     activeId = systems[0]?.id || null;
   }
 

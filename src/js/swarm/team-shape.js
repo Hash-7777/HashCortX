@@ -101,6 +101,48 @@
   }
 
   /**
+   * An agent's temperature, timeout in seconds and retries as numbers its form
+   * offers, however they were written. A model writes "0.7" or "120 seconds" as
+   * readily as a number, and as text the timeout came to nothing, so the agent
+   * was out of time at once, and its form did not open.
+   */
+  const SETTINGS = { temperature: { usual: 0.7, min: 0, max: 1 }, timeout: { usual: 120, min: 10, max: 600 }, retries: { usual: 1, min: 0, max: 5 } };
+  function settingsOf(agent) {
+    const out = {};
+    for (const [key, { usual, min, max }] of Object.entries(SETTINGS)) {
+      const given = agent ? agent[key] : undefined;
+      let n = typeof given === 'number' ? given : typeof given === 'string' ? parseFloat(given) : NaN;
+      if (key === 'timeout' && typeof given === 'string' && /^\s*[\d.]+\s*m(?!s)/i.test(given)) n *= 60;   // "2 minutes"
+      if (!Number.isFinite(n) || (key === 'timeout' && n <= 0)) n = usual;
+      out[key] = Math.min(max, Math.max(min, key === 'temperature' ? n : Math.round(n)));
+    }
+    return out;
+  }
+
+  /** The agents of a designed team: what is not one left out, each with the settings it was given as numbers and an id no other has. */
+  function agentsOf(list) {
+    const agents = (Array.isArray(list) ? list : []).filter((a) => a && typeof a === 'object' && !Array.isArray(a));
+    const taken = new Set(agents.map((a) => a.id)), seen = new Set();
+    let n = 0;
+    return agents.map((a) => {
+      let id = a.id;
+      if (!id || !/^(?:string|number)$/.test(typeof id) || seen.has(id)) { do { n++; id = `a${n}`; } while (taken.has(id) || seen.has(id)); }
+      seen.add(id);
+      const set = settingsOf(a);
+      for (const key of Object.keys(set)) if (a[key] != null) a[key] = set[key];   // one not given is the app's to choose, by role
+      return Object.assign(a, { id });
+    });
+  }
+
+  /** The teams in what was saved. A damaged one is opened with what is left of it, and stops no other. */
+  function savedTeams(text) {
+    let saved = null;
+    try { saved = JSON.parse(text || '[]'); } catch { /* cut short: none can be read */ }
+    const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
+    return list(saved).map((bp) => ({ ...bp, agents: list(bp.agents), dag: { ...bp.dag, nodes: (Array.isArray(bp.dag && bp.dag.nodes) ? bp.dag.nodes : []).filter((n) => n != null), edges: list(bp.dag && bp.dag.edges) } }));
+  }
+
+  /**
    * A team cut to at most `max` agents, or null when it is within it. The
    * deliverer always stays; then the agents who make the work, then those who
    * plan it, then those who check it. A small model told to use two agents
@@ -196,5 +238,5 @@
     return common;
   }
 
-  window.HCSwarmTeamShape = { codeContractFor, isWebBuild, toolsFor, oneWriter, trimTo, kindOf, layersOf, edgesOf, delivererOf };
+  window.HCSwarmTeamShape = { savedTeams, agentsOf, settingsOf, codeContractFor, isWebBuild, toolsFor, oneWriter, trimTo, kindOf, layersOf, edgesOf, delivererOf };
 })();

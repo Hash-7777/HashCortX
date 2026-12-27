@@ -122,7 +122,5 @@
     }
 
     for (const id of ready) await addScript(id);
-
-    document.dispatchEvent(new CustomEvent('hashcortx:modes-ready', { detail: { loaded: ready } }));
   })();
 })();

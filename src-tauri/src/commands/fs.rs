@@ -216,7 +216,11 @@ fn inspect_hint(path: &str) -> String {
 }
 
 #[tauri::command]
-pub fn fs_read_file(path: String) -> Result<String, String> {
+pub async fn fs_read_file(path: String) -> Result<String, String> {
+    super::reading(move || read_file_blocking(path)).await
+}
+
+fn read_file_blocking(path: String) -> Result<String, String> {
     guard_agent_path(&path)?;
     let p = Path::new(&path);
 
@@ -441,7 +445,11 @@ fn windows_name_problem(path: &str) -> Option<String> {
 /// UTF-8, as it always was. Undo names it to put back a UTF-16 file that is
 /// no longer there.
 #[tauri::command]
-pub fn fs_write_file(path: String, content: String, encoding: Option<String>) -> Result<(), String> {
+pub async fn fs_write_file(path: String, content: String, encoding: Option<String>) -> Result<(), String> {
+    super::changing(move || write_file_blocking(path, content, encoding)).await
+}
+
+fn write_file_blocking(path: String, content: String, encoding: Option<String>) -> Result<(), String> {
     #[cfg(windows)]
     if let Some(why) = windows_name_problem(&path) {
         return Err(why);
@@ -555,7 +563,11 @@ fn same_owner(_old: &fs::Metadata, _new: &fs::File) -> bool {
 }
 
 #[tauri::command]
-pub fn fs_list_dir(path: String) -> Result<Vec<DirEntry>, String> {
+pub async fn fs_list_dir(path: String) -> Result<Vec<DirEntry>, String> {
+    super::reading(move || list_dir_blocking(path)).await
+}
+
+fn list_dir_blocking(path: String) -> Result<Vec<DirEntry>, String> {
     guard_agent_path(&path)?;
     let entries = fs::read_dir(&path).map_err(|e| e.to_string())?;
     let mut out = Vec::new();
@@ -580,7 +592,11 @@ pub fn fs_list_dir(path: String) -> Result<Vec<DirEntry>, String> {
 }
 
 #[tauri::command]
-pub fn fs_delete_file(path: String) -> Result<(), String> {
+pub async fn fs_delete_file(path: String) -> Result<(), String> {
+    super::changing(move || delete_file_blocking(path)).await
+}
+
+fn delete_file_blocking(path: String) -> Result<(), String> {
     guard_agent_path(&path)?;
     let p = Path::new(&path);
     if p.is_dir() {
@@ -604,7 +620,11 @@ pub fn fs_delete_file(path: String) -> Result<(), String> {
 /// of difference: this is base64, which is a third larger again, and all of it
 /// crosses the IPC bridge as one string.
 #[tauri::command]
-pub fn fs_read_base64(path: String, max_bytes: Option<u64>) -> Result<FileBytes, String> {
+pub async fn fs_read_base64(path: String, max_bytes: Option<u64>) -> Result<FileBytes, String> {
+    super::reading(move || read_base64_blocking(path, max_bytes)).await
+}
+
+fn read_base64_blocking(path: String, max_bytes: Option<u64>) -> Result<FileBytes, String> {
     guard_agent_path(&path)?;
     let p = Path::new(&path);
 
@@ -674,7 +694,11 @@ pub(crate) fn encode_base64(bytes: &[u8]) -> String {
 /// gone in a single call the model chose the arguments for. Deleting first is a
 /// separate action with its own approval, which is the right shape for it.
 #[tauri::command]
-pub fn fs_move_file(from: String, to: String) -> Result<(), String> {
+pub async fn fs_move_file(from: String, to: String) -> Result<(), String> {
+    super::changing(move || move_file_blocking(from, to)).await
+}
+
+fn move_file_blocking(from: String, to: String) -> Result<(), String> {
     #[cfg(windows)]
     if let Some(why) = windows_name_problem(&to) {
         return Err(why);
@@ -1455,7 +1479,7 @@ mod containment_tests {
         let raw: Vec<u8> = (0u16..=255).map(|b| b as u8).collect();
         fs::write(&f, &raw).unwrap();
 
-        let out = fs_read_base64(f.to_string_lossy().into_owned(), None).expect("a readable file");
+        let out = read_base64_blocking(f.to_string_lossy().into_owned(), None).expect("a readable file");
         assert_eq!(out.bytes, 256);
         assert_eq!(decode(&out.base64), raw, "what came back must be the file");
         let _ = fs::remove_dir_all(&root);
@@ -1469,7 +1493,7 @@ mod containment_tests {
             let f = root.join(format!("f{len}"));
             let raw: Vec<u8> = (0..len).map(|i| (i * 37 + 11) as u8).collect();
             fs::write(&f, &raw).unwrap();
-            let out = fs_read_base64(f.to_string_lossy().into_owned(), None).unwrap();
+            let out = read_base64_blocking(f.to_string_lossy().into_owned(), None).unwrap();
             assert_eq!(decode(&out.base64), raw, "length {len} did not survive");
         }
         let _ = fs::remove_dir_all(&root);
@@ -1482,7 +1506,7 @@ mod containment_tests {
         let (root, _turn) = scratch("read-bytes-cap");
         let f = root.join("big.bin");
         fs::write(&f, vec![7u8; 4096]).unwrap();
-        let err = fs_read_base64(f.to_string_lossy().into_owned(), Some(1024))
+        let err = read_base64_blocking(f.to_string_lossy().into_owned(), Some(1024))
             .expect_err("over the cap must be refused");
         assert!(err.contains("limit"), "unexpected refusal: {err}");
         let _ = fs::remove_dir_all(&root);
@@ -1491,7 +1515,7 @@ mod containment_tests {
     #[test]
     fn reading_bytes_obeys_the_same_denylist_as_reading_text() {
         let home = dirs::home_dir().expect("a home directory");
-        assert!(fs_read_base64(
+        assert!(read_base64_blocking(
             home.join(".ssh").join("id_ed25519").to_string_lossy().into_owned(),
             None
         )
@@ -1527,7 +1551,7 @@ mod containment_tests {
         let dst = root.join("nested").join("new-name.txt");
         fs::write(&src, "contents that must survive\n").unwrap();
 
-        fs_move_file(
+        move_file_blocking(
             src.to_string_lossy().into_owned(),
             dst.to_string_lossy().into_owned(),
         )
@@ -1551,7 +1575,7 @@ mod containment_tests {
         fs::write(&src, "source").unwrap();
         fs::write(&dst, "must not be lost").unwrap();
 
-        let err = fs_move_file(
+        let err = move_file_blocking(
             src.to_string_lossy().into_owned(),
             dst.to_string_lossy().into_owned(),
         )
@@ -1570,13 +1594,13 @@ mod containment_tests {
         let home = dirs::home_dir().expect("a home directory");
 
         // Out of a protected location…
-        assert!(fs_move_file(
+        assert!(move_file_blocking(
             home.join(".ssh").join("id_ed25519").to_string_lossy().into_owned(),
             root.join("stolen.txt").to_string_lossy().into_owned(),
         )
         .is_err());
         // …and into one.
-        assert!(fs_move_file(
+        assert!(move_file_blocking(
             src.to_string_lossy().into_owned(),
             home.join(".ssh").join("authorized_keys").to_string_lossy().into_owned(),
         )
@@ -1592,7 +1616,7 @@ mod containment_tests {
         let (root, _turn) = scratch("move-dir");
         let dir = root.join("a-folder");
         fs::create_dir_all(&dir).unwrap();
-        let err = fs_move_file(
+        let err = move_file_blocking(
             dir.to_string_lossy().into_owned(),
             root.join("b-folder").to_string_lossy().into_owned(),
         )
@@ -1633,10 +1657,10 @@ mod containment_tests {
         let (dir, _turn) = scratch("write-whole");
         let file = dir.join("notes.txt");
         fs::write(&file, "the old contents, which are longer than the new ones\n").unwrap();
-        fs_write_file(file.to_string_lossy().into_owned(), "new\n".into(), None).unwrap();
+        write_file_blocking(file.to_string_lossy().into_owned(), "new\n".into(), None).unwrap();
         assert_eq!(fs::read_to_string(&file).unwrap(), "new\n");
         let fresh = dir.join("fresh.txt");
-        fs_write_file(fresh.to_string_lossy().into_owned(), "made\n".into(), None).unwrap();
+        write_file_blocking(fresh.to_string_lossy().into_owned(), "made\n".into(), None).unwrap();
         assert_eq!(fs::read_to_string(&fresh).unwrap(), "made\n");
         assert!(leftovers(&dir).is_empty(), "left behind: {:?}", leftovers(&dir));
         let _ = fs::remove_dir_all(&dir);
@@ -1647,7 +1671,7 @@ mod containment_tests {
         let (dir, _turn) = scratch("list-modified");
         fs::write(dir.join("a.txt"), "a\n").unwrap();
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
-        let listed = fs_list_dir(dir.to_string_lossy().into_owned()).unwrap();
+        let listed = list_dir_blocking(dir.to_string_lossy().into_owned()).unwrap();
         let entry = serde_json::to_value(&listed[0]).unwrap();
         let modified = entry["modified"].as_u64().unwrap_or(0);
         assert!(modified > now.saturating_sub(120_000) && modified <= now + 120_000, "{entry}");
@@ -1669,16 +1693,16 @@ mod containment_tests {
         for (name, little) in [("le.txt", true), ("be.txt", false)] {
             let file = dir.join(name);
             fs::write(&file, utf16(&words, little)).unwrap();
-            let read = fs_read_file(file.to_string_lossy().into_owned()).unwrap();
+            let read = read_file_blocking(file.to_string_lossy().into_owned()).unwrap();
             assert_eq!(read, format!("\u{FEFF}{words}"), "{name}");
         }
         // A short one too, and one with nothing after its mark.
         let short = dir.join("short.txt");
         fs::write(&short, utf16("hi\n", true)).unwrap();
-        assert_eq!(fs_read_file(short.to_string_lossy().into_owned()).unwrap(), "\u{FEFF}hi\n");
+        assert_eq!(read_file_blocking(short.to_string_lossy().into_owned()).unwrap(), "\u{FEFF}hi\n");
         let empty = dir.join("empty.txt");
         fs::write(&empty, utf16("", true)).unwrap();
-        assert_eq!(fs_read_file(empty.to_string_lossy().into_owned()).unwrap(), "\u{FEFF}");
+        assert_eq!(read_file_blocking(empty.to_string_lossy().into_owned()).unwrap(), "\u{FEFF}");
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -1704,10 +1728,10 @@ mod containment_tests {
             fs::write(&file, utf16("old\r\n", little)).unwrap();
             let path = file.to_string_lossy().into_owned();
             // Text as read, mark first: written with one mark, not two.
-            fs_write_file(path.clone(), "\u{FEFF}new\r\n".into(), None).unwrap();
+            write_file_blocking(path.clone(), "\u{FEFF}new\r\n".into(), None).unwrap();
             assert_eq!(fs::read(&file).unwrap(), utf16("new\r\n", little), "{name}");
             // Text without the mark, as a whole rewrite gives it: the mark is put back.
-            fs_write_file(path, "again\n".into(), None).unwrap();
+            write_file_blocking(path, "again\n".into(), None).unwrap();
             assert_eq!(fs::read(&file).unwrap(), utf16("again\n", little), "{name}");
         }
         assert!(leftovers(&dir).is_empty(), "left behind: {:?}", leftovers(&dir));
@@ -1719,12 +1743,12 @@ mod containment_tests {
         let (dir, _turn) = scratch("utf8-write");
         let plain = dir.join("plain.txt");
         fs::write(&plain, "old\n").unwrap();
-        fs_write_file(plain.to_string_lossy().into_owned(), "\u{FEFF}new\n".into(), None).unwrap();
+        write_file_blocking(plain.to_string_lossy().into_owned(), "\u{FEFF}new\n".into(), None).unwrap();
         assert_eq!(fs::read(&plain).unwrap(), "\u{FEFF}new\n".as_bytes());
         // A binary file that merely starts with the mark is not taken for UTF-16.
         let binary = dir.join("data.bin");
         fs::write(&binary, [0xFF, 0xFE, 0x00, 0x01, 0x80]).unwrap();
-        fs_write_file(binary.to_string_lossy().into_owned(), "text\n".into(), None).unwrap();
+        write_file_blocking(binary.to_string_lossy().into_owned(), "text\n".into(), None).unwrap();
         assert_eq!(fs::read(&binary).unwrap(), b"text\n");
         let _ = fs::remove_dir_all(&dir);
     }
@@ -1748,12 +1772,12 @@ mod containment_tests {
         // How Undo puts back a UTF-16 file it deleted.
         let (dir, _turn) = scratch("utf16-named");
         let file = dir.join("gone.txt");
-        fs_write_file(file.to_string_lossy().into_owned(), "\u{FEFF}back\n".into(), Some("utf-16be".into())).unwrap();
+        write_file_blocking(file.to_string_lossy().into_owned(), "\u{FEFF}back\n".into(), Some("utf-16be".into())).unwrap();
         assert_eq!(fs::read(&file).unwrap(), utf16("back\n", false));
         // Named, it wins over what the file is now.
-        fs_write_file(file.to_string_lossy().into_owned(), "le\n".into(), Some("utf-16le".into())).unwrap();
+        write_file_blocking(file.to_string_lossy().into_owned(), "le\n".into(), Some("utf-16le".into())).unwrap();
         assert_eq!(fs::read(&file).unwrap(), utf16("le\n", true));
-        fs_write_file(file.to_string_lossy().into_owned(), "eight\n".into(), Some("utf-8".into())).unwrap();
+        write_file_blocking(file.to_string_lossy().into_owned(), "eight\n".into(), Some("utf-8".into())).unwrap();
         assert_eq!(fs::read(&file).unwrap(), b"eight\n");
         let _ = fs::remove_dir_all(&dir);
     }
@@ -1767,7 +1791,7 @@ mod containment_tests {
         fs::write(&file, "echo old\n").unwrap();
         fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
         let before = fs::metadata(&file).unwrap().ino();
-        fs_write_file(file.to_string_lossy().into_owned(), "echo new\n".into(), None).unwrap();
+        write_file_blocking(file.to_string_lossy().into_owned(), "echo new\n".into(), None).unwrap();
         let after = fs::metadata(&file).unwrap();
         // A new file renamed over the old one, never the old one rewritten.
         assert_ne!(after.ino(), before);
@@ -1784,7 +1808,7 @@ mod containment_tests {
         let link = dir.join("link.txt");
         fs::write(&real, "old\n").unwrap();
         std::os::unix::fs::symlink(&real, &link).unwrap();
-        fs_write_file(link.to_string_lossy().into_owned(), "new\n".into(), None).unwrap();
+        write_file_blocking(link.to_string_lossy().into_owned(), "new\n".into(), None).unwrap();
         assert!(fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
         assert_eq!(fs::read_to_string(&real).unwrap(), "new\n");
         assert!(leftovers(&dir).is_empty());
@@ -1801,7 +1825,7 @@ mod containment_tests {
         fs::write(&one, "old\n").unwrap();
         fs::hard_link(&one, &two).unwrap();
         let before = fs::metadata(&one).unwrap().ino();
-        fs_write_file(one.to_string_lossy().into_owned(), "new\n".into(), None).unwrap();
+        write_file_blocking(one.to_string_lossy().into_owned(), "new\n".into(), None).unwrap();
         assert_eq!(fs::metadata(&one).unwrap().ino(), before);
         assert_eq!(fs::read_to_string(&two).unwrap(), "new\n");
         let _ = fs::remove_dir_all(&dir);
@@ -1815,7 +1839,7 @@ mod containment_tests {
         let file = dir.join("config.txt");
         fs::write(&file, "old\n").unwrap();
         fs::set_permissions(&dir, fs::Permissions::from_mode(0o555)).unwrap();
-        let result = fs_write_file(file.to_string_lossy().into_owned(), "new\n".into(), None);
+        let result = write_file_blocking(file.to_string_lossy().into_owned(), "new\n".into(), None);
         fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
         result.unwrap();
         assert_eq!(fs::read_to_string(&file).unwrap(), "new\n");
@@ -1831,7 +1855,7 @@ mod containment_tests {
         let mut perms = fs::metadata(&file).unwrap().permissions();
         perms.set_readonly(true);
         fs::set_permissions(&file, perms.clone()).unwrap();
-        let result = fs_write_file(file.to_string_lossy().into_owned(), "new\n".into(), None);
+        let result = write_file_blocking(file.to_string_lossy().into_owned(), "new\n".into(), None);
         #[allow(clippy::permissions_set_readonly_false)]
         perms.set_readonly(false);
         fs::set_permissions(&file, perms).unwrap();
@@ -1892,9 +1916,9 @@ mod windows_path_tests {
     fn a_reserved_name_is_refused_before_anything_is_written() {
         let (dir, _turn) = scratch("win-reserved");
         let target = dir.join("NUL.txt");
-        let err = fs_write_file(target.to_string_lossy().into_owned(), "x".into(), None).unwrap_err();
+        let err = write_file_blocking(target.to_string_lossy().into_owned(), "x".into(), None).unwrap_err();
         assert!(err.contains("keeps for a device"), "{err}");
-        let err = fs_write_file(dir.join("notes.").to_string_lossy().into_owned(), "x".into(), None).unwrap_err();
+        let err = write_file_blocking(dir.join("notes.").to_string_lossy().into_owned(), "x".into(), None).unwrap_err();
         assert!(err.contains("ends in a dot or a space"), "{err}");
         crate::security::root_jail::clear_root();
         let _ = fs::remove_dir_all(&dir);
@@ -1908,7 +1932,7 @@ mod windows_path_tests {
             deep = deep.join("a-folder-name-that-makes-the-path-long");
         }
         let file = deep.join("file.txt");
-        fs_write_file(file.to_string_lossy().into_owned(), "long\n".into(), None).unwrap();
+        write_file_blocking(file.to_string_lossy().into_owned(), "long\n".into(), None).unwrap();
         assert_eq!(fs::read_to_string(&file).unwrap(), "long\n");
         crate::security::root_jail::clear_root();
         let _ = fs::remove_dir_all(&dir);
@@ -1923,15 +1947,15 @@ mod windows_path_tests {
         let path = file.to_string_lossy().into_owned();
         // Opened with no sharing, as a program that locks its file does.
         let hold = fs::OpenOptions::new().read(true).share_mode(0).open(&file).unwrap();
-        let wrote = fs_write_file(path.clone(), "new\n".into(), None).unwrap_err();
+        let wrote = write_file_blocking(path.clone(), "new\n".into(), None).unwrap_err();
         assert!(wrote.contains("open in another program"), "{wrote}");
-        let moved = fs_move_file(path.clone(), dir.join("moved.txt").to_string_lossy().into_owned()).unwrap_err();
+        let moved = move_file_blocking(path.clone(), dir.join("moved.txt").to_string_lossy().into_owned()).unwrap_err();
         assert!(moved.contains("open in another program"), "{moved}");
-        let deleted = fs_delete_file(path.clone()).unwrap_err();
+        let deleted = delete_file_blocking(path.clone()).unwrap_err();
         assert!(deleted.contains("open in another program"), "{deleted}");
         assert!(leftovers(&dir).is_empty(), "left behind: {:?}", leftovers(&dir));
         drop(hold);
-        fs_write_file(path, "new\n".into(), None).unwrap();
+        write_file_blocking(path, "new\n".into(), None).unwrap();
         assert_eq!(fs::read_to_string(&file).unwrap(), "new\n");
         crate::security::root_jail::clear_root();
         let _ = fs::remove_dir_all(&dir);

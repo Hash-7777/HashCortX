@@ -75,11 +75,11 @@ $shortcut = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs", 
 Say ($null -ne $shortcut) 'new is in the Start menu'
 $un = (Entry).UninstallString.Trim('"'); Start-Process $un -ArgumentList '/S' -Wait; for ($i = 0; $i -lt 30 -and (Entry); $i++) { Start-Sleep 1 }
 Say (-not (Entry) -and -not (Test-Path $exe.FullName)) 'new comes off cleanly'
-Install $Old 'old-4.5.0'; $needsOld = Needs $exe.FullName; Open 'old-4.5.0'
+Install $Old 'old-5.0.0'; $needsOld = Needs $exe.FullName; Open 'old-5.0.0'
 $data = Join-Path $env:LOCALAPPDATA 'com.hashcortx.app'; $mark = Join-Path $data 'kept.txt'; if (Test-Path $data) { 'kept' | Set-Content $mark }
 Install $New 'new-over-old'; Open 'new-over-old'
 Say (Test-Path $mark) "an upgrade keeps the person's data folder"
 "        system files it needs: $($needsNew -join ', ')"
-$extra = $needsNew | Where-Object { $needsOld -notcontains $_ }; "        needed now and not by 4.5.0: $(if ($extra) { $extra -join ', ' } else { 'none' })"
+$extra = $needsNew | Where-Object { $needsOld -notcontains $_ }; "        needed now and not by 5.0.0: $(if ($extra) { $extra -join ', ' } else { 'none' })"
 try { $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"; if (Test-Path $mp) { & $mp -Scan -ScanType 3 -File (Resolve-Path $New).Path -DisableRemediation 2>&1 | Select-Object -Last 4 | ForEach-Object { "        Defender: $_" } } } catch { "        Defender could not be asked: $_" }
 "$(if ($bad) { "$bad FAILED" } else { 'all passed' })"; exit $bad
