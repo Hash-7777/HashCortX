@@ -245,7 +245,25 @@ console.log('\nHow the chat uses it:');
   ok('each key is read at the moment of asking', /HCWebSearch\.tavily\(query, limit, \{ key: \(tavilyKeyEl\.value/.test(app) && /HCWebSearch\.keenable\(query, limit, \{ key: \(keenableKeyEl\.value/.test(app) && /const searchWith = \(\) => \(\{ keys: \{ tavily: \(tavilyKeyEl\.value \|\| ""\)\.trim\(\), keenable: \(keenableKeyEl\.value \|\| ""\)\.trim\(\), google: googleKeyEl\.value\.trim\(\), cx: googleCxEl\.value\.trim\(\) \}/.test(app));
   ok('the results page is read through the app\'s own checked page reader', /const searchWith = [^\n]*read: \(url\) => fetchUrl\(url, \{ raw: true \}\)/.test(app));
   ok('the order of the services is written once: both kinds of agent go through it', (app.match(/HCWebSearch\.search\(/g) || []).length === 2 && !/HCWebSearch\.google\(/.test(app));
-  ok('an agent that searches before it answers asks before DuckDuckGo too', /ask: \(to, why\) => !to\.startsWith\(HCWebSearch\.HOSTS\.duckduckgo\) \|\| searchAsks\.ask\(to, why\)/.test(app));
+  ok('an agent that searches before it answers asks before DuckDuckGo and before Keenable', /ask: \(to, why\) => !\(to\.startsWith\(HCWebSearch\.HOSTS\.duckduckgo\) \|\| to\.startsWith\(HCWebSearch\.HOSTS\.keenable\)\) \|\| searchAsks\.ask\(to, why\)/.test(app));
+  {
+    // The same rule, run: with only a Keenable key, the person's own message is not sent until the question is answered.
+    const rule = (app.match(/ask: \(to, why\) => !\(([^\n]*?)\) \|\| searchAsks\.ask\(to, why\) \}/) || [])[1];
+    const asksFirst = rule ? new Function('HCWebSearch', 'to', 'return ' + rule + ';').bind(null, W) : () => false;
+    const before = async (allow) => {
+      const asked = [], sent = [];
+      const fetchFn = async (url) => { sent.push(String(url)); return { ok: true, json: async () => ({ results: [{ title: 'Doc', snippet: 'text', url: 'https://example.org/d' }] }) }; };
+      const ask = async (to) => { if (!asksFirst(to)) return true; asked.push(to); return allow; };
+      const out = await W.search('my own words', { keys: { keenable: 'kn' }, ask, fetch: fetchFn, read: async () => '' });
+      return { asked, sent, out };
+    };
+    const yes = await before(true);
+    ok('... so a Keenable search there asks first, naming Keenable and the words, and goes out once allowed',
+      yes.asked.length === 1 && yes.asked[0].startsWith('https://api.keenable.ai/v1/search?q=my+own+words') && yes.sent.length === 1 && yes.out.source === 'keenable');
+    const no = await before(false);
+    ok('... and a "no" to it sends nothing', no.asked.length === 1 && no.sent.length === 0 && no.out.declined === true);
+    ok('... while Tavily and Google there still go out without a question, as before', !asksFirst(W.HOSTS.tavily) && !asksFirst(W.HOSTS.google) && asksFirst(W.HOSTS.duckduckgo));
+  }
   ok('the agent\'s web search, Wikipedia and PubMed tools each ask first', /HCWebSearch\.search\(query, \{ \.\.\.searchWith\(\), \.\.\.searchAsks \}\)/.test(app)
     && /HCWebSearch\.asking\("wiki", query,[^\n]*searchAsks\)/.test(app) && /HCWebSearch\.asking\("pubmed", query,[^\n]*searchAsks\)/.test(app));
   ok('... through the permission bar, as a web page does', /const searchAsks = \{ ask: \(host, why\) => \(window\.HC\?\.guard \? HC\.guard\.request\("fetch", host, why\)/.test(app));

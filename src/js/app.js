@@ -5097,9 +5097,9 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     const q = userText;
     const pieces = [];
     // Web search: the same services in the same order as the web_search tool (js/chat/web-search.js). The words are
-    // the person's own, so only DuckDuckGo, whose page the app reads for them, asks first.
+    // the person's own, so only DuckDuckGo, whose page the app reads for them, and Keenable ask first.
     if (agent.tools.includes("web_search")) {
-      const { source, answer, results = [], searched, googleClosed } = await HCWebSearch.search(q, { ...searchWith(), wiki: !agent.tools.includes("wikipedia"), ask: (to, why) => !to.startsWith(HCWebSearch.HOSTS.duckduckgo) || searchAsks.ask(to, why) });
+      const { source, answer, results = [], searched, googleClosed } = await HCWebSearch.search(q, { ...searchWith(), wiki: !agent.tools.includes("wikipedia"), ask: (to, why) => !(to.startsWith(HCWebSearch.HOSTS.duckduckgo) || to.startsWith(HCWebSearch.HOSTS.keenable)) || searchAsks.ask(to, why) });
       results.forEach(r => addToRAG(r.title, r.snippet, `${source}:${r.url}`));
       if (answer && results.length) addToRAG("Tavily synthesized answer", answer, `tavily:answer:${q.slice(0,60)}`);
       const found = [answer, results.map((r,i)=>`${i+1}. ${r.title}: ${r.snippet}`).join("\n")].filter(Boolean).join("\n\n");

@@ -1280,7 +1280,7 @@
     },
     {
       name: 'web_search',
-      description: 'Search the web: documentation, error messages, design references, and a business, place, person or topic the request names. Uses Tavily when a key is set in Settings, otherwise DuckDuckGo\'s results. Each result is a title, an address and a snippet: read the ones that matter with fetch_url. Do not call it for things you already know.',
+      description: 'Search the web: documentation, error messages, design references, and a business, place, person or topic the request names. Uses Tavily when a key is set in Settings, then Keenable when a key is set for it, otherwise DuckDuckGo\'s results. Each result is a title, an address and a snippet: read the ones that matter with fetch_url. Do not call it for things you already know.',
       parameters: {
         query: { type: 'string', description: 'What to search for' },
       },

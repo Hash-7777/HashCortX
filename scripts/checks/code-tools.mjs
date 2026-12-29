@@ -442,6 +442,42 @@ console.log('\nA web search asks first, for each service it would reach:');
   await tool.fn({ query: long });
   ok('a long query is shown cut short in the question but sent whole', questions[0].reason.length < 120 && sent[0].includes('x'.repeat(300)));
   ok('the page says whether a search key is set, so the question names the right service', /tavilyReady: \(\) => !!\(tavilyKeyEl\.value/.test(src('js', 'app.js')));
+
+  // Keenable: after Tavily, before DuckDuckGo, and asked about the same way.
+  let keenableKeyed = false;
+  let keenableAnswer = [{ title: 'Doc', snippet: 'text', url: 'https://example.org/k' }];
+  box.window._H.keenableReady = () => keenableKeyed;
+  box.window._H.keenableSearch = async () => { sent.push('keenable'); return keenableAnswer; };
+
+  reset(); keyed = false; keenableKeyed = true;
+  const viaKeenable = JSON.parse(await tool.fn({ query: 'rust lifetimes' }));
+  ok('with only a Keenable key, the question names Keenable, with the words, and DuckDuckGo is not reached when Keenable answers',
+    questions.length === 1 && questions[0].target === 'https://api.keenable.ai/v1/search' && /rust lifetimes/.test(questions[0].reason) && viaKeenable.source === 'keenable' && sent.join() === 'keenable' && working === 0);
+
+  reset(); keyed = true;
+  const tavilyFirst = JSON.parse(await tool.fn({ query: 'rust lifetimes' }));
+  ok('with both keys, Tavily is asked first and Keenable is not reached when Tavily answers',
+    tavilyFirst.source === 'tavily' && questions.length === 1 && questions[0].target === 'https://api.tavily.com/search' && !sent.includes('keenable'));
+
+  reset(); tavilyAnswer = null;
+  const afterTavily = JSON.parse(await tool.fn({ query: 'rust lifetimes' }));
+  ok('if Tavily gives nothing, Keenable is asked about separately and answers',
+    afterTavily.source === 'keenable' && questions.length === 2 && questions[1].target === 'https://api.keenable.ai/v1/search' && sent.includes('keenable') && !sent.some((u) => /duckduckgo/.test(u)));
+
+  reset(); keenableAnswer = [];
+  await tool.fn({ query: 'rust lifetimes' });
+  ok('if Keenable finds nothing too, DuckDuckGo is next and is asked about separately',
+    questions.length === 3 && questions[2].target.startsWith('https://api.duckduckgo.com/') && sent.some((u) => /duckduckgo/.test(u)) && working === 0);
+  keenableAnswer = [{ title: 'Doc', snippet: 'text', url: 'https://example.org/k' }];
+  tavilyAnswer = [{ title: 'Doc', snippet: 'text', url: 'https://example.org/d' }];
+
+  reset(); keyed = false; allow = false;
+  refused = '';
+  try { await tool.fn({ query: 'rust lifetimes' }); } catch (e) { refused = String(e.message); }
+  ok('when the person says no to Keenable, nothing is sent anywhere and the model is told so',
+    /^Permission denied: web search/.test(refused) && sent.length === 0 && questions.length === 1 && working === 0);
+  keenableKeyed = false; allow = true;
+  ok('the page says whether a Keenable key is set, so the question names the right service', /keenableReady: \(\) => !!\(keenableKeyEl\.value/.test(src('js', 'app.js')));
 }
 
 console.log('\nA site HashGentic builds is held to the bar the Swarm\'s are:');
