@@ -283,6 +283,7 @@ More in the [Wiki](https://github.com/Hash-7777/HashCortX/wiki/FAQ).
 |---|---|---|
 | **HashCortx** *(you are here)* | The local-first AI workspace | MIT |
 | [**HashGentic for the terminal**](https://github.com/Hash-7777/HashGentic-CLI) | The coding agent for your terminal, proven by your own tests | MIT |
+| [**Frontier Blender Skill**](https://github.com/Hash-7777/frontier_blender_skill) | Films and game-ready 3D assets in Blender, from one sentence, by your agent | MIT |
 | [**Motion Graphics Skill**](https://github.com/Hash-7777/Opus-5.6_blender_motion_graphics_skill) | One sentence in, a 3D film out: your agent makes it in Blender, in your own cloned voice | MIT |
 | [**HashCerebrum**](https://github.com/Hash-7777/HashCerebrum) | Medical research workbench with a 3D brain interface | AGPL-3.0 |
 | [**HashMeterAi**](https://github.com/Hash-7777/HashMeterAi) | An honest local meter for your AI usage | Apache-2.0 |
