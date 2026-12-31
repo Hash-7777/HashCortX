@@ -62,6 +62,7 @@ const KEYS = {
   'a Fireworks key': k('fw', '_abc123DEF456ghi789JKL012mno345'),
   'an NVIDIA key': k('nvapi', '-abc123DEF456ghi789JKL012mno345PQR678'),
   'a Tavily key': k('tvly', '-abc123DEF456ghi789JKL012'),
+  'a Keenable key': k('keen', '_abc123DEF456ghi789JKL012'),
   'a GitHub token': k('gh', 'p_abc123DEF456ghi789JKL012mno345PQR'),
   'an AWS access key id': k('AKIA', 'IOSFODNN7EXAMPLE'),
   'a Slack token': k('xox', 'b-123456789012-abcdefghijkl'),

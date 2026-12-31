@@ -24,6 +24,7 @@ Settings, says whether the key works, at no cost.
 
 Agents search the web with no key, through DuckDuckGo, and ask
 you first. A free Tavily key, in Settings, is used before it.
+A Keenable key, also in Settings, is used after Tavily.
 
 Chats keep projects, attachments, memory (with its own switch
 in Settings) and a local knowledge base. Type / in the box for

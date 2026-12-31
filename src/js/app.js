@@ -93,9 +93,7 @@
   const memoryRowEl  = $("memoryRow");
   const settingsOverlay = $("settingsOverlay");
   const agentOverlay = $("agentOverlay");
-  const tavilyKeyEl = $("tavilyKey");
-  const nvidiaKeyEl = $("nvidiaKey");
-  const groqKeyEl = $("groqKey");
+  const tavilyKeyEl = $("tavilyKey"), keenableKeyEl = $("keenableKey"), nvidiaKeyEl = $("nvidiaKey"), groqKeyEl = $("groqKey");
   const geminiKeyEl = $("geminiKey");
   const openRouterKeyEl = $("openRouterKey");
   const cerebrasKeyEl   = $("cerebrasKey");
@@ -845,7 +843,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
   const HC_KEY_PROVIDERS = [
     'groqKey','geminiKey','openRouterKey','cerebrasKey','sambaKey',
     'openaiKey','anthropicKey','moonshotKey','deepseekKey','mistralKey',
-    'googleKey','googleCx','tavilyKey','nvidiaKey',
+    'googleKey','googleCx','tavilyKey','keenableKey','nvidiaKey',
     'xaiKey','togetherKey','fireworksKey','zaiKey','qwenKey','huggingfaceKey','deepinfraKey','novitaKey','veniceKey','aimlapiKey','cloudflareKey','cloudflareAccount',
   ];
   const KEY_EL_MAP = {
@@ -854,7 +852,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     openaiKey: openaiKeyEl, anthropicKey: anthropicKeyEl, moonshotKey: moonshotKeyEl,
     deepseekKey: deepseekKeyEl, mistralKey: mistralKeyEl,
     googleKey: googleKeyEl, googleCx: googleCxEl,
-    tavilyKey: tavilyKeyEl, nvidiaKey: nvidiaKeyEl,
+    tavilyKey: tavilyKeyEl, keenableKey: keenableKeyEl, nvidiaKey: nvidiaKeyEl,
     xaiKey: xaiKeyEl, togetherKey: togetherKeyEl, fireworksKey: fireworksKeyEl, zaiKey: zaiKeyEl, qwenKey: qwenKeyEl, huggingfaceKey: huggingfaceKeyEl, deepinfraKey: deepinfraKeyEl, novitaKey: novitaKeyEl, veniceKey: veniceKeyEl, aimlapiKey: aimlapiKeyEl,
     cloudflareKey: cloudflareKeyEl, cloudflareAccount: cloudflareAccountEl,
   };
@@ -5006,9 +5004,9 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
   // The searches themselves are in js/chat/web-search.js; the keys are read
   // here, at the moment of asking, and each goes only to its own service.
   const wikipediaSearch = (query, limit = 3) => HCWebSearch.wikipedia(query, limit);
-  const tavilySearch = (query, limit = 5) =>
-    HCWebSearch.tavily(query, limit, { key: (tavilyKeyEl.value || "").trim(), signal: makeSignal(12000) });
-  const searchWith = () => ({ keys: { tavily: (tavilyKeyEl.value || "").trim(), google: googleKeyEl.value.trim(), cx: googleCxEl.value.trim() }, read: (url) => fetchUrl(url, { raw: true }) });
+  const tavilySearch = (query, limit = 5) => HCWebSearch.tavily(query, limit, { key: (tavilyKeyEl.value || "").trim(), signal: makeSignal(12000) });
+  const keenableSearch = (query, limit = 5) => HCWebSearch.keenable(query, limit, { key: (keenableKeyEl.value || "").trim(), signal: makeSignal(12000) });
+  const searchWith = () => ({ keys: { tavily: (tavilyKeyEl.value || "").trim(), keenable: (keenableKeyEl.value || "").trim(), google: googleKeyEl.value.trim(), cx: googleCxEl.value.trim() }, read: (url) => fetchUrl(url, { raw: true }) });
   // A search whose words a model chose asks first, as a web page does.
   const searchAsks = { ask: (host, why) => (window.HC?.guard ? HC.guard.request("fetch", host, why) : true), busy: (host) => window.HC?.guard?.busy?.(host) };
 
@@ -5099,9 +5097,9 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     const q = userText;
     const pieces = [];
     // Web search: the same services in the same order as the web_search tool (js/chat/web-search.js). The words are
-    // the person's own, so only DuckDuckGo, whose page the app reads for them, asks first.
+    // the person's own, so only DuckDuckGo, whose page the app reads for them, and Keenable ask first.
     if (agent.tools.includes("web_search")) {
-      const { source, answer, results = [], searched, googleClosed } = await HCWebSearch.search(q, { ...searchWith(), wiki: !agent.tools.includes("wikipedia"), ask: (to, why) => !to.startsWith(HCWebSearch.HOSTS.duckduckgo) || searchAsks.ask(to, why) });
+      const { source, answer, results = [], searched, googleClosed } = await HCWebSearch.search(q, { ...searchWith(), wiki: !agent.tools.includes("wikipedia"), ask: (to, why) => !(to.startsWith(HCWebSearch.HOSTS.duckduckgo) || to.startsWith(HCWebSearch.HOSTS.keenable)) || searchAsks.ask(to, why) });
       results.forEach(r => addToRAG(r.title, r.snippet, `${source}:${r.url}`));
       if (answer && results.length) addToRAG("Tavily synthesized answer", answer, `tavily:answer:${q.slice(0,60)}`);
       const found = [answer, results.map((r,i)=>`${i+1}. ${r.title}: ${r.snippet}`).join("\n")].filter(Boolean).join("\n\n");
@@ -6041,7 +6039,7 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     updateCloudModelVisualState();
   }
   privacyLocalEl.addEventListener("change", () => applyPrivacyLocal(privacyLocalEl.checked));
-  tavilyKeyEl.addEventListener("change", saveSettings);
+  tavilyKeyEl.addEventListener("change", saveSettings); keenableKeyEl.addEventListener("change", saveSettings);
   nvidiaKeyEl.addEventListener("change", saveSettings);
   // Saving a key rebuilds the menu, which asks that provider for its own list.
   // This was ten lines naming ten key boxes, and NVIDIA's was not among them —
@@ -6244,7 +6242,9 @@ Tools: remember_fact / recall_facts — save the user's target roles, industries
     // had no access to it and fell back to DuckDuckGo's instant-answer
     // endpoint, which returns nothing for most developer queries.
     tavilySearch,
-    tavilyReady: () => !!(tavilyKeyEl.value || "").trim(),   // a key is set: HashGentic's search says which service it asks about
+    keenableSearch,
+    tavilyReady: () => !!(tavilyKeyEl.value || "").trim(),
+    keenableReady: () => !!(keenableKeyEl.value || "").trim(),   // a key is set: HashGentic's search says which service it asks about
     runOneTool,
     // The knowledge base, for modes that are not chat. The Coder called the
     // last two of these, and the one after them, before the bridge had them.

@@ -57,13 +57,13 @@ console.log('\nText shaped like a key:');
   // A sample of each shape, in the list's order; the ones the commit hook does not know are named with the reason.
   const samples = [k('sk-', 'proj-abc123DEF456ghi789JKL012mno'), k('sk_', 'live_abc123DEF456ghi789JKL012'), k('gsk_', 'abc123DEF456ghi789JKL012mno345PQR678'),
     k('AIza', 'SyABC123def456GHI789jkl012MNO345pqr'), k('xai-', 'abc123DEF456ghi789JKL012mno'), k('hf_', 'abc123DEF456ghi789JKL012'), k('csk-', 'abc123DEF456ghi789JKL012'),
-    k('fw_', 'abc123DEF456ghi789JKL012'), k('nvapi-', 'abc123DEF456ghi789JKL012'), k('tvly-', 'abc123DEF456ghi789'), k('ghp_', 'abc123DEF456ghi789JKL012mno345PQR'),
+    k('fw_', 'abc123DEF456ghi789JKL012'), k('nvapi-', 'abc123DEF456ghi789JKL012'), k('tvly-', 'abc123DEF456ghi789'), k('keen_', 'abc123DEF456ghi789'), k('ghp_', 'abc123DEF456ghi789JKL012mno345PQR'),
     k('github_pat_', '11ABCDEFG0abc123DEF456ghi789'), k('AKIA', 'ABCDEFGHIJKLMNOP'), k('xoxb-', '123456789012-abcdefABCDEF'),
     k('-----BEGIN ', 'RSA PRIVATE KEY-----\nabc\n-----END RSA PRIVATE KEY-----'), k('Bearer ', 'abc123DEF456ghi789JKL012mno'), k('BEGIN ', 'OPENSSH PRIVATE KEY')];
   const PAGE_ONLY = {
     1: 'a payment service\'s live and test keys: never a key this app is given, kept from a model all the same',
-    11: 'a code host\'s fine-grained tokens: the hook catches the older shapes of the same host',
-    15: 'a header line carrying a token, as a command prints it: a value, not a key shape a file is committed with',
+    12: 'a code host\'s fine-grained tokens: the hook catches the older shapes of the same host',
+    16: 'a header line carrying a token, as a command prints it: a value, not a key shape a file is committed with',
   };
   ok('there is a sample for each shape', samples.length === K.SHAPES.length, `${samples.length} samples, ${K.SHAPES.length} shapes`);
   const own = samples.map((t, i) => (new RegExp(K.SHAPES[i].source, K.SHAPES[i].flags.replace('g', '')).test(t) ? '' : i)).filter((x) => x !== '');

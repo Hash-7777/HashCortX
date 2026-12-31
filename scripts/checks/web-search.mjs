@@ -58,6 +58,97 @@ console.log('\nTavily:');
   ok('an unreachable service is the same', (await W.tavily('x', 5, { key: 'k', fetch: async () => { throw new Error('offline'); } })) === null);
 }
 
+console.log('\nKeenable:');
+{
+  const r = recorder(() => json({ results: [{ title: 'Node', snippet: 'x'.repeat(900), url: 'https://nodejs.org' }] }));
+  const out = await W.keenable('latest node version', 5, { key: 'kn_test', fetch: r.fetch });
+  ok('sends only search words and max_results to keyed endpoint with no referrer', r.asked[0].url === 'https://api.keenable.ai/v1/search' && r.asked[0].init.headers['X-API-Key'] === 'kn_test' && r.asked[0].init.referrerPolicy === 'no-referrer' && Object.keys(r.asked[0].body).sort().join(',') === 'max_results,query' && r.asked[0].body.query === 'latest node version' && r.asked[0].body.max_results === 5);
+  ok('results come back with snippet cut to size', out.length === 1 && out[0].url === 'https://nodejs.org' && out[0].snippet.length === 400);
+  ok('no key, no request', (await W.keenable('x', 5, { fetch: async () => { throw new Error('asked'); } })) === null);
+  ok('a refusal is "no answer", so the next search is tried', (await W.keenable('x', 5, { key: 'kn_test', fetch: async () => json({}, 400) })) === null);
+  const asked = [];
+  const both = await W.search('node', {
+    keys: { tavily: 'tv', keenable: 'kn' },
+    ask: async (url) => { asked.push(url); return true; },
+    fetch: async (url) => url.includes('tavily') ? json({ results: [{ title: 'T', content: 't', url: 'https://t' }] }) : json({ results: [{ title: 'K', snippet: 'k', url: 'https://k' }] }),
+  });
+  ok('Tavily runs before Keenable when both keys are set', both.source === 'tavily' && asked.length === 1 && asked[0].startsWith('https://api.tavily.com/search'));
+  const askedK = [];
+  const onlyK = await W.search('node', {
+    keys: { keenable: 'kn' },
+    ask: async (url) => { askedK.push(url); return true; },
+    fetch: async () => json({ results: [{ title: 'K', snippet: 'k', url: 'https://k' }] }),
+  });
+  ok('Keenable asks first and answers when only its key is set', onlyK.source === 'keenable' && askedK.length === 1 && askedK[0].startsWith('https://api.keenable.ai/v1/search'));
+  const declined = await W.search('node', {
+    keys: { keenable: 'kn' },
+    ask: async () => false,
+    fetch: async () => { throw new Error('must not fetch'); },
+  });
+  ok('a "no" to Keenable sends nothing and stops', declined.declined === true);
+}
+
+console.log('\nKeenable is skipped where it would fetch a page:');
+{
+  const addresses = [
+    'https://example.com',
+    'http://example.com/docs?q=node#start',
+    '  HTTPS://example.com/docs \n',
+    'site:example.com/docs',
+    'SITE:example.com/docs/',
+    'site:https://example.com/docs',
+  ];
+  for (const query of addresses) {
+    const r = recorder(() => json({ results: [] }));
+    const asked = [];
+    const label = JSON.stringify(query);
+    const direct = await W.keenable(query, 5, { key: 'keen_test', fetch: r.fetch });
+    ok(label + ': a direct Keenable call sends nothing', direct === null && r.asked.length === 0);
+
+    const wiki = recorder((url) => url.includes('list=search')
+      ? json({ query: { search: [{ title: 'Example' }] } })
+      : json({ query: { pages: { 1: { title: 'Example', extract: 'An example page.' } } } }));
+    const out = await W.search(query, {
+      keys: { tavily: 'tv', keenable: 'keen_test' },
+      ask: async (url) => { asked.push(url); return true; },
+      fetch: wiki.fetch,
+    });
+    ok(label + ': Tavily goes first, Keenable is neither asked about nor reached, and the next services answer',
+      out.source === 'wiki' && asked[0]?.startsWith('https://api.tavily.com/search') &&
+      !asked.some((u) => u.startsWith('https://api.keenable.ai')) &&
+      !wiki.asked.some((a) => a.url.startsWith('https://api.keenable.ai')));
+
+    const google = recorder(() => json({ items: [{ title: 'G', snippet: 's', link: 'https://example.org' }] }));
+    const googleAsked = [];
+    const next = await W.search(query, {
+      keys: { keenable: 'keen_test', google: 'g', cx: 'c' },
+      now: new Date(2026, 11, 20).getTime(),
+      ask: async (url) => { googleAsked.push(url); return true; },
+      fetch: google.fetch,
+    });
+    ok(label + ': with no other result before it, Google is the first service asked',
+      next.source === 'google' && google.asked.length === 1 && google.asked[0].url.startsWith('https://customsearch.googleapis.com/') &&
+      googleAsked.length === 1);
+  }
+
+  for (const query of [
+    'node release notes',
+    'site:example.com',
+    'site:https://example.com',
+    'installation site:example.com/docs',
+    'site:example.com/docs site:example.org/docs',
+    'what is https://example.com/docs',
+  ]) {
+    const r = recorder(() => json({ results: [{ title: 'K', snippet: 'k', url: 'https://example.org' }] }));
+    const asked = [];
+    const out = await W.search(query, { keys: { keenable: 'keen_test' }, ask: async (url) => { asked.push(url); return true; }, fetch: r.fetch });
+    ok(JSON.stringify(query) + ': still searched with Keenable after asking',
+      out.source === 'keenable' && asked.length === 1 && r.asked.length === 1 &&
+      r.asked[0].url === 'https://api.keenable.ai/v1/search' && r.asked[0].body.query === query);
+  }
+  ok('Settings shows the keen_ prefix for a Keenable key', /<input[^>]*id="keenableKey"[^>]*placeholder="keen_…"/.test(src('core', 'settings', 'panel.html')));
+}
+
 console.log('\nGoogle and Wikipedia:');
 {
   const g = recorder(() => json({ items: [{ title: 'T', snippet: 's', link: 'https://a.b' }] }));
@@ -212,10 +303,28 @@ console.log('\nA search with no key, and one after Google has closed:');
 console.log('\nHow the chat uses it:');
 {
   const app = src('js', 'app.js');
-  ok('each key is read at the moment of asking', /HCWebSearch\.tavily\(query, limit, \{ key: \(tavilyKeyEl\.value/.test(app) && /const searchWith = \(\) => \(\{ keys: \{ tavily: \(tavilyKeyEl\.value \|\| ""\)\.trim\(\), google: googleKeyEl\.value\.trim\(\), cx: googleCxEl\.value\.trim\(\) \}/.test(app));
+  ok('each key is read at the moment of asking', /HCWebSearch\.tavily\(query, limit, \{ key: \(tavilyKeyEl\.value/.test(app) && /HCWebSearch\.keenable\(query, limit, \{ key: \(keenableKeyEl\.value/.test(app) && /const searchWith = \(\) => \(\{ keys: \{ tavily: \(tavilyKeyEl\.value \|\| ""\)\.trim\(\), keenable: \(keenableKeyEl\.value \|\| ""\)\.trim\(\), google: googleKeyEl\.value\.trim\(\), cx: googleCxEl\.value\.trim\(\) \}/.test(app));
   ok('the results page is read through the app\'s own checked page reader', /const searchWith = [^\n]*read: \(url\) => fetchUrl\(url, \{ raw: true \}\)/.test(app));
   ok('the order of the services is written once: both kinds of agent go through it', (app.match(/HCWebSearch\.search\(/g) || []).length === 2 && !/HCWebSearch\.google\(/.test(app));
-  ok('an agent that searches before it answers asks before DuckDuckGo too', /ask: \(to, why\) => !to\.startsWith\(HCWebSearch\.HOSTS\.duckduckgo\) \|\| searchAsks\.ask\(to, why\)/.test(app));
+  ok('an agent that searches before it answers asks before DuckDuckGo and before Keenable', /ask: \(to, why\) => !\(to\.startsWith\(HCWebSearch\.HOSTS\.duckduckgo\) \|\| to\.startsWith\(HCWebSearch\.HOSTS\.keenable\)\) \|\| searchAsks\.ask\(to, why\)/.test(app));
+  {
+    // The same rule, run: with only a Keenable key, the person's own message is not sent until the question is answered.
+    const rule = (app.match(/ask: \(to, why\) => !\(([^\n]*?)\) \|\| searchAsks\.ask\(to, why\) \}/) || [])[1];
+    const asksFirst = rule ? new Function('HCWebSearch', 'to', 'return ' + rule + ';').bind(null, W) : () => false;
+    const before = async (allow) => {
+      const asked = [], sent = [];
+      const fetchFn = async (url) => { sent.push(String(url)); return { ok: true, json: async () => ({ results: [{ title: 'Doc', snippet: 'text', url: 'https://example.org/d' }] }) }; };
+      const ask = async (to) => { if (!asksFirst(to)) return true; asked.push(to); return allow; };
+      const out = await W.search('my own words', { keys: { keenable: 'kn' }, ask, fetch: fetchFn, read: async () => '' });
+      return { asked, sent, out };
+    };
+    const yes = await before(true);
+    ok('... so a Keenable search there asks first, naming Keenable and the words, and goes out once allowed',
+      yes.asked.length === 1 && yes.asked[0].startsWith('https://api.keenable.ai/v1/search?q=my+own+words') && yes.sent.length === 1 && yes.out.source === 'keenable');
+    const no = await before(false);
+    ok('... and a "no" to it sends nothing', no.asked.length === 1 && no.sent.length === 0 && no.out.declined === true);
+    ok('... while Tavily and Google there still go out without a question, as before', !asksFirst(W.HOSTS.tavily) && !asksFirst(W.HOSTS.google) && asksFirst(W.HOSTS.duckduckgo));
+  }
   ok('the agent\'s web search, Wikipedia and PubMed tools each ask first', /HCWebSearch\.search\(query, \{ \.\.\.searchWith\(\), \.\.\.searchAsks \}\)/.test(app)
     && /HCWebSearch\.asking\("wiki", query,[^\n]*searchAsks\)/.test(app) && /HCWebSearch\.asking\("pubmed", query,[^\n]*searchAsks\)/.test(app));
   ok('... through the permission bar, as a web page does', /const searchAsks = \{ ask: \(host, why\) => \(window\.HC\?\.guard \? HC\.guard\.request\("fetch", host, why\)/.test(app));

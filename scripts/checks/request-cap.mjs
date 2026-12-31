@@ -53,7 +53,7 @@ console.log('What counts:');
   ok('... so does one to Anthropic and one to Gemini', is('https://api.anthropic.com/v1/messages', 'POST') && is('https://generativelanguage.googleapis.com/v1beta/models/x:streamGenerateContent', 'POST'));
   ok('a model list, which only reads, does not', !is('https://api.groq.com/openai/v1/models', 'GET'));
   ok('a local model does not', !is('http://localhost:11434/api/chat', 'POST') && !is('http://127.0.0.1:11434/api/chat', 'POST'));
-  ok('web search does not', !is('https://api.tavily.com/search', 'POST'));
+  ok('web search does not', !is('https://api.tavily.com/search', 'POST') && !is('https://api.keenable.ai/v1/search', 'POST'));
   ok('a malformed address does not, and does not throw', !is('not a url', 'POST'));
 }
 

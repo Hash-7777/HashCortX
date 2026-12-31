@@ -35,6 +35,7 @@
     /\bfw_[A-Za-z0-9]{8,}/g,
     /\bnvapi-[A-Za-z0-9_-]{8,}/g,
     /\btvly-[A-Za-z0-9_-]{8,}/g,
+    /\bkeen_[A-Za-z0-9_-]{8,}/g,
     /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{8,}/g,
     /\bgithub_pat_[A-Za-z0-9_]{12,}/g,
     /\bAKIA[0-9A-Z]{12,}/g,
