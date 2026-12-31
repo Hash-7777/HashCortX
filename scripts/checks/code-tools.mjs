@@ -476,6 +476,32 @@ console.log('\nA web search asks first, for each service it would reach:');
   try { await tool.fn({ query: 'rust lifetimes' }); } catch (e) { refused = String(e.message); }
   ok('when the person says no to Keenable, nothing is sent anywhere and the model is told so',
     /^Permission denied: web search/.test(refused) && sent.length === 0 && questions.length === 1 && working === 0);
+  // The real Keenable function, with a stand-in fetch, for addresses.
+  reset(); keenableKeyed = true; keyed = false;
+  const addressFetch = [];
+  const searchBox = { window: {}, encodeURIComponent, decodeURIComponent, URL, JSON, Set, AbortSignal };
+  vm.createContext(searchBox);
+  vm.runInContext(src('js', 'chat', 'web-search.js'), searchBox, { filename: 'web-search.js' });
+  const realSearch = searchBox.window.HCWebSearch;
+  const stubSearch = box.window._H.keenableSearch;
+  box.window.HCWebSearch = realSearch;
+  box.window._H.keenableSearch = (query, limit) => realSearch.keenable(query, limit, {
+    key: 'keen_test',
+    fetch: async (url) => { addressFetch.push(String(url)); return { ok: true, json: async () => ({ results: keenableAnswer }) }; },
+  });
+  for (const query of ['https://example.com/docs', 'site:example.com/docs']) {
+    reset();
+    const skipped = JSON.parse(await tool.fn({ query }));
+    ok(query + ': HashGentic does not ask about Keenable or send to it, and asks DuckDuckGo instead',
+      questions.length === 1 && questions[0].target.startsWith('https://api.duckduckgo.com/') &&
+      addressFetch.length === 0 && !sent.some((u) => u.includes('keenable')) && skipped.source === 'duckduckgo-instant-answer' && working === 0);
+  }
+  reset();
+  await tool.fn({ query: 'rust lifetimes' });
+  ok('HashGentic still searches with Keenable for words', addressFetch.length === 1 && addressFetch[0] === 'https://api.keenable.ai/v1/search');
+  box.window._H.keenableSearch = stubSearch;
+  delete box.window.HCWebSearch;
+
   keenableKeyed = false; allow = true;
   ok('the page says whether a Keenable key is set, so the question names the right service', /keenableReady: \(\) => !!\(keenableKeyEl\.value/.test(src('js', 'app.js')));
 }

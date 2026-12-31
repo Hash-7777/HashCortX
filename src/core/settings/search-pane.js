@@ -27,7 +27,7 @@
     fold.hidden = !(($('googleKey')?.value || '').trim() || ($('googleCx')?.value || '').trim());
     fold.open = false;
     $('googleFoldWhen').textContent = `${closed ? 'Closed' : 'Closes'} on 1 January 2027`;
-    $('googleFoldNote').textContent = closed ? 'No longer used, since Google closed the service. You can clear it' : 'Used after Tavily, until Google closes the service';
+    $('googleFoldNote').textContent = closed ? 'No longer used, since Google closed the service. You can clear it' : 'Used after Tavily and Keenable, until Google closes the service';
     fold.dataset.kept = fold.hidden ? '' : '1';
     if ($('apiSearch')?.value) filter($('apiSearch').value);
   }

@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- **Optional Keenable web search.** With a Keenable key saved in Settings,
+  agents in Chats and HashGentic can search with Keenable after Tavily and
+  before the other search services, and ask the person first. Keenable is
+  skipped for a query that is only a web address, or a single `site:` with a
+  path, so that it searches and does not fetch pages.
+
 ---
 
 ## [5.0.1] — 2026-12-26

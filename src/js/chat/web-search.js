@@ -2,8 +2,9 @@
 // chat/web-search.js — the searches an agent's web_search tool makes
 //
 // Tavily first (built for models: clean snippets and an answer of its own),
-// then Google's Custom Search, then DuckDuckGo's plain results page and
-// Wikipedia, which need no key. Each answers with a list of { title, snippet,
+// then Keenable (only with the person's own key), then Google's Custom Search,
+// then DuckDuckGo's plain results page and Wikipedia, which need no key.
+// Each answers with a list of { title, snippet,
 // url }, or with nothing when it has no key or cannot be reached, so the tool
 // can move on to the next.
 //
@@ -82,10 +83,24 @@
     } catch { return null; }
   }
 
+  // Keenable fetches a query that is only a URL, or a single site: with a
+  // path, instead of searching for it. Those queries skip Keenable and
+  // go to the next service.
+  function keenableWouldFetch(query) {
+    const words = String(query || "").replace(/\s+/g, " ").trim();
+    if (!words || /\s/.test(words)) return false;
+    if (/^https?:\/\//i.test(words)) return true;
+    if (/^site:/i.test(words)) {
+      const site = words.slice(5).replace(/^https?:\/\//i, "");
+      return /[/\\?#]/.test(site);
+    }
+    return false;
+  }
+
   async function keenable(query, limit = 5, { key, signal, fetch: fetchFn } = {}) {
     if (!key) return null;
     const words = String(query || "").replace(/\s+/g, " ").trim();
-    if (!words) return null;
+    if (!words || keenableWouldFetch(words)) return null;
     try {
       const r = await get(fetchFn)("https://api.keenable.ai/v1/search", {
         method: "POST",
@@ -187,10 +202,10 @@
   }
 
   /**
-   * The agent's web_search: Tavily, then Google until it closes, then
-   * DuckDuckGo, then Wikipedia, each asked about before it is reached, Tavily
-   * and Google only with their keys, DuckDuckGo only with a page reader. A
-   * "no" ends the search there rather than asking about the next service.
+   * The agent's web_search: Tavily, then Keenable, then Google until it closes,
+   * then DuckDuckGo, then Wikipedia, each asked about before it is reached,
+   * Tavily, Keenable and Google only with their keys, DuckDuckGo only with a
+   * page reader. A "no" ends the search there rather than asking about the next service.
    * `wiki: false` leaves Wikipedia to an agent that looks it up by itself.
    *
    * Resolves to { source, answer?, results, note? } or { declined: true }. A
@@ -206,7 +221,7 @@
       if (t?.declined) return t;
       if (t && (t.results.length || t.answer)) return { source: "tavily", answer: t.answer || null, results: t.results.map(({ title, snippet, url }) => ({ title, snippet, url })) };
     }
-    if (keys.keenable) {
+    if (keys.keenable && !keenableWouldFetch(query)) {
       const k = await asking("keenable", query, (signal) => keenable(query, 5, { key: keys.keenable, signal, fetch: fetchFn }), via);
       if (k?.declined) return k;
       if (k && k.length) return { source: "keenable", results: k };
@@ -227,5 +242,5 @@
     return told({ source: "none", results: [], note: "No results." }, "");
   }
 
-  window.HCWebSearch = { queryOf, tavily, keenable, google, duckduckgo, wikipedia, asking, search, googleClosed, HOSTS };
+  window.HCWebSearch = { queryOf, tavily, keenable, keenableWouldFetch, google, duckduckgo, wikipedia, asking, search, googleClosed, HOSTS };
 })();

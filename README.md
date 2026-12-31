@@ -261,7 +261,7 @@ cargo test --manifest-path src-tauri/Cargo.toml   # 419 Rust tests
 
 **Which systems?** Built and used daily on a Mac with an Apple chip. The automatic checks open the app and use every mode on macOS, Windows and Linux.
 
-**Does web search need a key?** No. An agent searches through DuckDuckGo, and asks you first. A free Tavily key, in Settings, is used before it. Google closes its search service on 1 January 2027, so a Google key works until then.
+**Does web search need a key?** No. An agent searches through DuckDuckGo, and asks you first. A free Tavily key, in Settings, is used before it. A Keenable key, also in Settings, is used after Tavily. Google closes its search service on 1 January 2027, so a Google key works until then.
 
 **How do I update?** Install the new version over the old one: your keys, chats and settings stay. The app never looks for updates, so watch the [releases](https://github.com/Hash-7777/HashCortX/releases).
 

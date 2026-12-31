@@ -1309,7 +1309,7 @@
             if (viaTavily) return JSON.stringify({ query, source: 'tavily', results: viaTavily });
           } catch { /* fall through */ } finally { job?.done(); }
         }
-        if (window._H?.keenableReady?.()) {
+        if (window._H?.keenableReady?.() && !window.HCWebSearch?.keenableWouldFetch?.(query)) {
           const job = await ask('https://api.keenable.ai/v1/search');
           try {
             const viaKeenable = await window._H?.keenableSearch?.(query, 5);

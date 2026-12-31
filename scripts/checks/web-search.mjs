@@ -88,6 +88,67 @@ console.log('\nKeenable:');
   ok('a "no" to Keenable sends nothing and stops', declined.declined === true);
 }
 
+console.log('\nKeenable is skipped where it would fetch a page:');
+{
+  const addresses = [
+    'https://example.com',
+    'http://example.com/docs?q=node#start',
+    '  HTTPS://example.com/docs \n',
+    'site:example.com/docs',
+    'SITE:example.com/docs/',
+    'site:https://example.com/docs',
+  ];
+  for (const query of addresses) {
+    const r = recorder(() => json({ results: [] }));
+    const asked = [];
+    const label = JSON.stringify(query);
+    const direct = await W.keenable(query, 5, { key: 'keen_test', fetch: r.fetch });
+    ok(label + ': a direct Keenable call sends nothing', direct === null && r.asked.length === 0);
+
+    const wiki = recorder((url) => url.includes('list=search')
+      ? json({ query: { search: [{ title: 'Example' }] } })
+      : json({ query: { pages: { 1: { title: 'Example', extract: 'An example page.' } } } }));
+    const out = await W.search(query, {
+      keys: { tavily: 'tv', keenable: 'keen_test' },
+      ask: async (url) => { asked.push(url); return true; },
+      fetch: wiki.fetch,
+    });
+    ok(label + ': Tavily goes first, Keenable is neither asked about nor reached, and the next services answer',
+      out.source === 'wiki' && asked[0]?.startsWith('https://api.tavily.com/search') &&
+      !asked.some((u) => u.startsWith('https://api.keenable.ai')) &&
+      !wiki.asked.some((a) => a.url.startsWith('https://api.keenable.ai')));
+
+    const google = recorder(() => json({ items: [{ title: 'G', snippet: 's', link: 'https://example.org' }] }));
+    const googleAsked = [];
+    const next = await W.search(query, {
+      keys: { keenable: 'keen_test', google: 'g', cx: 'c' },
+      now: new Date(2026, 11, 20).getTime(),
+      ask: async (url) => { googleAsked.push(url); return true; },
+      fetch: google.fetch,
+    });
+    ok(label + ': with no other result before it, Google is the first service asked',
+      next.source === 'google' && google.asked.length === 1 && google.asked[0].url.startsWith('https://customsearch.googleapis.com/') &&
+      googleAsked.length === 1);
+  }
+
+  for (const query of [
+    'node release notes',
+    'site:example.com',
+    'site:https://example.com',
+    'installation site:example.com/docs',
+    'site:example.com/docs site:example.org/docs',
+    'what is https://example.com/docs',
+  ]) {
+    const r = recorder(() => json({ results: [{ title: 'K', snippet: 'k', url: 'https://example.org' }] }));
+    const asked = [];
+    const out = await W.search(query, { keys: { keenable: 'keen_test' }, ask: async (url) => { asked.push(url); return true; }, fetch: r.fetch });
+    ok(JSON.stringify(query) + ': still searched with Keenable after asking',
+      out.source === 'keenable' && asked.length === 1 && r.asked.length === 1 &&
+      r.asked[0].url === 'https://api.keenable.ai/v1/search' && r.asked[0].body.query === query);
+  }
+  ok('Settings shows the keen_ prefix for a Keenable key', /<input[^>]*id="keenableKey"[^>]*placeholder="keen_…"/.test(src('core', 'settings', 'panel.html')));
+}
+
 console.log('\nGoogle and Wikipedia:');
 {
   const g = recorder(() => json({ items: [{ title: 'T', snippet: 's', link: 'https://a.b' }] }));
